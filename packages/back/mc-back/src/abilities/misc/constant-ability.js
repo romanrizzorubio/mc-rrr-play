@@ -3,18 +3,19 @@ import {
     EFFECT_ADD_KEYWORD,
     EFFECT_ADD_TRAIT,
     EFFECT_CHAINED,
-    EFFECT_MODIFY_MAX_ALLIES,
     EFFECT_SET_CONTROLLER,
     EFFECT_SIMULTANEOUS,
     EFFECT_SURGE,
     EFFECT_TOUGH,
     PRIORITY_CONSTANT,
     TRIGGER_CARD_ENTER_PLAY,
-    TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES,
 } from 'mc-shared';
 import {Ability} from '../core/ability.js';
 import {MixinTriggeableAbility} from '../mixins/mixin-triggeable-ability.js';
 import {getTriggerCardPlayer} from '../../utils/trigger-card-player.js';
+import {
+    CONSTANT_ABILITY_TRIGGER_MAP,
+} from './constant-ability-trigger-map.js';
 
 function isAutomaticConstantEffect(effect) {
     if (!effect) {
@@ -50,9 +51,8 @@ export class ConstantAbility extends MixinTriggeableAbility(Ability) {
         super(arguments[0]);
 
         this.once = once;
-        if (this.effect && this.effect.effectType === EFFECT_MODIFY_MAX_ALLIES) {
-            this.trigger = this.trigger || TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES;
-        }
+        this.trigger = this.trigger ||
+            CONSTANT_ABILITY_TRIGGER_MAP[this.effect?.effectType];
         this.hideDialog = this.hideDialog ||
             this.trigger === TRIGGER_CARD_ENTER_PLAY ||
             isAutomaticConstantEffect(this.effect);

@@ -17,6 +17,8 @@ import {
     EFFECT_DO_IF,
     EFFECT_DO_IF_HAS_PAID,
     EFFECT_ENEMY_SCHEME,
+    EFFECT_HEAL,
+    EFFECT_MODIFY_THWART_VALUE,
     EFFECT_PREVENT_PLACE_THREAT,
     EFFECT_REMOVE_THREAT,
     EFFECT_RETURN_HAND,
@@ -35,12 +37,15 @@ import {
     TARGET_THIS,
     TARGET_YOU,
     TARGET_VILLAIN,
+    TARGET_YOUR_HERO,
     TRAIT_AVENGER,
     TRAIT_AERIAL,
     TRAIT_GUARDIAN,
     TRAIT_THWART,
     TRAIT_ATTACK,
+    TRAIT_SKILL,
     TRIGGER_BOOST_REVEALED,
+    TRIGGER_YOU_BASIC_THWART,
     TRIGGER_YOU_ANY_THWART,
     TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_WOULD_PLACE_THREAT,
@@ -852,6 +857,99 @@ export default [
                                             type: EFFECT_CONFUSE,
                                             params: {
                                                 target: TARGET_VILLAIN,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-tactica-intimidatoria',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 20012,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Táctica intimidatoria',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/20012.png',
+                traits: [TRAIT_ATTACK],
+                cost: 1,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_ATTACK],
+                            effect: {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_ENEMY,
+                                    condition: {isConfused: true},
+                                    damage: 3,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-entrada-espectacular',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 20013,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Entrada espectacular',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/20013.png',
+                traits: [TRAIT_SKILL],
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_INTERRUPT,
+                        params: {
+                            trigger: TRIGGER_YOU_BASIC_THWART,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_MODIFY_THWART_VALUE,
+                                            params: {
+                                                target: TARGET_EFFECT,
+                                                count: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_DELAYED,
+                                            params: {
+                                                target: TARGET_EFFECT,
+                                                effect: {
+                                                    type: EFFECT_DO_IF,
+                                                    params: {
+                                                        condition: {
+                                                            'effect.selectedTarget.threat': 0,
+                                                        },
+                                                        effect: {
+                                                            type: EFFECT_HEAL,
+                                                            params: {
+                                                                target: TARGET_YOUR_HERO,
+                                                                damage: 2,
+                                                            },
+                                                        },
+                                                    },
+                                                },
                                             },
                                         },
                                     ],

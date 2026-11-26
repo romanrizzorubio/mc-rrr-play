@@ -223,174 +223,1106 @@ const discardResolvedInvocation = () =>
         showDialog: false,
     });
 
-const invocationCards = [
-    {
-        count: 1,
-        card: {
-            type: CARD_TYPE_EVENT,
-            params: {
-                name: 'Bandas Carmesí de Cyttorak',
-                set: SET,
-                image: 'heroes/doctor-strange/09032.png',
-                traits: [TRAIT_INVOCATION],
-                cost: 2,
-                classification: CLASSIFICATION_HERO,
-                abilities: [
-                    {
-                        type: ABILITY_SPECIAL,
+const crimsonBandsOfCyttorak = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Bandas Carmesí de Cyttorak',
+        set: SET,
+        image: 'heroes/doctor-strange/09032.png',
+        traits: [TRAIT_INVOCATION],
+        cost: 2,
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_SPECIAL,
+                params: {
+                    effect: chain([
+                        simultaneous([
+                            {
+                                type: EFFECT_STUN,
+                                params: {
+                                    target: TARGET_PARENT,
+                                },
+                            },
+                            {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_PARENT,
+                                    damage: 7,
+                                },
+                            },
+                        ], TARGET_ENEMY),
+                        discardResolvedInvocation(),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const imagesOfIkonn = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Imágenes de Ikonn',
+        set: SET,
+        image: 'heroes/doctor-strange/09033.png',
+        traits: [TRAIT_INVOCATION],
+        cost: 1,
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_SPECIAL,
+                params: {
+                    effect: chain([
+                        simultaneous([
+                            {
+                                type: EFFECT_CONFUSE,
+                                params: {
+                                    target: TARGET_VILLAIN,
+                                },
+                            },
+                            {
+                                type: EFFECT_REMOVE_THREAT,
+                                params: {
+                                    target: TARGET_SCHEME,
+                                    threat: 4,
+                                },
+                            },
+                        ]),
+                        discardResolvedInvocation(),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const sevenRingsOfRaggador = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Siete Anillos de Raggador',
+        set: SET,
+        image: 'heroes/doctor-strange/09034.png',
+        traits: [TRAIT_INVOCATION],
+        cost: 1,
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_SPECIAL,
+                params: {
+                    effect: chain([
+                        {
+                            type: EFFECT_TOUGH,
+                            params: {
+                                target: TARGET_ALL_CHARACTERS,
+                                selectUpTo: true,
+                                selectCount: 3,
+                            },
+                        },
+                        discardResolvedInvocation(),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const vaporsOfValtorr = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Vapores de Valtorr',
+        set: SET,
+        image: 'heroes/doctor-strange/09035.png',
+        traits: [TRAIT_INVOCATION],
+        cost: 0,
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_SPECIAL,
+                params: {
+                    effect: chain([
+                        {
+                            type: EFFECT_REPLACE_STATUS,
+                        },
+                        discardResolvedInvocation(),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const windsOfWatoomb = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Vientos de Watoomb',
+        set: SET,
+        image: 'heroes/doctor-strange/09036.png',
+        traits: [TRAIT_INVOCATION],
+        cost: 0,
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_SPECIAL,
+                params: {
+                    effect: chain([
+                        {
+                            type: EFFECT_DRAW_CARD,
+                            params: {
+                                target: TARGET_YOU,
+                                count: 3,
+                            },
+                        },
+                        discardResolvedInvocation(),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const wong = {
+    type: CARD_TYPE_ALLY,
+    params: {
+        name: 'Wong',
+        set: SET,
+        image: 'heroes/doctor-strange/09002.png',
+        unique: true,
+        traits: [TRAIT_MYSTIC],
+        cost: 3,
+        resources: [RESOURCE_WILD],
+        classification: CLASSIFICATION_HERO,
+        attack: 2,
+        attackConsequential: 1,
+        thwart: 1,
+        thwartConsequential: 1,
+        hitPoints: 3,
+        abilities: [
+            {
+                type: ABILITY_ACTION,
+                params: {
+                    name: 'Cura 1 de Daño a tu carta de Superhéroe',
+                    arrow: {
+                        type: EFFECT_EXHAUST,
                         params: {
-                            effect: chain([
-                                simultaneous([
+                            target: TARGET_THIS,
+                        },
+                    },
+                    effect: {
+                        type: EFFECT_HEAL,
+                        params: {
+                            target: TARGET_YOUR_SUPERHERO,
+                            damage: 1,
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_ACTION,
+                params: {
+                    name: 'Descarta la primera carta del mazo de Invocación',
+                    arrow: {
+                        type: EFFECT_EXHAUST,
+                        params: {
+                            target: TARGET_THIS,
+                        },
+                    },
+                    effect: discardInvocation(),
+                },
+            },
+        ],
+    },
+};
+
+const astralProjection = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Proyección astral',
+        set: SET,
+        image: 'heroes/doctor-strange/09003.png',
+        traits: [TRAIT_SPELL, TRAIT_THWART],
+        cost: 2,
+        resources: [RESOURCE_MENTAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_HERO_ACTION,
+                params: {
+                    name: 'Proyección astral',
+                    labels: [LABEL_THWART],
+                    effect: chain([
+                        {
+                            type: EFFECT_LOOK_AT_TOP_CARDS,
+                            params: {
+                                target: TARGET_ENCOUNTER_DECK,
+                                count: 1,
+                            },
+                        },
+                        {
+                            type: EFFECT_COUNT_BOOST_ICONS,
+                            params: {
+                                card: 'effects.0.cards.0',
+                            },
+                        },
+                        {
+                            type: EFFECT_REMOVE_THREAT,
+                            params: {
+                                target: TARGET_SCHEME,
+                                threat: 3,
+                                paramsCalc: {
+                                    target: 'effects.1.value',
+                                    formula: CALC_ALL,
+                                    plus: 3,
+                                },
+                            },
+                        },
+                    ], {target: TARGET_SCHEME}),
+                },
+            },
+        ],
+    },
+};
+
+const magicBolt = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Rayo mágico',
+        set: SET,
+        image: 'heroes/doctor-strange/09004.png',
+        traits: [TRAIT_ATTACK, TRAIT_SPELL],
+        cost: 3,
+        resources: [RESOURCE_ENERGY],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_HERO_ACTION,
+                params: {
+                    name: 'Rayo mágico',
+                    labels: [LABEL_ATTACK],
+                    effect: chain([
+                        simultaneous([
+                            {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_ENEMY,
+                                    damage: 5,
+                                },
+                            },
+                            {
+                                type: EFFECT_DISCARD_FROM_DECK,
+                                params: {
+                                    target: TARGET_YOU,
+                                },
+                            },
+                        ], TARGET_ENEMY),
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                target: TARGET_ENEMY,
+                                condition: {
+                                    'effects.0.effects.1.cards.0.resources': RESOURCE_PHYSICAL,
+                                },
+                                effect: {
+                                    type: EFFECT_STUN,
+                                    params: {
+                                        target: TARGET_ENEMY,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                target: TARGET_ENEMY,
+                                condition: {
+                                    'effects.0.effects.1.cards.0.resources': RESOURCE_ENERGY,
+                                },
+                                effect: {
+                                    type: EFFECT_DEAL_DAMAGE,
+                                    params: {
+                                        target: TARGET_ENEMY,
+                                        damage: 2,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                target: TARGET_ENEMY,
+                                condition: {
+                                    'effects.0.effects.1.cards.0.resources': RESOURCE_MENTAL,
+                                },
+                                effect: {
+                                    type: EFFECT_CONFUSE,
+                                    params: {
+                                        target: TARGET_ENEMY,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                target: TARGET_ENEMY,
+                                condition: {
+                                    'effects.0.effects.1.cards.0.resources': RESOURCE_WILD,
+                                },
+                                effect: chain([
                                     {
                                         type: EFFECT_STUN,
                                         params: {
-                                            target: TARGET_PARENT,
+                                            target: TARGET_ENEMY,
                                         },
                                     },
                                     {
                                         type: EFFECT_DEAL_DAMAGE,
                                         params: {
-                                            target: TARGET_PARENT,
-                                            damage: 7,
+                                            target: TARGET_ENEMY,
+                                            damage: 2,
                                         },
                                     },
-                                ], TARGET_ENEMY),
-                                discardResolvedInvocation(),
-                            ]),
-                        },
-                    },
-                ],
-            },
-        },
-    },
-    {
-        count: 1,
-        card: {
-            type: CARD_TYPE_EVENT,
-            params: {
-                name: 'Imágenes de Ikonn',
-                set: SET,
-                image: 'heroes/doctor-strange/09033.png',
-                traits: [TRAIT_INVOCATION],
-                cost: 1,
-                classification: CLASSIFICATION_HERO,
-                abilities: [
-                    {
-                        type: ABILITY_SPECIAL,
-                        params: {
-                            effect: chain([
-                                simultaneous([
                                     {
                                         type: EFFECT_CONFUSE,
                                         params: {
-                                            target: TARGET_VILLAIN,
+                                            target: TARGET_ENEMY,
+                                        },
+                                    },
+                                ], {target: TARGET_ENEMY}),
+                            },
+                        },
+                    ], {target: TARGET_ENEMY}),
+                },
+            },
+        ],
+    },
+};
+
+const masterOfMysticArts = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Maestro de las artes místicas',
+        set: SET,
+        image: 'heroes/doctor-strange/09005.png',
+        cost: 1,
+        resources: [RESOURCE_MENTAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_HERO_ACTION,
+                params: {
+                    name: 'Maestro de las artes místicas',
+                    arrow: payInvocationCost(),
+                    effect: chain([
+                        resolveInvocation(),
+                        invocationTarget(EFFECT_MOVE_TO_DECK, {
+                            cards: 'selectedCards',
+                            position: DECK_POSITION_TOP,
+                        }),
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const mysticStudies = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Estudios místicos',
+        set: SET,
+        image: 'heroes/doctor-strange/09006.png',
+        cost: 1,
+        resources: [RESOURCE_PHYSICAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_ALTEREGO_ACTION,
+                params: {
+                    name: 'Estudios místicos',
+                    effect: chain([
+                        {
+                            type: EFFECT_SEARCH_CARDS,
+                            params: {
+                                locations: [
+                                    PLACE_DECK,
+                                    PLACE_DISCARD_PILE,
+                                ],
+                                filter: {
+                                    set: SET,
+                                },
+                                title: 'Busca una carta del Doctor Extraño',
+                            },
+                        },
+                        {
+                            type: EFFECT_MOVE_TO_HAND,
+                            params: {
+                                target: TARGET_SOURCE,
+                                source: 'selectedCards',
+                            },
+                        },
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const arcaneSafeguard = {
+    type: CARD_TYPE_EVENT,
+    params: {
+        name: 'Salvaguarda arcana',
+        set: SET,
+        image: 'heroes/doctor-strange/09007.png',
+        traits: [TRAIT_SPELL],
+        cost: 1,
+        resources: [RESOURCE_PHYSICAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_HERO_INTERRUPT,
+                params: {
+                    name: 'Salvaguarda arcana',
+                    trigger: TRIGGER_TREACHERY_REVEAL,
+                    effect: {
+                        type: EFFECT_CANCEL_ENCOUNTER,
+                        params: {
+                            target: TARGET_EFFECT,
+                            type: CARD_TYPE_TREACHERY,
+                            full: true,
+                        },
+                    },
+                },
+            },
+        ],
+    },
+};
+
+const sanctaSanctorum = {
+    type: CARD_TYPE_SUPPORT,
+    params: {
+        name: 'Sancta Sanctorum',
+        set: SET,
+        image: 'heroes/doctor-strange/09008.png',
+        unique: true,
+        traits: [TRAIT_LOCATION],
+        cost: 1,
+        resources: [RESOURCE_MENTAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_ALTEREGO_ACTION,
+                params: {
+                    name: 'Sancta Sanctorum',
+                    arrow: {
+                        type: EFFECT_EXHAUST,
+                        params: {
+                            target: TARGET_THIS,
+                        },
+                    },
+                    effect: chain([
+                        {
+                            type: EFFECT_SEARCH_CARDS,
+                            params: {
+                                locations: [PLACE_DISCARD_PILE],
+                                filter: {
+                                    traits: TRAIT_SPELL,
+                                },
+                                count: 1,
+                                title: 'Elige una carta Hechizo de tu pila de descartes',
+                            },
+                        },
+                        {
+                            type: EFFECT_MOVE_TO_DECK,
+                            params: {
+                                target: TARGET_SOURCE,
+                                source: 'selectedCards',
+                                position: DECK_POSITION_SHUFFLE,
+                            },
+                        },
+                        {
+                            type: EFFECT_DRAW_CARD,
+                            params: {
+                                target: TARGET_YOU,
+                            },
+                        },
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const cloakOfLevitation = {
+    type: CARD_TYPE_UPGRADE,
+    params: {
+        name: 'Capa de levitación',
+        set: SET,
+        image: 'heroes/doctor-strange/09009.png',
+        unique: true,
+        traits: [TRAIT_ARTIFACT, TRAIT_ITEM],
+        cost: 2,
+        resources: [RESOURCE_PHYSICAL],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_YOUR_SUPERHERO_GET_TRAITS,
+                    effect: {
+                        type: EFFECT_MODIFY_TRAITS,
+                        params: {
+                            target: TARGET_EFFECT,
+                            traits: [TRAIT_AERIAL],
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_HERO_ACTION,
+                params: {
+                    name: 'Capa de levitación',
+                    arrow: {
+                        type: EFFECT_EXHAUST,
+                        params: {
+                            target: TARGET_THIS,
+                        },
+                    },
+                    effect: {
+                        type: EFFECT_READY,
+                        params: {
+                            target: TARGET_YOUR_HERO,
+                        },
+                    },
+                },
+            },
+        ],
+    },
+};
+
+const mysticUpgrades = {
+    type: CARD_TYPE_UPGRADE,
+    params: {
+        name: 'Mejoras mágicas',
+        set: SET,
+        image: 'heroes/doctor-strange/09010.png',
+        traits: [TRAIT_CONDITION, TRAIT_SPELL],
+        cost: 1,
+        resources: [RESOURCE_ENERGY],
+        classification: CLASSIFICATION_HERO,
+        controllerTarget: TARGET_ANY_PLAYER,
+        abilities: [
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_YOUR_HERO_GET_ATTACK,
+                    effect: {
+                        type: EFFECT_MODIFY_ATTACK_VALUE,
+                        params: {
+                            target: TARGET_EFFECT,
+                            count: 1,
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_YOUR_HERO_GET_THWART,
+                    effect: {
+                        type: EFFECT_MODIFY_THWART_VALUE,
+                        params: {
+                            target: TARGET_EFFECT,
+                            count: 1,
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_YOUR_HERO_GET_DEFENSE,
+                    effect: {
+                        type: EFFECT_MODIFY_DEFENSE_VALUE,
+                        params: {
+                            target: TARGET_EFFECT,
+                            count: 1,
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_FORCED_INTERRUPT,
+                params: {
+                    trigger: TRIGGER_ROUND_ENDS,
+                    effect: {
+                        type: EFFECT_DISCARD_GAME,
+                        params: {
+                            target: TARGET_THIS,
+                        },
+                    },
+                },
+            },
+        ],
+    },
+};
+
+const eyeOfAgamotto = {
+    type: CARD_TYPE_UPGRADE,
+    params: {
+        name: 'El Ojo de Agamotto',
+        set: SET,
+        image: 'heroes/doctor-strange/09011.png',
+        unique: true,
+        traits: [TRAIT_ARTIFACT, TRAIT_ITEM],
+        cost: 2,
+        resources: [RESOURCE_ENERGY],
+        classification: CLASSIFICATION_HERO,
+        abilities: [
+            {
+                type: ABILITY_HERO_RESOURCE,
+                params: {
+                    resource: RESOURCE_WILD,
+                    arrow: {
+                        type: EFFECT_EXHAUST,
+                        params: {
+                            target: TARGET_THIS,
+                        },
+                    },
+                },
+            },
+        ],
+    },
+};
+
+const physicalWear = {
+    type: CARD_TYPE_OBLIGATION,
+    params: {
+        name: 'Desgaste físico',
+        set: SET,
+        image: 'heroes/doctor-strange/09027.png',
+        boost: 2,
+        giveToOwner: true,
+        triggerInstant: true,
+        abilities: [
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_INSTANT,
+                    name: 'Adoptar la identidad de alter ego',
+                    effect: {
+                        type: EFFECT_MAY,
+                        params: {
+                            effect: {
+                                type: EFFECT_FLIP,
+                                params: {
+                                    target: TARGET_YOUR_SUPERHERO,
+                                    formTarget: TARGET_ALTEREGO_SIDE,
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_INSTANT,
+                    name: 'Resolver la obligación',
+                    effect: {
+                        type: EFFECT_CHOOSE_ABILITY,
+                        params: {
+                            options: [
+                                {
+                                    type: ABILITY_OPTION,
+                                    params: {
+                                        name: 'Agota a Stephen Extraño y retira del juego Desgaste físico',
+                                        arrow: {
+                                            type: EFFECT_EXHAUST,
+                                            params: {
+                                                target: TARGET_ALTEREGO,
+                                            },
+                                        },
+                                        effect: {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_CARD,
+                                            },
+                                        },
+                                    },
+                                },
+                                {
+                                    type: ABILITY_OPTION,
+                                    params: {
+                                        name: 'El próximo Evento que juegues costará 3 recursos adicionales',
+                                        effect: {
+                                            type: EFFECT_LASTING,
+                                            params: {
+                                                target: TARGET_CARD,
+                                                until: TRIGGER_YOU_END_PLAY_CARD,
+                                                triggerType: TRIGGER_YOU_PLAY_CARD,
+                                                condition: {
+                                                    'effect.card.isEvent': true,
+                                                },
+                                                limit: {
+                                                    count: 1,
+                                                    target: TARGET_ROUND,
+                                                },
+                                                effect: {
+                                                    type: EFFECT_MODIFY_COST,
+                                                    params: {
+                                                        target: TARGET_EFFECT,
+                                                        count: 3,
+                                                    },
+                                                },
+                                                endEffect: {
+                                                    type: EFFECT_DISCARD_GAME,
+                                                    params: {
+                                                        target: TARGET_CARD,
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        ],
+    },
+};
+
+const baronMordo = {
+    type: CARD_TYPE_MINION,
+    params: {
+        name: 'Barón Mordo',
+        set: SET,
+        image: 'heroes/doctor-strange/09028.png',
+        unique: true,
+        nemesis: true,
+        traits: [TRAIT_ELITE, TRAIT_MYSTIC],
+        attack: 2,
+        scheme: 2,
+        hitPoints: 5,
+        boost: 2,
+        abilities: [
+            {
+                type: ABILITY_FORCED_INTERRUPT,
+                params: {
+                    trigger: TRIGGER_THIS_ATTACK,
+                    effect: chain([
+                        {
+                            type: EFFECT_DISCARD_FROM_DECK,
+                            params: {
+                                target: TARGET_YOU,
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                condition: {
+                                    'effects.0.cards.0.resources': RESOURCE_PHYSICAL,
+                                },
+                                effect: {
+                                    type: EFFECT_STUN,
+                                    params: {
+                                        target: TARGET_YOUR_SUPERHERO,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                condition: {
+                                    'effects.0.cards.0.resources': RESOURCE_ENERGY,
+                                },
+                                effect: {
+                                    type: EFFECT_TAKE_DAMAGE,
+                                    params: {
+                                        target: TARGET_YOUR_SUPERHERO,
+                                        damage: 2,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                condition: {
+                                    'effects.0.cards.0.resources': RESOURCE_MENTAL,
+                                },
+                                effect: {
+                                    type: EFFECT_CONFUSE,
+                                    params: {
+                                        target: TARGET_YOUR_SUPERHERO,
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            type: EFFECT_DO_IF,
+                            params: {
+                                condition: {
+                                    'effects.0.cards.0.resources': RESOURCE_WILD,
+                                },
+                                effect: chain([
+                                    {
+                                        type: EFFECT_STUN,
+                                        params: {
+                                            target: TARGET_YOUR_SUPERHERO,
                                         },
                                     },
                                     {
-                                        type: EFFECT_REMOVE_THREAT,
+                                        type: EFFECT_TAKE_DAMAGE,
                                         params: {
-                                            target: TARGET_SCHEME,
-                                            threat: 4,
+                                            target: TARGET_YOUR_SUPERHERO,
+                                            damage: 2,
+                                        },
+                                    },
+                                    {
+                                        type: EFFECT_CONFUSE,
+                                        params: {
+                                            target: TARGET_YOUR_SUPERHERO,
                                         },
                                     },
                                 ]),
-                                discardResolvedInvocation(),
-                            ]),
+                            },
                         },
-                    },
-                ],
+                    ]),
+                },
             },
-        },
+        ],
     },
-    {
-        count: 1,
-        card: {
-            type: CARD_TYPE_EVENT,
-            params: {
-                name: 'Siete Anillos de Raggador',
-                set: SET,
-                image: 'heroes/doctor-strange/09034.png',
-                traits: [TRAIT_INVOCATION],
-                cost: 1,
-                classification: CLASSIFICATION_HERO,
-                abilities: [
-                    {
-                        type: ABILITY_SPECIAL,
+};
+
+const openDarkDimensionPortal = {
+    type: CARD_TYPE_SIDE_SCHEME_SCENARIO,
+    params: {
+        name: 'Abrir un portal a la Dimensión Oscura',
+        set: SET,
+        image: 'heroes/doctor-strange/09029.png',
+        boost: 3,
+        startingThreat: [3, true],
+        icons: {
+            acceleration: 1,
+        },
+        abilities: [
+            {
+                type: ABILITY_WHEN_REVEALED,
+                params: {
+                    effect: revealDarkDimensionPortal(),
+                },
+            },
+        ],
+    },
+};
+
+const counterspell = {
+    type: CARD_TYPE_ATTACHMENT,
+    params: {
+        name: 'Contrahechizo',
+        set: SET,
+        image: 'heroes/doctor-strange/09030.png',
+        traits: [TRAIT_CONDITION, TRAIT_SPELL],
+        attach: {
+            target: TARGET_YOUR_HERO,
+        },
+        boost: 1,
+        abilities: [
+            {
+                type: ABILITY_FORCED_INTERRUPT,
+                params: {
+                    trigger: TRIGGER_YOU_PLAY_CARD,
+                    condition: {
+                        'effect.card.isEvent': true,
+                    },
+                    effect: {
+                        type: EFFECT_SIMULTANEOUS,
                         params: {
-                            effect: chain([
+                            effects: [
                                 {
-                                    type: EFFECT_TOUGH,
+                                    type: EFFECT_CANCEL_CARD_EFFECTS,
+                                },
+                                {
+                                    type: EFFECT_DISCARD_GAME,
                                     params: {
-                                        target: TARGET_ALL_CHARACTERS,
-                                        selectUpTo: true,
-                                        selectCount: 3,
+                                        target: TARGET_THIS,
                                     },
                                 },
-                                discardResolvedInvocation(),
-                            ]),
+                            ],
                         },
                     },
-                ],
+                },
             },
-        },
+        ],
     },
-    {
-        count: 1,
-        card: {
-            type: CARD_TYPE_EVENT,
-            params: {
-                name: 'Vapores de Valtorr',
-                set: SET,
-                image: 'heroes/doctor-strange/09035.png',
-                traits: [TRAIT_INVOCATION],
-                cost: 0,
-                classification: CLASSIFICATION_HERO,
-                abilities: [
-                    {
-                        type: ABILITY_SPECIAL,
-                        params: {
-                            effect: chain([
-                                {
-                                    type: EFFECT_REPLACE_STATUS,
-                                },
-                                discardResolvedInvocation(),
-                            ]),
-                        },
-                    },
-                ],
-            },
-        },
-    },
-    {
-        count: 1,
-        card: {
-            type: CARD_TYPE_EVENT,
-            params: {
-                name: 'Vientos de Watoomb',
-                set: SET,
-                image: 'heroes/doctor-strange/09036.png',
-                traits: [TRAIT_INVOCATION],
-                cost: 0,
-                classification: CLASSIFICATION_HERO,
-                abilities: [
-                    {
-                        type: ABILITY_SPECIAL,
-                        params: {
-                            effect: chain([
-                                {
-                                    type: EFFECT_DRAW_CARD,
-                                    params: {
-                                        target: TARGET_YOU,
-                                        count: 3,
+};
+
+const mentalIntrusion = {
+    type: CARD_TYPE_TREACHERY,
+    params: {
+        name: 'Intrusión mental',
+        set: SET,
+        image: 'heroes/doctor-strange/09031.png',
+        boost: 1,
+        abilities: [
+            {
+                type: ABILITY_WHEN_REVEALED_ALTEREGO,
+                params: {
+                    effect: chain([
+                        {
+                            type: EFFECT_SELECT_DISCARD_CARD,
+                            params: {
+                                target: TARGET_YOU,
+                                filter: {
+                                    cost: {
+                                        operator: 'max',
+                                        defaultValue: 0,
                                     },
                                 },
-                                discardResolvedInvocation(),
-                            ]),
+                                title: 'Descarta una carta con el coste más alto',
+                            },
+                        },
+                        {
+                            type: EFFECT_PLACE_THREAT,
+                            params: {
+                                target: TARGET_MAIN_SCHEME,
+                                threat: 0,
+                                paramsCalc: {
+                                    target: 'effects.0.cards.0.cost',
+                                },
+                            },
+                        },
+                    ]),
+                },
+            },
+            {
+                type: ABILITY_WHEN_REVEALED_HERO,
+                params: {
+                    effect: chain([
+                        {
+                            type: EFFECT_SELECT_DISCARD_CARD,
+                            params: {
+                                target: TARGET_YOU,
+                                filter: {
+                                    cost: {
+                                        operator: 'max',
+                                        defaultValue: 0,
+                                    },
+                                },
+                                title: 'Descarta una carta con el coste más alto',
+                            },
+                        },
+                        {
+                            type: EFFECT_TAKE_DAMAGE,
+                            params: {
+                                target: TARGET_YOUR_SUPERHERO,
+                                damage: 0,
+                                paramsCalc: {
+                                    target: 'effects.0.cards.0.cost',
+                                },
+                            },
+                        },
+                    ]),
+                },
+            },
+        ],
+    },
+};
+
+const doctorStrangeAlterEgo = {
+    type: CARD_TYPE_ALTEREGO,
+    params: {
+        name: 'Stephen Extraño',
+        set: SET,
+        traits: [TRAIT_MYSTIC],
+        recovery: 3,
+        hitPoints: 10,
+        handSize: 6,
+        abilities: [
+            {
+                type: ABILITY_ALTEREGO_ACTION,
+                params: {
+                    name: 'Talento Innato',
+                    limit: {
+                        count: 1,
+                        target: TARGET_PHASE,
+                    },
+                    effect: discardInvocation({
+                        showDialog: false,
+                    }),
+                },
+            },
+        ],
+        image: 'heroes/doctor-strange/09001b.png',
+    },
+};
+
+const doctorStrangeHero = {
+    type: CARD_TYPE_HERO,
+    params: {
+        name: 'Doctor Extraño',
+        set: SET,
+        unique: true,
+        traits: [
+            TRAIT_AVENGER,
+            TRAIT_MYSTIC,
+        ],
+        thwart: 2,
+        attack: 1,
+        defense: 2,
+        hitPoints: 10,
+        handSize: 5,
+        abilities: [
+            {
+                type: ABILITY_ACTION,
+                params: {
+                    name: 'Dominio de la magia',
+                    arrow: {
+                        type: EFFECT_SIMULTANEOUS,
+                        params: {
+                            effects: [
+                                {
+                                    type: EFFECT_EXHAUST,
+                                    params: {
+                                        target: TARGET_THIS,
+                                    },
+                                },
+                                payInvocationCost(),
+                            ],
                         },
                     },
-                ],
+                    effect: resolveInvocation(),
+                },
             },
-        },
+        ],
+        image: 'heroes/doctor-strange/09001a.png',
+    },
+};
+
+const invocationCards = [
+    {
+        count: 1,
+        card: crimsonBandsOfCyttorak,
+    },
+    {
+        count: 1,
+        card: imagesOfIkonn,
+    },
+    {
+        count: 1,
+        card: sevenRingsOfRaggador,
+    },
+    {
+        count: 1,
+        card: vaporsOfValtorr,
+    },
+    {
+        count: 1,
+        card: windsOfWatoomb,
     },
 ];
 
@@ -401,74 +1333,8 @@ const doctorStrange = {
     folder: 'doctor-strange',
     config: {
         sides: [
-            {
-                type: CARD_TYPE_ALTEREGO,
-                params: {
-                    name: 'Stephen Extraño',
-                    set: SET,
-                    traits: [TRAIT_MYSTIC],
-                    recovery: 3,
-                    hitPoints: 10,
-                    handSize: 6,
-                    abilities: [
-                        {
-                            type: ABILITY_ALTEREGO_ACTION,
-                            params: {
-                                name: 'Talento Innato',
-                                limit: {
-                                    count: 1,
-                                    target: TARGET_PHASE,
-                                },
-                                effect: discardInvocation({
-                                    showDialog: false,
-                                }),
-                            },
-                        },
-                    ],
-                    image: 'heroes/doctor-strange/09001b.png',
-                },
-            },
-            {
-                type: CARD_TYPE_HERO,
-                params: {
-                    name: 'Doctor Extraño',
-                    set: SET,
-                    unique: true,
-                    traits: [
-                        TRAIT_AVENGER,
-                        TRAIT_MYSTIC,
-                    ],
-                    thwart: 2,
-                    attack: 1,
-                    defense: 2,
-                    hitPoints: 10,
-                    handSize: 5,
-                    abilities: [
-                        {
-                            type: ABILITY_ACTION,
-                            params: {
-                                name: 'Dominio de la magia',
-                                arrow: {
-                                    type: EFFECT_SIMULTANEOUS,
-                                    params: {
-                                        effects: [
-                                            {
-                                                type: EFFECT_EXHAUST,
-                                                params: {
-                                                    target: TARGET_THIS,
-                                                },
-                                            },
-                                            payInvocationCost(),
-                                        ],
-                                    },
-                                },
-                                effect: resolveInvocation(),
-                            },
-                        },
-                    ],
-                    image: 'heroes/doctor-strange/09001a.png',
-                },
-            },
+            doctorStrangeAlterEgo,
+            doctorStrangeHero,
         ],
         extraDecks: [
             {
@@ -480,537 +1346,43 @@ const doctorStrange = {
         cards: [
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_ALLY,
-                    params: {
-                        name: 'Wong',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09002.png',
-                        unique: true,
-                        traits: [TRAIT_MYSTIC],
-                        cost: 3,
-                        resources: [RESOURCE_WILD],
-                        classification: CLASSIFICATION_HERO,
-                        attack: 2,
-                        attackConsequential: 1,
-                        thwart: 1,
-                        thwartConsequential: 1,
-                        hitPoints: 3,
-                        abilities: [
-                            {
-                                type: ABILITY_ACTION,
-                                params: {
-                                    name: 'Cura 1 de Daño a tu carta de Superhéroe',
-                                    arrow: {
-                                        type: EFFECT_EXHAUST,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                    effect: {
-                                        type: EFFECT_HEAL,
-                                        params: {
-                                            target: TARGET_YOUR_SUPERHERO,
-                                            damage: 1,
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: ABILITY_ACTION,
-                                params: {
-                                    name: 'Descarta la primera carta del mazo de Invocación',
-                                    arrow: {
-                                        type: EFFECT_EXHAUST,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                    effect: discardInvocation(),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: wong,
             },
             {
                 count: 2,
-                card: {
-                    type: CARD_TYPE_EVENT,
-                    params: {
-                        name: 'Proyección astral',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09003.png',
-                        traits: [TRAIT_SPELL, TRAIT_THWART],
-                        cost: 2,
-                        resources: [RESOURCE_MENTAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_HERO_ACTION,
-                                params: {
-                                    name: 'Proyección astral',
-                                    labels: [LABEL_THWART],
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_LOOK_AT_TOP_CARDS,
-                                            params: {
-                                                target: TARGET_ENCOUNTER_DECK,
-                                                count: 1,
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_COUNT_BOOST_ICONS,
-                                            params: {
-                                                card: 'effects.0.cards.0',
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_REMOVE_THREAT,
-                                            params: {
-                                                target: TARGET_SCHEME,
-                                                threat: 3,
-                                                paramsCalc: {
-                                                    target: 'effects.1.value',
-                                                    formula: CALC_ALL,
-                                                    plus: 3,
-                                                },
-                                            },
-                                        },
-                                    ], {target: TARGET_SCHEME}),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: astralProjection,
             },
             {
                 count: 2,
-                card: {
-                    type: CARD_TYPE_EVENT,
-                    params: {
-                        name: 'Rayo mágico',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09004.png',
-                        traits: [TRAIT_ATTACK, TRAIT_SPELL],
-                        cost: 3,
-                        resources: [RESOURCE_ENERGY],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_HERO_ACTION,
-                                params: {
-                                    name: 'Rayo mágico',
-                                    labels: [LABEL_ATTACK],
-                                    effect: chain([
-                                        simultaneous([
-                                            {
-                                                type: EFFECT_DEAL_DAMAGE,
-                                                params: {
-                                                    target: TARGET_ENEMY,
-                                                    damage: 5,
-                                                },
-                                            },
-                                            {
-                                                type: EFFECT_DISCARD_FROM_DECK,
-                                                params: {
-                                                    target: TARGET_YOU,
-                                                },
-                                            },
-                                        ], TARGET_ENEMY),
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                target: TARGET_ENEMY,
-                                                condition: {
-                                                    'effects.0.effects.1.cards.0.resources': RESOURCE_PHYSICAL,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_STUN,
-                                                    params: {
-                                                        target: TARGET_ENEMY,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                target: TARGET_ENEMY,
-                                                condition: {
-                                                    'effects.0.effects.1.cards.0.resources': RESOURCE_ENERGY,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_DEAL_DAMAGE,
-                                                    params: {
-                                                        target: TARGET_ENEMY,
-                                                        damage: 2,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                target: TARGET_ENEMY,
-                                                condition: {
-                                                    'effects.0.effects.1.cards.0.resources': RESOURCE_MENTAL,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_CONFUSE,
-                                                    params: {
-                                                        target: TARGET_ENEMY,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                target: TARGET_ENEMY,
-                                                condition: {
-                                                    'effects.0.effects.1.cards.0.resources': RESOURCE_WILD,
-                                                },
-                                                effect: chain([
-                                                    {
-                                                        type: EFFECT_STUN,
-                                                        params: {
-                                                            target: TARGET_ENEMY,
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_DEAL_DAMAGE,
-                                                        params: {
-                                                            target: TARGET_ENEMY,
-                                                            damage: 2,
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_CONFUSE,
-                                                        params: {
-                                                            target: TARGET_ENEMY,
-                                                        },
-                                                    },
-                                                ], {target: TARGET_ENEMY}),
-                                            },
-                                        },
-                                    ], {target: TARGET_ENEMY}),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: magicBolt,
             },
             {
-                count: 2,
-                card: {
-                    type: CARD_TYPE_EVENT,
-                    params: {
-                        name: 'Maestro de las artes místicas',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09005.png',
-                        cost: 1,
-                        resources: [RESOURCE_MENTAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_HERO_ACTION,
-                                params: {
-                                    name: 'Maestro de las artes místicas',
-                                    arrow: payInvocationCost(),
-                                    effect: chain([
-                                        resolveInvocation(),
-                                        invocationTarget(EFFECT_MOVE_TO_DECK, {
-                                            cards: 'selectedCards',
-                                            position: DECK_POSITION_TOP,
-                                        }),
-                                    ]),
-                                },
-                            },
-                        ],
-                    },
-                },
+                count: 20,
+                card: masterOfMysticArts,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_EVENT,
-                    params: {
-                        name: 'Estudios místicos',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09006.png',
-                        cost: 1,
-                        resources: [RESOURCE_PHYSICAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_ALTEREGO_ACTION,
-                                params: {
-                                    name: 'Estudios místicos',
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_SEARCH_CARDS,
-                                            params: {
-                                                locations: [
-                                                    PLACE_DECK,
-                                                    PLACE_DISCARD_PILE,
-                                                ],
-                                                filter: {
-                                                    set: SET,
-                                                },
-                                                title: 'Busca una carta del Doctor Extraño',
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_MOVE_TO_HAND,
-                                            params: {
-                                                target: TARGET_SOURCE,
-                                                source: 'selectedCards',
-                                            },
-                                        },
-                                    ]),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: mysticStudies,
             },
             {
                 count: 2,
-                card: {
-                    type: CARD_TYPE_EVENT,
-                    params: {
-                        name: 'Salvaguarda arcana',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09007.png',
-                        traits: [TRAIT_SPELL],
-                        cost: 1,
-                        resources: [RESOURCE_PHYSICAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_HERO_INTERRUPT,
-                                params: {
-                                    name: 'Salvaguarda arcana',
-                                    trigger: TRIGGER_TREACHERY_REVEAL,
-                                    effect: {
-                                        type: EFFECT_CANCEL_ENCOUNTER,
-                                        params: {
-                                            target: TARGET_EFFECT,
-                                            type: CARD_TYPE_TREACHERY,
-                                            full: true,
-                                        },
-                                    },
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: arcaneSafeguard,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_SUPPORT,
-                    params: {
-                        name: 'Sancta Sanctorum',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09008.png',
-                        unique: true,
-                        traits: [TRAIT_LOCATION],
-                        cost: 1,
-                        resources: [RESOURCE_MENTAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_ALTEREGO_ACTION,
-                                params: {
-                                    name: 'Sancta Sanctorum',
-                                    arrow: {
-                                        type: EFFECT_EXHAUST,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_SEARCH_CARDS,
-                                            params: {
-                                                locations: [PLACE_DISCARD_PILE],
-                                                filter: {
-                                                    traits: TRAIT_SPELL,
-                                                },
-                                                count: 1,
-                                                title: 'Elige una carta Hechizo de tu pila de descartes',
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_MOVE_TO_DECK,
-                                            params: {
-                                                target: TARGET_SOURCE,
-                                                source: 'selectedCards',
-                                                position: DECK_POSITION_SHUFFLE,
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DRAW_CARD,
-                                            params: {
-                                                target: TARGET_YOU,
-                                            },
-                                        },
-                                    ]),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: sanctaSanctorum,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_UPGRADE,
-                    params: {
-                        name: 'Capa de levitación',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09009.png',
-                        unique: true,
-                        traits: [TRAIT_ARTIFACT, TRAIT_ITEM],
-                        cost: 2,
-                        resources: [RESOURCE_PHYSICAL],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_CONSTANT,
-                                params: {
-                                    trigger: TRIGGER_YOUR_SUPERHERO_GET_TRAITS,
-                                    effect: {
-                                        type: EFFECT_MODIFY_TRAITS,
-                                        params: {
-                                            target: TARGET_EFFECT,
-                                            traits: [TRAIT_AERIAL],
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: ABILITY_HERO_ACTION,
-                                params: {
-                                    name: 'Capa de levitación',
-                                    arrow: {
-                                        type: EFFECT_EXHAUST,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                    effect: {
-                                        type: EFFECT_READY,
-                                        params: {
-                                            target: TARGET_YOUR_HERO,
-                                        },
-                                    },
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: cloakOfLevitation,
             },
             {
                 count: 2,
-                card: {
-                    type: CARD_TYPE_UPGRADE,
-                    params: {
-                        name: 'Mejoras mágicas',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09010.png',
-                        traits: [TRAIT_CONDITION, TRAIT_SPELL],
-                        cost: 1,
-                        resources: [RESOURCE_ENERGY],
-                        classification: CLASSIFICATION_HERO,
-                        controllerTarget: TARGET_ANY_PLAYER,
-                        abilities: [
-                            {
-                                type: ABILITY_CONSTANT,
-                                params: {
-                                    trigger: TRIGGER_YOUR_HERO_GET_ATTACK,
-                                    effect: {
-                                        type: EFFECT_MODIFY_ATTACK_VALUE,
-                                        params: {
-                                            target: TARGET_EFFECT,
-                                            count: 1,
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: ABILITY_CONSTANT,
-                                params: {
-                                    trigger: TRIGGER_YOUR_HERO_GET_THWART,
-                                    effect: {
-                                        type: EFFECT_MODIFY_THWART_VALUE,
-                                        params: {
-                                            target: TARGET_EFFECT,
-                                            count: 1,
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: ABILITY_CONSTANT,
-                                params: {
-                                    trigger: TRIGGER_YOUR_HERO_GET_DEFENSE,
-                                    effect: {
-                                        type: EFFECT_MODIFY_DEFENSE_VALUE,
-                                        params: {
-                                            target: TARGET_EFFECT,
-                                            count: 1,
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: ABILITY_FORCED_INTERRUPT,
-                                params: {
-                                    trigger: TRIGGER_ROUND_ENDS,
-                                    effect: {
-                                        type: EFFECT_DISCARD_GAME,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: mysticUpgrades,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_UPGRADE,
-                    params: {
-                        name: 'El Ojo de Agamotto',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09011.png',
-                        unique: true,
-                        traits: [TRAIT_ARTIFACT, TRAIT_ITEM],
-                        cost: 2,
-                        resources: [RESOURCE_ENERGY],
-                        classification: CLASSIFICATION_HERO,
-                        abilities: [
-                            {
-                                type: ABILITY_HERO_RESOURCE,
-                                params: {
-                                    resource: RESOURCE_WILD,
-                                    arrow: {
-                                        type: EFFECT_EXHAUST,
-                                        params: {
-                                            target: TARGET_THIS,
-                                        },
-                                    },
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: eyeOfAgamotto,
             },
         ],
         precon: [
@@ -1042,352 +1414,24 @@ const doctorStrange = {
         ],
         obligation: {
             count: 1,
-            card: {
-                type: CARD_TYPE_OBLIGATION,
-                params: {
-                    name: 'Desgaste físico',
-                    set: SET,
-                    image: 'heroes/doctor-strange/09027.png',
-                    boost: 2,
-                    giveToOwner: true,
-                    triggerInstant: true,
-                    abilities: [
-                        {
-                            type: ABILITY_CONSTANT,
-                            params: {
-                                trigger: TRIGGER_INSTANT,
-                                name: 'Adoptar la identidad de alter ego',
-                                effect: {
-                                    type: EFFECT_MAY,
-                                    params: {
-                                        effect: {
-                                            type: EFFECT_FLIP,
-                                            params: {
-                                                target: TARGET_YOUR_SUPERHERO,
-                                                formTarget: TARGET_ALTEREGO_SIDE,
-                                            },
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                        {
-                            type: ABILITY_CONSTANT,
-                            params: {
-                                trigger: TRIGGER_INSTANT,
-                                name: 'Resolver la obligación',
-                                effect: {
-                                    type: EFFECT_CHOOSE_ABILITY,
-                                    params: {
-                                        options: [
-                                            {
-                                                type: ABILITY_OPTION,
-                                                params: {
-                                                    name: 'Agota a Stephen Extraño y retira del juego Desgaste físico',
-                                                    arrow: {
-                                                        type: EFFECT_EXHAUST,
-                                                        params: {
-                                                            target: TARGET_ALTEREGO,
-                                                        },
-                                                    },
-                                                    effect: {
-                                                        type: EFFECT_REMOVE_CARD,
-                                                        params: {
-                                                            target: TARGET_CARD,
-                                                        },
-                                                    },
-                                                },
-                                            },
-                                            {
-                                                type: ABILITY_OPTION,
-                                                params: {
-                                                    name: 'El próximo Evento que juegues costará 3 recursos adicionales',
-                                                    effect: {
-                                                        type: EFFECT_LASTING,
-                                                        params: {
-                                                            target: TARGET_CARD,
-                                                            until: TRIGGER_YOU_END_PLAY_CARD,
-                                                            triggerType: TRIGGER_YOU_PLAY_CARD,
-                                                            condition: {
-                                                                'effect.card.isEvent': true,
-                                                            },
-                                                            limit: {
-                                                                count: 1,
-                                                                target: TARGET_ROUND,
-                                                            },
-                                                            effect: {
-                                                                type: EFFECT_MODIFY_COST,
-                                                                params: {
-                                                                    target: TARGET_EFFECT,
-                                                                    count: 3,
-                                                                },
-                                                            },
-                                                            endEffect: {
-                                                                type: EFFECT_DISCARD_GAME,
-                                                                params: {
-                                                                    target: TARGET_CARD,
-                                                                },
-                                                            },
-                                                        },
-                                                    },
-                                                },
-                                            },
-                                        ],
-                                    },
-                                },
-                            },
-                        },
-                    ],
-                },
-            },
+            card: physicalWear,
         },
         nemesis: [
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_MINION,
-                    params: {
-                        name: 'Barón Mordo',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09028.png',
-                        unique: true,
-                        nemesis: true,
-                        traits: [TRAIT_ELITE, TRAIT_MYSTIC],
-                        attack: 2,
-                        scheme: 2,
-                        hitPoints: 5,
-                        boost: 2,
-                        abilities: [
-                            {
-                                type: ABILITY_FORCED_INTERRUPT,
-                                params: {
-                                    trigger: TRIGGER_THIS_ATTACK,
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_DISCARD_FROM_DECK,
-                                            params: {
-                                                target: TARGET_YOU,
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                condition: {
-                                                    'effects.0.cards.0.resources': RESOURCE_PHYSICAL,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_STUN,
-                                                    params: {
-                                                        target: TARGET_YOUR_SUPERHERO,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                condition: {
-                                                    'effects.0.cards.0.resources': RESOURCE_ENERGY,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_TAKE_DAMAGE,
-                                                    params: {
-                                                        target: TARGET_YOUR_SUPERHERO,
-                                                        damage: 2,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                condition: {
-                                                    'effects.0.cards.0.resources': RESOURCE_MENTAL,
-                                                },
-                                                effect: {
-                                                    type: EFFECT_CONFUSE,
-                                                    params: {
-                                                        target: TARGET_YOUR_SUPERHERO,
-                                                    },
-                                                },
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_DO_IF,
-                                            params: {
-                                                condition: {
-                                                    'effects.0.cards.0.resources': RESOURCE_WILD,
-                                                },
-                                                effect: chain([
-                                                    {
-                                                        type: EFFECT_STUN,
-                                                        params: {
-                                                            target: TARGET_YOUR_SUPERHERO,
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_TAKE_DAMAGE,
-                                                        params: {
-                                                            target: TARGET_YOUR_SUPERHERO,
-                                                            damage: 2,
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_CONFUSE,
-                                                        params: {
-                                                            target: TARGET_YOUR_SUPERHERO,
-                                                        },
-                                                    },
-                                                ]),
-                                            },
-                                        },
-                                    ]),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: baronMordo,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_SIDE_SCHEME_SCENARIO,
-                    params: {
-                        name: 'Abrir un portal a la Dimensión Oscura',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09029.png',
-                        boost: 3,
-                        startingThreat: [3, true],
-                        icons: {
-                            acceleration: 1,
-                        },
-                        abilities: [
-                            {
-                                type: ABILITY_WHEN_REVEALED,
-                                params: {
-                                    effect: revealDarkDimensionPortal(),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: openDarkDimensionPortal,
             },
             {
                 count: 2,
-                card: {
-                    type: CARD_TYPE_ATTACHMENT,
-                    params: {
-                        name: 'Contrahechizo',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09030.png',
-                        traits: [TRAIT_CONDITION, TRAIT_SPELL],
-                        attach: {
-                            target: TARGET_YOUR_HERO,
-                        },
-                        boost: 1,
-                        abilities: [
-                            {
-                                type: ABILITY_FORCED_INTERRUPT,
-                                params: {
-                                    trigger: TRIGGER_YOU_PLAY_CARD,
-                                    condition: {
-                                        'effect.card.isEvent': true,
-                                    },
-                                    effect: {
-                                        type: EFFECT_SIMULTANEOUS,
-                                        params: {
-                                            effects: [
-                                                {
-                                                    type: EFFECT_CANCEL_CARD_EFFECTS,
-                                                },
-                                                {
-                                                    type: EFFECT_DISCARD_GAME,
-                                                    params: {
-                                                        target: TARGET_THIS,
-                                                    },
-                                                },
-                                            ],
-                                        },
-                                    },
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: counterspell,
             },
             {
                 count: 1,
-                card: {
-                    type: CARD_TYPE_TREACHERY,
-                    params: {
-                        name: 'Intrusión mental',
-                        set: SET,
-                        image: 'heroes/doctor-strange/09031.png',
-                        boost: 1,
-                        abilities: [
-                            {
-                                type: ABILITY_WHEN_REVEALED_ALTEREGO,
-                                params: {
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_SELECT_DISCARD_CARD,
-                                            params: {
-                                                target: TARGET_YOU,
-                                                filter: {
-                                                    cost: {
-                                                        operator: 'max',
-                                                        defaultValue: 0,
-                                                    },
-                                                },
-                                                title: 'Descarta una carta con el coste más alto',
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_PLACE_THREAT,
-                                            params: {
-                                                target: TARGET_MAIN_SCHEME,
-                                                threat: 0,
-                                                paramsCalc: {
-                                                    target: 'effects.0.cards.0.cost',
-                                                },
-                                            },
-                                        },
-                                    ]),
-                                },
-                            },
-                            {
-                                type: ABILITY_WHEN_REVEALED_HERO,
-                                params: {
-                                    effect: chain([
-                                        {
-                                            type: EFFECT_SELECT_DISCARD_CARD,
-                                            params: {
-                                                target: TARGET_YOU,
-                                                filter: {
-                                                    cost: {
-                                                        operator: 'max',
-                                                        defaultValue: 0,
-                                                    },
-                                                },
-                                                title: 'Descarta una carta con el coste más alto',
-                                            },
-                                        },
-                                        {
-                                            type: EFFECT_TAKE_DAMAGE,
-                                            params: {
-                                                target: TARGET_YOUR_SUPERHERO,
-                                                damage: 0,
-                                                paramsCalc: {
-                                                    target: 'effects.0.cards.0.cost',
-                                                },
-                                            },
-                                        },
-                                    ]),
-                                },
-                            },
-                        ],
-                    },
-                },
+                card: mentalIntrusion,
             },
         ],
     },

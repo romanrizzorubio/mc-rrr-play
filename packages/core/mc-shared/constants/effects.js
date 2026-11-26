@@ -93,6 +93,7 @@ export const EFFECT_MODIFY_DEFENSE_VALUE = 'modify-defense-value';
 export const EFFECT_MODIFY_HAND_SIZE = 'modify-hand-size';
 export const EFFECT_MODIFY_HIT_POINTS = 'modify-hit-points';
 export const EFFECT_MODIFY_MAX_ALLIES = 'modify-max-allies';
+export const EFFECT_MODIFY_MAX_RESTRICTED = 'modify-max-restricted';
 export const EFFECT_MODIFY_RECOVERY_VALUE = 'modify-recovery-value';
 export const EFFECT_MODIFY_SCHEME_VALUE = 'modify-scheme-value';
 export const EFFECT_MODIFY_THWART_VALUE = 'modify-thwart-value';

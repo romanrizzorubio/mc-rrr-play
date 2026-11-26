@@ -34,19 +34,33 @@ async function getTargetEntries(
         ...params,
         parentTargets: targets.flat(Infinity),
     };
-    const nestedEffects = effect.getTargetSelectionChildren ?
-        await effect.getTargetSelectionChildren(params) :
-        Object.values(effect).flatMap(value => getNestedEffects(value));
     const resolutionChildren = effect.getResolutionChildEffects ?
         effect.getResolutionChildEffects() :
-        new Set(nestedEffects);
+        new Set();
+    const nestedEntries = effect.getTargetSelectionEntries ?
+        await effect.getTargetSelectionEntries(params, nestedParams) :
+        Array.from(effect.getTargetSelectionChildren ?
+            await effect.getTargetSelectionChildren(params) :
+            Object.values(effect).flatMap(value => getNestedEffects(value)))
+            .map(nestedEffect => ({
+                effect: nestedEffect,
+                params: nestedParams,
+                isResolutionChild: resolutionChildren.has(nestedEffect),
+            }));
 
-    for (const nestedEffect of nestedEffects) {
+    for (const {
+        effect: nestedEffect,
+        params: childParams = nestedParams,
+        isResolutionChild,
+        deferred: childDeferred,
+    } of nestedEntries) {
         entries.push(...await getTargetEntries(
             nestedEffect,
-            nestedParams,
+            childParams,
             visited,
-            deferred || !resolutionChildren.has(nestedEffect)
+            deferred || childDeferred || !(
+                isResolutionChild ?? resolutionChildren.has(nestedEffect)
+            )
         ));
     }
 

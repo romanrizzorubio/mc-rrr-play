@@ -10,7 +10,7 @@ Use this skill when the user invokes `/mc-add-scenario-card` or asks to add a sc
 ## Intake
 
 1. Collect the scenario name or technical ID first. If missing, use `ask_user` to request it and resolve the scenario to one catalog record; ask if the name is ambiguous. Then collect the card data if it was not supplied.
-2. Preserve the supplied card type, text, count, printed values, traits, symbols, image, and set name. For a card marked unique (`[u]`), set `params.unique: true` and use a copy count of 1 without asking; clarify only if an explicitly supplied count conflicts. For encounter cards, configure an omitted printed Boost value as `0`; do not infer other facts from artwork. Ask when required card data or the intended setup/deck location is unclear.
+2. Preserve the supplied card type, text, count, printed values, traits, symbols, image, and set name. Audit the complete card data for printed icon markers and map them using the [Printed icon audit](../mc-rrr-content-authoring/SKILL.md#printed-icon-audit). For a card marked unique (`[u]`), set `params.unique: true` and use a copy count of 1 without asking; clarify only if an explicitly supplied count conflicts. For encounter cards, configure an omitted printed Boost value as `0`; do not infer other facts from artwork. Ask when required card data or the intended setup/deck location is unclear.
 3. If the card is meant to be a separately selectable modular set rather than a scenario-owned card, use `/mc-create-modular` or an existing modular-set entry instead; clarify if ownership is ambiguous.
 
 ## Authoring workflow

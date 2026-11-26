@@ -158,6 +158,7 @@ export class DefeatEffect extends Effect {
             };
             await selectedTarget.defeat(player, {
                 defeatAnnounced: selectedTarget.isVillain,
+                effectParams: params,
             });
         }
         this.defeated = true;

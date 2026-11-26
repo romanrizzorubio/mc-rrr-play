@@ -91,6 +91,7 @@ import {
     EFFECT_MODIFY_HAND_SIZE,
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_MODIFY_MAX_ALLIES,
+    EFFECT_MODIFY_MAX_RESTRICTED,
     EFFECT_MODIFY_RECOVERY_VALUE,
     EFFECT_MODIFY_SCHEME_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
@@ -254,6 +255,7 @@ import {ModifyDefenseValueEffect} from '../../effects/modify-defense-value-effec
 import {ModifyHandSizeEffect} from '../../effects/modify-hand-size-effect.js';
 import {ModifyHitPointsEffect} from '../../effects/modify-hit-points-effect.js';
 import {ModifyMaxAlliesEffect} from '../../effects/modify-max-allies-effect.js';
+import {ModifyMaxRestrictedEffect} from '../../effects/modify-max-restricted-effect.js';
 import {ModifyRecoveryEffect} from '../../effects/modify-recovery-effect.js';
 import {ModifySchemeValueEffect} from '../../effects/modify-scheme-value-effect.js';
 import {ModifyThwartValueEffect} from '../../effects/modify-thwart-value-effect.js';
@@ -404,6 +406,7 @@ export const EFFECT_MAP = {
     [EFFECT_MODIFY_BOOST_ICONS]: ModifyBoostIconsEffect,
     [EFFECT_MODIFY_ATTACK_CONSEQUENCIAL]: ModifyattackConsequentialEffect,
     [EFFECT_MODIFY_MAX_ALLIES]: ModifyMaxAlliesEffect,
+    [EFFECT_MODIFY_MAX_RESTRICTED]: ModifyMaxRestrictedEffect,
     [EFFECT_MODIFY_RECOVERY_VALUE]: ModifyRecoveryEffect,
     [EFFECT_MODIFY_SCHEME_VALUE]: ModifySchemeValueEffect,
     [EFFECT_MODIFY_COST]: ModifyCostEffect,

@@ -141,6 +141,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **spy (rasgo)** | Espía |
 | **scientist (rasgo)** | Científico |
 | **soldier (rasgo)** | Soldado |
+| **space knight (rasgo)** | Caballero del espacio |
 | **superpower (rasgo)** | Superpoder |
 | **spell (rasgo)** | Hechizo |
 | **stone (rasgo)** | Piedra |

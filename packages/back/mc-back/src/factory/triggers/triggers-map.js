@@ -111,6 +111,7 @@ import {
     TRIGGER_YOUR_HERO_GET_THWART,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
     TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES,
+    TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED,
     TRIGGER_YOUR_SUPERHERO_GET_TRAITS,
 } from 'mc-shared';
 import {AttachedActivatesTrigger} from '../../triggers/attached-activates-trigger.js';
@@ -233,6 +234,9 @@ import {
 import {
     YourPlayerGetMaxAlliesTrigger
 } from '../../triggers/your-player-get-max-allies-trigger.js';
+import {
+    YourPlayerGetMaxRestrictedTrigger
+} from '../../triggers/your-player-get-max-restricted-trigger.js';
 import {YourSuperheroFlipsTrigger} from '../../triggers/your-superhero-flips-trigger.js';
 
 export const TRIGGER_MAP = {
@@ -311,6 +315,7 @@ export const TRIGGER_MAP = {
     [TRIGGER_YOUR_HERO_GET_THWART]: YourHeroGetThwartTrigger,
     [TRIGGER_YOUR_ALTEREGO_GET_RECOVERY]: YourAlteregoGetRecoveryTrigger,
     [TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES]: YourPlayerGetMaxAlliesTrigger,
+    [TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED]: YourPlayerGetMaxRestrictedTrigger,
     [TRIGGER_YOUR_SUPERHERO_GET_TRAITS]: YourSuperheroGetTraitsTrigger,
     [TRIGGER_END_PLAY_CARD]: EndPlayCardTrigger,
     [TRIGGER_CARD_ENTER_PLAY]: CardEnterPlayTrigger,

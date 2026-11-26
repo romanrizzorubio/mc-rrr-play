@@ -201,6 +201,7 @@ export class MoveCountersEffect extends Effect {
                 await source.moveToVictoryDisplay({
                     player: params.player,
                     refresh: false,
+                    effectParams: params,
                 });
             } else {
                 const discardFromGameEffect = new DiscardFromGameEffect({

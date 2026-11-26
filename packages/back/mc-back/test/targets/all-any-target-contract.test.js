@@ -13,6 +13,7 @@ describe('ALL and ANY target contracts', () => {
         const pool = ['first', 'excluded', 'last'].map((id, index) => ({
             id,
             eligible: index !== 1,
+            isAlterEgo: index !== 1,
             name: id,
             isPlayerDeck: true,
             cards: [{id: `${id}-top`}],
@@ -49,7 +50,9 @@ describe('ALL and ANY target contracts', () => {
                 return pool;
             },
         };
-        if (target === shared.TARGET_ALL_PLAYERS || target === shared.TARGET_ANY_PLAYER) {
+        if (target === shared.TARGET_ALL_PLAYERS ||
+            target === shared.TARGET_ANY_PLAYER ||
+            target === shared.TARGET_ANY_ALTEREGO) {
             match.players = pool;
         }
         if (target === shared.TARGET_ALL_SUPERHEROES) {
@@ -124,6 +127,7 @@ describe('ALL and ANY target contracts', () => {
 
     for (const target of [
         shared.TARGET_ANY_PLAYER,
+        shared.TARGET_ANY_ALTEREGO,
         shared.TARGET_ANY_DECK,
         shared.TARGET_ANY_CHARACTER_YOU_CONTROL,
         shared.TARGET_FRIENDLY_CHARACTER,

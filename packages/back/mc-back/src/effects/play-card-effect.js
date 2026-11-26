@@ -25,7 +25,10 @@ import {
 import {Effect} from './effect.js';
 import {PutPlayEffect} from './put-play-effect.js';
 import {GetCostEffect} from './get-cost-effect.js';
-import {getRestrictedCards} from '../utils/enforce-restricted-limit.js';
+import {
+    getRestrictedCards,
+    getRestrictedLimit,
+} from '../utils/enforce-restricted-limit.js';
 import {getPlayerCardPlayFromLocation} from '../utils/player-card-play-from.js';
 import {CostGroup} from '../model/costs/cost-group.js';
 import {ResourceCost} from '../model/costs/resource-cost.js';
@@ -170,7 +173,8 @@ export class PlayCardEffect extends Effect {
         }
 
         const restrictedCards = getRestrictedCards(player);
-        if (restrictedCards.length < 2) {
+        if (restrictedCards.length <
+            await getRestrictedLimit(player, this.match, this.card)) {
             return true;
         }
 

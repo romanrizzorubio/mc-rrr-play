@@ -10,6 +10,7 @@ import {
     TRAIT_PERSONA,
     TRAIT_SCIENTIST,
     TRAIT_SUPERPOWER,
+    TRAIT_SYMBIOTE,
 } from 'mc-shared';
 import {translateTrait} from '../src/utils/traits.js';
 
@@ -44,6 +45,10 @@ describe('trait translations', () => {
 
     test('translates the Superpower trait to Spanish', () => {
         assert.equal(translateTrait(TRAIT_SUPERPOWER), 'Superpoder');
+    });
+
+    test('translates the Symbiote trait to Spanish', () => {
+        assert.equal(translateTrait(TRAIT_SYMBIOTE), 'Simbionte');
     });
 
     test('preserves unknown trait labels', () => {

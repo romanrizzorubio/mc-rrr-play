@@ -91,6 +91,8 @@ const discardFromAdditionalZone = () => ({
         target: TARGET_SOURCE,
         source: `match.scenario.additionalZones.${COLLECTION_ZONE_ID}.cards`,
         title: 'Descarta 1 carta de La Colección',
+        showCancel: true,
+        showSingleTargetDialog: true,
     },
 });
 

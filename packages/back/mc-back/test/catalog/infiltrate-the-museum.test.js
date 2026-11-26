@@ -771,6 +771,32 @@ describe('Infiltrados en el museo', () => {
         assert.equal(minionCopies[0].villainous, true);
     });
 
+    test('a Menagerie minion defeated by damage enters the Collection', async () => {
+        const {match, player, scenario} = await createScenario();
+        await scenario.initScenario(match.createObligations(), false);
+
+        const minion = scenario.deck.cards.find(card =>
+            card.name === 'Tiburón espacial');
+        assert.ok(minion);
+
+        await new RevealEncounterEffect({
+            match,
+            selectedTarget: minion,
+        }).runEffect({match, player});
+        assert.equal(minion.engaged, player);
+
+        await new TakeDamageEffect({
+            character: minion,
+            damage: minion.hitPoints,
+            match,
+            selectedTarget: minion,
+        }).runEffect({match, player});
+
+        assert.ok(scenario.additionalZones.collection.cards.includes(minion));
+        assert.ok(!scenario.deck.discardPile.includes(minion));
+        assert.ok(!player.minions.includes(minion));
+    });
+
     test('Imagen biogramática moves to the Collection after preventing Collector damage', async () => {
         const {match, player, scenario} = await createScenario();
         await scenario.initScenario(match.createObligations(), false);
@@ -1250,6 +1276,11 @@ describe('Infiltrados en el museo', () => {
         assert.equal(action.arrow.cost.effectType, EFFECT_CHOOSE);
         assert.equal(action.effect.effectType, EFFECT_DISCARD_GAME);
         assert.equal(await action.canRun({match, player, card: schemeSide}), true);
+        const openDialog = match.openDialog;
+        match.openDialog = async ({data, dialogType, ...params}) =>
+            dialogType === DIALOG_SELECT_TARGET ?
+                {selected: data.cards[0]} :
+                openDialog({data, dialogType, ...params});
         await player.resolveAbility(
             schemeSide.id,
             schemeSide.abilities.indexOf(action)
@@ -1260,6 +1291,46 @@ describe('Infiltrados en el museo', () => {
         );
         assert.ok(player.deck.discardPile.includes(collectedCard));
         assert.equal(player.superhero.currentSide.exhausted, true);
+    });
+
+    test('canceling the Collection target selection leaves the action cost unpaid', async () => {
+        const {match, player, scenario} = await createScenario([
+            'Carta de la Colección',
+            'Recurso uno',
+            'Recurso dos',
+            'Carta restante',
+        ]);
+        await scenario.initScenario(match.createObligations(), false);
+        const heroSide = player.superhero.sides.find(side => side.isHero);
+        await player.superhero.flip({player, selectedFormTarget: heroSide});
+        const [resourceOne, resourceTwo] = await player.deck.draw(2);
+        player.hand.addCards([resourceOne, resourceTwo]);
+
+        const dialogs = [];
+        match.openDialog = async dialog => {
+            dialogs.push(dialog);
+            assert.equal(dialog.dialogType, DIALOG_SELECT_TARGET);
+            assert.equal(dialog.showCancel, true);
+            return {selected: null};
+        };
+
+        const collectedCard = scenario.additionalZones.collection.cards[0];
+        const schemeSide = scenario.gameZone.currentScheme.currentSide;
+        const action = schemeSide.abilities.find(ability =>
+            ability.limit?.perPlayer);
+
+        await action.resolveAbility({card: schemeSide, match, player});
+
+        assert.equal(dialogs.length, 1);
+        assert.equal(dialogs[0].data.cards.length, 1);
+        assert.ok(scenario.additionalZones.collection.cards.includes(collectedCard));
+        assert.ok(player.hand.cards.includes(resourceOne));
+        assert.ok(player.hand.cards.includes(resourceTwo));
+        assert.ok(!player.deck.discardPile.includes(resourceOne));
+        assert.ok(!player.deck.discardPile.includes(resourceTwo));
+        assert.equal(heroSide.exhausted, false);
+        assert.equal(action.paymentCancelled, true);
+        assert.equal(action.limit.canUse({player}), true);
     });
 
     test('the main scheme action can pay its resource arrow cost', async () => {
@@ -1281,6 +1352,9 @@ describe('Infiltrados en el museo', () => {
 
         const openDialog = match.openDialog;
         match.openDialog = async ({data, dialogType, ...params}) => {
+            if (dialogType === DIALOG_SELECT_TARGET) {
+                return {selected: data.cards[0]};
+            }
             if (dialogType === DIALOG_LIST) {
                 const resourceOption = data.options?.find(option =>
                     option.text === 'Gasta 2 recursos de cualquier tipo');
@@ -1346,7 +1420,13 @@ describe('Infiltrados en el museo', () => {
         player.hand.addCards([resourceOne, resourceTwo]);
 
         let choiceDialogs = 0;
-        match.openDialog = async ({data, dialogType}) => {
+        const dialogTypes = [];
+        const openDialog = match.openDialog;
+        match.openDialog = async ({data, dialogType, ...params}) => {
+            dialogTypes.push(dialogType);
+            if (dialogType === DIALOG_SELECT_TARGET) {
+                return {selected: data.cards[0]};
+            }
             if (dialogType === DIALOG_LIST) {
                 assert.equal(choiceDialogs++, 0);
                 return {
@@ -1357,11 +1437,8 @@ describe('Infiltrados en el museo', () => {
             if (dialogType === DIALOG_PAY_COST) {
                 return undefined;
             }
-            if (dialogType === DIALOG_SELECT_TARGET) {
-                assert.fail('A canceled cost must not open the Collection target dialog.');
-            }
 
-            return {};
+            return openDialog({data, dialogType, ...params});
         };
 
         const collectedCard = scenario.additionalZones.collection.cards[0];
@@ -1371,6 +1448,11 @@ describe('Infiltrados en el museo', () => {
 
         await action.resolveAbility({card: schemeSide, match, player});
 
+        assert.deepEqual(dialogTypes, [
+            DIALOG_SELECT_TARGET,
+            DIALOG_LIST,
+            DIALOG_PAY_COST,
+        ]);
         assert.ok(scenario.additionalZones.collection.cards.includes(collectedCard));
         assert.ok(!player.deck.discardPile.includes(collectedCard));
         assert.ok(player.hand.cards.includes(resourceOne));
@@ -1394,18 +1476,21 @@ describe('Infiltrados en el museo', () => {
         const [resourceOne, resourceTwo] = await player.deck.draw(2);
         player.hand.addCards([resourceOne, resourceTwo]);
 
-        match.openDialog = async ({dialogType}) => {
+        const dialogTypes = [];
+        const openDialog = match.openDialog;
+        match.openDialog = async ({data, dialogType}) => {
+            dialogTypes.push(dialogType);
+            if (dialogType === DIALOG_SELECT_TARGET) {
+                return {selected: data.cards[0]};
+            }
             if (dialogType === DIALOG_LIST) {
                 assert.fail('A single valid cost option should resolve without a choice dialog.');
             }
             if (dialogType === DIALOG_PAY_COST) {
                 return undefined;
             }
-            if (dialogType === DIALOG_SELECT_TARGET) {
-                assert.fail('A canceled auto-selected cost must not open the Collection target dialog.');
-            }
 
-            return {};
+            return openDialog({data, dialogType});
         };
 
         const collectedCard = scenario.additionalZones.collection.cards[0];
@@ -1415,6 +1500,10 @@ describe('Infiltrados en el museo', () => {
 
         await action.resolveAbility({card: schemeSide, match, player});
 
+        assert.deepEqual(dialogTypes, [
+            DIALOG_SELECT_TARGET,
+            DIALOG_PAY_COST,
+        ]);
         assert.ok(scenario.additionalZones.collection.cards.includes(collectedCard));
         assert.ok(!player.deck.discardPile.includes(collectedCard));
         assert.ok(player.hand.cards.includes(resourceOne));
@@ -1438,7 +1527,13 @@ describe('Infiltrados en el museo', () => {
         player.hand.addCards([resourceOne, resourceTwo]);
 
         let choiceDialogs = 0;
-        match.openDialog = async ({data, dialogType}) => {
+        const dialogTypes = [];
+        const openDialog = match.openDialog;
+        match.openDialog = async ({data, dialogType, ...params}) => {
+            dialogTypes.push(dialogType);
+            if (dialogType === DIALOG_SELECT_TARGET) {
+                return {selected: data.cards[0]};
+            }
             if (dialogType === DIALOG_LIST) {
                 assert.equal(choiceDialogs++, 0);
                 return {
@@ -1456,11 +1551,8 @@ describe('Infiltrados en el museo', () => {
                     resources: [RESOURCE_MENTAL],
                 };
             }
-            if (dialogType === DIALOG_SELECT_TARGET) {
-                assert.fail('An incomplete cost must not open the Collection target dialog.');
-            }
 
-            return {};
+            return openDialog({data, dialogType, ...params});
         };
 
         const collectedCard = scenario.additionalZones.collection.cards[0];
@@ -1470,6 +1562,11 @@ describe('Infiltrados en el museo', () => {
 
         await action.resolveAbility({card: schemeSide, match, player});
 
+        assert.deepEqual(dialogTypes, [
+            DIALOG_SELECT_TARGET,
+            DIALOG_LIST,
+            DIALOG_PAY_COST,
+        ]);
         assert.ok(scenario.additionalZones.collection.cards.includes(collectedCard));
         assert.ok(!player.deck.discardPile.includes(collectedCard));
         assert.ok(player.hand.cards.includes(resourceOne));
@@ -1492,7 +1589,13 @@ describe('Infiltrados en el museo', () => {
         const [resourceOne, resourceTwo] = await player.deck.draw(2);
         player.hand.addCards([resourceOne, resourceTwo]);
 
-        match.openDialog = async ({data, dialogType}) => {
+        const dialogTypes = [];
+        const openDialog = match.openDialog;
+        match.openDialog = async ({data, dialogType, ...params}) => {
+            dialogTypes.push(dialogType);
+            if (dialogType === DIALOG_SELECT_TARGET) {
+                return {selected: data.cards[0]};
+            }
             if (dialogType === DIALOG_LIST) {
                 return {
                     selected: data.options.find(option =>
@@ -1505,11 +1608,8 @@ describe('Infiltrados en el museo', () => {
                     resources: [],
                 };
             }
-            if (dialogType === DIALOG_SELECT_TARGET) {
-                assert.fail('An empty payment must not open the Collection target dialog.');
-            }
 
-            return {};
+            return openDialog({data, dialogType, ...params});
         };
 
         const collectedCard = scenario.additionalZones.collection.cards[0];
@@ -1519,6 +1619,11 @@ describe('Infiltrados en el museo', () => {
 
         await action.resolveAbility({card: schemeSide, match, player});
 
+        assert.deepEqual(dialogTypes, [
+            DIALOG_SELECT_TARGET,
+            DIALOG_LIST,
+            DIALOG_PAY_COST,
+        ]);
         assert.ok(scenario.additionalZones.collection.cards.includes(collectedCard));
         assert.ok(!player.deck.discardPile.includes(collectedCard));
         assert.ok(player.hand.cards.includes(resourceOne));

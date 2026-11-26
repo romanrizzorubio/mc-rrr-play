@@ -19,6 +19,7 @@ import {
     EFFECT_DISCARD_FROM_DECK,
     EFFECT_DISCARD_UNTIL,
     EFFECT_DO_IF,
+    EFFECT_DEAL_ENCOUNTER,
     EFFECT_HEAL,
     EFFECT_MOVE_TO_HAND,
     EFFECT_DISCARD_GAME,
@@ -178,9 +179,17 @@ export default [
                                                 'target': TARGET_CARD,
                                                 'until': TIME_ROUND,
                                                 'endEffect': {
-                                                    'type': EFFECT_DISCARD_GAME,
+                                                    'type': EFFECT_DO_IF,
                                                     'params': {
-                                                        'target': TARGET_CARD
+                                                        'condition': {
+                                                            'card.isInPlay': true
+                                                        },
+                                                        'effect': {
+                                                            'type': EFFECT_DISCARD_GAME,
+                                                            'params': {
+                                                                'target': TARGET_CARD
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -716,6 +725,63 @@ export default [
                                             source: 'selectedCards',
                                         },
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'basic-starlord',
+        classification: CLASSIFICATION_BASIC,
+        order: 20016,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Starlord',
+                subtitle: 'Peter Quill',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/allies/20016.png',
+                traits: [TRAIT_GUARDIAN],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_BASIC,
+                hitPoints: 3,
+                attack: 2,
+                attackConsequential: 1,
+                thwart: 2,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_CONSTANT,
+                        params: {
+                            hideDialog: true,
+                            trigger: TRIGGER_THIS_ATTACK,
+                            effect: {
+                                type: EFFECT_MODIFY_ATTACK,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    modify: {
+                                        keywords: {
+                                            ranged: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_FORCED_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CARD_ENTER_PLAY,
+                            effect: {
+                                type: EFFECT_DEAL_ENCOUNTER,
+                                params: {
+                                    target: TARGET_YOU,
+                                    count: 1,
                                 },
                             },
                         },

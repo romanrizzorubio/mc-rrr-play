@@ -1435,6 +1435,8 @@ describe('Hawkeye catalog', () => {
         assert.equal(bow.exhausted, false);
 
         deck.discardPile.push(bow);
+        player.upgrades.splice(player.upgrades.indexOf(bow), 1);
+        bow.controller = undefined;
         const alterEgoAction = alterEgoSide.abilities.find(({name}) =>
             name === 'Arma predilecta');
         const searchEffect = alterEgoAction.effect.effects[0];

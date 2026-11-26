@@ -1,3 +1,4 @@
+import {checkCondition} from '../engine/utils.js';
 import {DoIfEffect} from './do-if-effect.js';
 
 export class DoIfTargetEffect extends DoIfEffect {
@@ -11,6 +12,7 @@ export class DoIfTargetEffect extends DoIfEffect {
             condition,
         });
         this.candidateTarget = candidateTarget;
+        this.validTarget.condition = condition;
     }
     getMatchingTargets(params) {
         return this.validTarget.getValidTarget({
@@ -20,7 +22,7 @@ export class DoIfTargetEffect extends DoIfEffect {
             effect: this,
             match: this.match,
             target: this.candidateTarget,
-        });
+        }).filter(target => checkCondition(target, this.condition));
     }
     async canRun(params) {
         const targets = this.getMatchingTargets(params);

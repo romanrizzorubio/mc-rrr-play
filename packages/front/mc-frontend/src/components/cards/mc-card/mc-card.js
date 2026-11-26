@@ -287,7 +287,8 @@ export class CardComponent extends LitElement {
         return size === 's' ? 'xs' : 's';
     }
     get activationDropOption() {
-        const actor = this.dragActivation?.actor;
+        const actor = this.dragActivation?.actor ||
+            this.dragResourcePayment?.card;
         const getOption = actor?.isUpgrade || actor?.isSupport ?
             getActivationOptionForActor :
             getBasicActivationOptionForActor;
@@ -321,7 +322,8 @@ export class CardComponent extends LitElement {
         return Boolean(
             this.dragResourcePayment &&
             !this.isResourcePaymentDragSource &&
-            !this.isResourcePaymentDropTarget
+            !this.isResourcePaymentDropTarget &&
+            !this.isActivationDropTarget
         );
     }
     get isActivationDragSource() {
@@ -754,8 +756,10 @@ export class CardComponent extends LitElement {
     }
     handleActivationDrop(event) {
         const option = this.activationDropOption;
+        const actor = this.dragActivation?.actor ||
+            this.dragResourcePayment?.card;
 
-        if (!option) {
+        if (!option || !actor) {
             return;
         }
 
@@ -765,7 +769,7 @@ export class CardComponent extends LitElement {
             bubbles: true,
             composed: true,
             detail: {
-                actor: this.dragActivation.actor,
+                actor,
                 card: this.card,
                 option,
             },

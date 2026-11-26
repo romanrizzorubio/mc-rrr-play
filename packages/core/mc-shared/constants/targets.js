@@ -43,6 +43,7 @@ export const TARGET_ALLY_YOU_CONTROL = TARGET_ALLY;
 export const TARGET_ALTEREGO = CHARACTER_ALTEREGO;
 export const TARGET_ALTEREGO_SIDE = `${TARGET_ALTEREGO}-side`;
 export const TARGET_ANY = 'any';
+export const TARGET_ANY_ALTEREGO = 'any-alter-ego';
 export const TARGET_ANY_DECK = 'any-deck';
 export const TARGET_ANY_PLAYER = 'any-player';
 export const TARGET_ATTACHED = 'attached';

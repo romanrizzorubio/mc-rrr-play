@@ -38,6 +38,7 @@ import {
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     TARGET_EFFECT,
+    TARGET_ALL_CHARACTERS,
     TARGET_ATTACKER,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
@@ -46,6 +47,7 @@ import {
     TARGET_MAIN_SCHEME,
     TARGET_PLAYER,
     TARGET_SCHEME,
+    TARGET_SOURCE,
     TARGET_YOU,
     TARGET_YOUR_HERO,
     TARGET_YOUR_SUPERHERO,
@@ -54,12 +56,14 @@ import {
     TRAIT_ATTACK,
     TRAIT_AVENGER,
     TRAIT_DEFENSE,
+    TRAIT_GUARDIAN,
     TRAIT_SKILL,
     TRAIT_TACTIC,
     TRIGGER_BOOST_REVEALED,
     TRIGGER_ENEMY_ATTACKS,
     TRIGGER_ENEMY_ATTACKS_YOU,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
+    TRIGGER_CHARACTER_TAKES_DAMAGE,
     TRIGGER_HERO_DEFENDED_ATTACK,
     TRIGGER_HERO_DEFENDS_ATTACK,
     TRIGGER_TREACHERY_REVEAL,
@@ -1129,6 +1133,45 @@ export default [
                                     modify: {
                                         modifyAttack: -3,
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'protection-ignorar-las-heridas',
+        aspect: CLASSIFICATION_PROTECTION,
+        order: 20028,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Ignorar las heridas',
+                set: CLASSIFICATION_PROTECTION,
+                image: 'aspect/protection/events/20028.png',
+                traits: [TRAIT_SKILL],
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_PROTECTION,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CHARACTER_TAKES_DAMAGE,
+                            triggerParams: {
+                                target: TARGET_ALL_CHARACTERS,
+                            },
+                            condition: {
+                                'effect.isAttack': true,
+                                'triggeredTargetCharacter.traits': TRAIT_GUARDIAN,
+                            },
+                            effect: {
+                                type: EFFECT_TOUGH,
+                                params: {
+                                    target: TARGET_SOURCE,
+                                    source: 'triggeredTargetCharacter',
                                 },
                             },
                         },

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    DIALOG_SELECT_CARD,
     DIALOG_SELECT_TARGET,
     EFFECT_MOVE_TO_HAND,
     EFFECT_TUCK_UNDER,
@@ -204,7 +205,7 @@ describe('Tuck-under effects', () => {
         assert.equal(attachedCard.attachedTo, undefined);
     });
 
-    test('Bruno automatically tucks the only available hand card', async () => {
+    test('Bruno offers a cancelable choice for the only available hand card', async () => {
         const handCards = [];
         const discardedFromHand = [];
         const hand = {
@@ -218,11 +219,16 @@ describe('Tuck-under effects', () => {
         const owner = {hand};
         const card = createCard('visible-card', owner);
         handCards.push(card);
-        let dialogCalls = 0;
+        const dialogs = [];
         const match = {
             triggerCards: {},
-            async openDialog() {
-                dialogCalls++;
+            async openDialog(options) {
+                dialogs.push(options);
+
+                assert.equal(options.dialogType, DIALOG_SELECT_CARD);
+                assert.equal(options.showCancel, true);
+
+                return {selected: [{id: options.data.cards[0].id}]};
             },
         };
         const brunoConfig = msMarvel.config.cards.find(({card: cardConfig}) =>
@@ -234,7 +240,7 @@ describe('Tuck-under effects', () => {
 
         await ability.effect.runEffect({ability, player: owner});
 
-        assert.equal(dialogCalls, 0);
+        assert.equal(dialogs.length, 1);
         assert.deepEqual(discardedFromHand, [card]);
         assert.deepEqual(handCards, []);
         assert.deepEqual(bruno.tuckedCards, [card]);

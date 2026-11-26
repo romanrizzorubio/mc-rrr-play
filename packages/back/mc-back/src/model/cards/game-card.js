@@ -719,27 +719,41 @@ export class GameCard extends Engine {
 
         return true;
     }
-    async defeat(player) {
+    async defeat(player, {effectParams} = {}) {
         await this.moveAttachedVictoryCardsToVictoryDisplay({
             player,
             refresh: false,
+            effectParams,
         });
         if (this.hasVictory) {
-            return this.moveToVictoryDisplay({player, refresh: false});
+            return this.moveToVictoryDisplay({
+                player,
+                refresh: false,
+                effectParams,
+            });
         }
 
-        return this.discard({player});
+        return this.discard({player, effectParams});
     }
     async moveAttachedVictoryCardsToVictoryDisplay({
         player,
         refresh = true,
+        effectParams,
     } = {}) {
         const cards = this.getAttachedCards().filter(card => card.hasVictory);
         for (const card of cards) {
-            await card.moveToVictoryDisplay({player, refresh});
+            await card.moveToVictoryDisplay({
+                player,
+                refresh,
+                effectParams,
+            });
         }
     }
-    async moveToVictoryDisplay({player, refresh = true} = {}) {
+    async moveToVictoryDisplay({
+        player,
+        refresh = true,
+        effectParams,
+    } = {}) {
         if (!this.match ||
             typeof this.match.addToVictoryDisplay !== 'function') {
             throw new Error('No se pudo encontrar la zona de victoria de la partida.');
@@ -751,9 +765,18 @@ export class GameCard extends Engine {
         if (this.scenarioZone?.currentVillain === this) {
             this.scenarioZone.currentVillain = null;
         }
+        const controller = this.controller;
+        const wasInPlay = this.isInPlay;
         await this.discard({player, toVictoryDisplay: true});
         if (refresh) {
             await this.match.refresh();
+        }
+        if (wasInPlay && controller?.isPlayer) {
+            await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                effectParams,
+                this.match,
+                controller
+            );
         }
     }
     async discard({
@@ -762,7 +785,15 @@ export class GameCard extends Engine {
         toVictoryDisplay = false,
         skipWouldDiscardTrigger = false,
         effect,
+        effectParams,
     } = {}) {
+        if (!toAdditionalZoneId &&
+            !toVictoryDisplay &&
+            this.card.isPlayerCard &&
+            this.owner?.deck?.discardPile?.includes(this)) {
+            return;
+        }
+
         const scenario = this.match?.scenario;
         if (!toAdditionalZoneId &&
             !toVictoryDisplay &&
@@ -775,6 +806,7 @@ export class GameCard extends Engine {
                 match: this.match,
             });
             await discardEffect.runEffect({
+                ...effectParams,
                 match: this.match,
                 player: player ?? this.match.initialPlayer,
             });
@@ -1086,13 +1118,22 @@ export class GameCard extends Engine {
     ready() {
         this.setExhausted(false);
     }
-    async remove() {
+    async remove({effectParams} = {}) {
+        const controller = this.controller;
+        const wasInPlay = this.isInPlay;
         this.controller.gameZone.remove(this);
         this.owner.gameZone.remove(this);
 
         this.match.removeCard(this);
 
         await this.init();
+        if (wasInPlay && controller?.isPlayer) {
+            await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                effectParams,
+                this.match,
+                controller
+            );
+        }
     }
     async removeAttached(card) {
         if (card) {
