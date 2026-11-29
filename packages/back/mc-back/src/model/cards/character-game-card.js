@@ -559,15 +559,23 @@ export class CharacterGameCard extends GameCard {
         this.confused = 0;
         this.tough = 0;
     }
-    async defeat(player, {defeatAnnounced = false} = {}) {
+    async defeat(player, {
+        defeatAnnounced = false,
+        effectParams,
+    } = {}) {
         if (this.isVillain) {
             await this.moveAttachedVictoryCardsToVictoryDisplay({
                 player,
                 refresh: false,
+                effectParams,
             });
             await this.match.scenario.selectVillain(player, this, {defeatAnnounced});
             if (this.hasVictory) {
-                await this.moveToVictoryDisplay({player, refresh: false});
+                await this.moveToVictoryDisplay({
+                    player,
+                    refresh: false,
+                    effectParams,
+                });
             }
         } else if (this.isSuperhero) {
             this.stunned = 0;
@@ -580,7 +588,7 @@ export class CharacterGameCard extends GameCard {
             this.confused = 0;
             this.tough = 0;
 
-            await super.defeat(player);
+            await super.defeat(player, {effectParams});
         }
     }
     healDamage(damage) {

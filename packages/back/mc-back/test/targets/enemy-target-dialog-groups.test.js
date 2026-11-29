@@ -147,6 +147,85 @@ describe('enemy target dialog groups', () => {
         assert.deepEqual(selected, [minionOne, minionTwo]);
     });
 
+    test('groups additional-zone selection targets by their owner', async () => {
+        const {playerOne} = createTargets();
+        playerOne.superhero.mainName = 'Veneno';
+        const scenario = {
+            name: 'Infiltrados en el museo',
+            villain: {name: 'El Coleccionista'},
+            additionalZones: {},
+            findAdditionalZoneForCard(card) {
+                return Object.values(this.additionalZones).find(zone =>
+                    zone.cards.includes(card));
+            },
+        };
+        const createCard = (id, name, properties = {}) => ({
+            abilities: [],
+            id,
+            name,
+            ...properties,
+            toObj() {
+                return {
+                    id: this.id,
+                    name: this.name,
+                    isMinion: this.isMinion,
+                };
+            },
+        });
+        const minion = createCard('minion', 'Esbirro', {
+            engaged: playerOne,
+            isMinion: true,
+            owner: scenario,
+        });
+        const attachment = createCard('attachment', 'Accesorio', {
+            isAttachment: true,
+            owner: scenario,
+        });
+        const upgrade = createCard('upgrade', 'Mejora', {
+            isUpgrade: true,
+            owner: playerOne,
+        });
+        scenario.additionalZones.collection = {
+            cards: [minion, attachment, upgrade],
+        };
+        const match = {scenario};
+        const validTarget = new ValidTarget({match});
+        let dialog;
+        validTarget.openDialog = async options => {
+            dialog = options;
+            return {selected: options.data.cards[2]};
+        };
+
+        const selected = await validTarget.selectTarget({
+            player: playerOne,
+            showSingleTargetDialog: true,
+            target: TARGET_ENEMY,
+            targetCandidates: [minion, attachment, upgrade],
+        });
+
+        assert.deepEqual(
+            dialog.data.groups.map(({title, cards}) => ({
+                title,
+                cardNames: cards.map(({name}) => name),
+            })),
+            [
+                {
+                    title: 'Propietario: El Coleccionista',
+                    cardNames: ['Esbirro', 'Accesorio'],
+                },
+                {
+                    title: 'Propietario: Veneno',
+                    cardNames: ['Mejora'],
+                },
+            ]
+        );
+        assert.deepEqual(
+            dialog.data.cards.map(({id}) => id),
+            ['minion', 'attachment', 'upgrade']
+        );
+        assert.strictEqual(selected, upgrade);
+    });
+
     test('serializes effective hit points and life for character targets', async () => {
         const {match, minionOne, playerOne} = createTargets();
         const minionWithBonus = {

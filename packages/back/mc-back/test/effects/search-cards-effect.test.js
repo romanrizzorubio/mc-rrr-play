@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    ABILITY_ALTEREGO_RESPONSE,
+    ABILITY_FORCED_INTERRUPT,
+    ABILITY_FORCED_RESPONSE,
+    ABILITY_HERO_RESPONSE,
+    ABILITY_RESPONSE,
+    ABILITY_WHEN_REVEALED,
     PLACE_HAND,
     PLACE_DECK,
     PLACE_DISCARD_PILE,
@@ -360,7 +366,7 @@ test('SearchCardsEffect shows the matching zone when other searched zones are em
     assert.equal('groups' in dialog.data, false);
 });
 
-test('SearchCardsEffect automatically selects its only mandatory match', async () => {
+test('SearchCardsEffect automatically selects its only mandatory match without a voluntary ability', async () => {
     const card = createCard('mjolnir', 'Mjolnir');
     let dialogCalls = 0;
     const effect = new SearchCardsEffect({
@@ -471,15 +477,19 @@ test('SearchCardsEffect exposes an empty result when an optional selection choos
     assert.equal(params.selectedCard, undefined);
 });
 
-test('SearchCardsEffect automatically selects its only mandatory payment match', async () => {
+test('SearchCardsEffect payment selection is cancelable within a voluntary ability', async () => {
     const card = createCard('mjolnir', 'Mjolnir');
-    let dialogCalls = 0;
+    const ability = {isAction: true};
+    let dialog;
     const effect = new SearchCardsEffect({
+        ability,
         locations: [PLACE_DISCARD_PILE],
         filter: {name: 'Mjolnir'},
         match: {
-            async openDialog() {
-                dialogCalls++;
+            async openDialog(options) {
+                dialog = options;
+
+                return {selected: [{id: card.id}]};
             },
         },
     });
@@ -487,17 +497,137 @@ test('SearchCardsEffect automatically selects its only mandatory payment match',
         deck: {discardPile: [card]},
         hand: {cards: []},
     };
-    const params = {player};
+    const params = {ability, player};
     const session = {
         getExcludedCardIds: () => new Set(),
     };
 
     const payment = await effect.preparePayment(params, session);
 
-    assert.equal(dialogCalls, 0);
+    assert.equal(dialog.showCancel, true);
     assert.deepEqual(payment.cards, [card]);
     assert.deepEqual(params.selectedCards, [card]);
 });
+
+test('SearchCardsEffect can cancel a voluntary payment without resolving the effect', async () => {
+    const card = createCard('mjolnir', 'Mjolnir');
+    const ability = {isAction: true};
+    let dialog;
+    const effect = new SearchCardsEffect({
+        ability,
+        locations: [PLACE_DISCARD_PILE],
+    });
+    effect.openDialog = async options => {
+        dialog = options;
+
+        return null;
+    };
+    const payment = await effect.preparePayment({
+        ability,
+        player: {
+            deck: {cards: [], discardPile: [card]},
+            hand: {cards: []},
+        },
+    }, {
+        getExcludedCardIds: () => new Set(),
+    });
+
+    assert.equal(dialog.showCancel, true);
+    assert.equal(payment, undefined);
+});
+
+test('SearchCardsEffect dialogs are cancelable for voluntary abilities', async () => {
+    const card = createCard('mjolnir', 'Mjolnir');
+    const ability = {isAction: true};
+    let dialog;
+    const effect = new SearchCardsEffect({
+        ability,
+        locations: [PLACE_DISCARD_PILE],
+    });
+    effect.openDialog = async options => {
+        dialog = options;
+
+        return null;
+    };
+
+    await effect.execute({
+        ability,
+        player: {
+            deck: {cards: [], discardPile: [card]},
+            hand: {cards: []},
+        },
+    });
+
+    assert.equal(dialog.showCancel, true);
+    assert.equal(effect.paymentCancelled, true);
+});
+
+for (const [abilityType, abilityProperties] of [
+    [ABILITY_WHEN_REVEALED, {}],
+    [ABILITY_FORCED_RESPONSE, {}],
+    [ABILITY_FORCED_INTERRUPT, {isInterrupt: true}],
+]) {
+    test(`SearchCardsEffect cannot cancel a mandatory ${abilityType} search`, async () => {
+        const card = createCard('mjolnir', 'Mjolnir');
+        const ability = {abilityType, ...abilityProperties};
+        let dialog;
+        const effect = new SearchCardsEffect({
+            ability,
+            locations: [PLACE_DISCARD_PILE],
+            showCancel: true,
+        });
+        effect.openDialog = async options => {
+            dialog = options;
+
+            return null;
+        };
+        const player = {
+            deck: {cards: [], discardPile: [card]},
+            hand: {cards: []},
+        };
+
+        await assert.rejects(effect.preparePayment({
+            ability,
+            player,
+        }, {
+            getExcludedCardIds: () => new Set(),
+        }), /La selección de cartas de búsqueda es obligatoria/);
+
+        assert.equal(dialog.showCancel, false);
+    });
+}
+
+for (const abilityType of [
+    ABILITY_ALTEREGO_RESPONSE,
+    ABILITY_HERO_RESPONSE,
+    ABILITY_RESPONSE,
+]) {
+    test(`SearchCardsEffect allows cancelling a voluntary ${abilityType} search`, async () => {
+        const card = createCard('mjolnir', 'Mjolnir');
+        const ability = {abilityType};
+        let dialog;
+        const effect = new SearchCardsEffect({
+            ability,
+            locations: [PLACE_DISCARD_PILE],
+        });
+        effect.openDialog = async options => {
+            dialog = options;
+
+            return null;
+        };
+
+        await effect.execute({
+            ability,
+            player: {
+                deck: {cards: [], discardPile: [card]},
+                hand: {cards: []},
+            },
+        });
+
+        assert.equal(dialog.showCancel, true);
+        assert.equal(effect.paymentCancelled, true);
+    });
+}
 
 for (const [choice, optionalSelection] of [
     ['cancelling', {showCancel: true}],

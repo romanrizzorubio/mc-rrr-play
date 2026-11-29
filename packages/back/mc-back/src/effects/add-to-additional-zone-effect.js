@@ -1,3 +1,4 @@
+import {DiscardFromGameEffect} from './discard-from-game-effect.js';
 import {Effect} from './effect.js';
 
 export class AddToAdditionalZoneEffect extends Effect {
@@ -13,6 +14,11 @@ export class AddToAdditionalZoneEffect extends Effect {
         this.fromTopOfDeck = fromTopOfDeck;
         this.fromHand = fromHand;
         this.inPlayOnly = inPlayOnly;
+        this.limitAffectedPlayers = new Set();
+    }
+    resetResolutionData() {
+        super.resetResolutionData();
+        this.limitAffectedPlayers = new Set();
     }
     filterTarget(target, params) {
         if (this.fromHand &&
@@ -58,6 +64,17 @@ export class AddToAdditionalZoneEffect extends Effect {
 
         return false;
     }
+    async resolvePrepared(effectParams, triggersParams) {
+        await super.resolvePrepared(effectParams, triggersParams);
+
+        for (const player of this.limitAffectedPlayers) {
+            await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                effectParams,
+                this.match,
+                player
+            );
+        }
+    }
     async execute(params) {
         const targets = Array.isArray(this.selectedTarget) ?
             this.selectedTarget.flat(Infinity) :
@@ -102,11 +119,16 @@ export class AddToAdditionalZoneEffect extends Effect {
                 });
             } else if (target?.discard &&
                 (!this.inPlayOnly || target.isInPlay)) {
+                const controller = target.controller;
+                const wasInPlay = target.isInPlay;
                 await target.discard({
                     toAdditionalZoneId: this.zoneId,
                     player: params.player,
                     effect: this,
                 });
+                if (wasInPlay && !target.isInPlay && controller?.isPlayer) {
+                    this.limitAffectedPlayers.add(controller);
+                }
             } else if (!this.inPlayOnly) {
                 throw new TypeError(
                     'AddToAdditionalZoneEffect requires a game card.'

@@ -6,11 +6,11 @@ export class RemoveCardEffect extends Effect {
     get effectCategories() {
         return [EFFECT_CATEGORY_LEAVE_PLAY];
     }
-    async execute() {
+    async execute(params) {
         const card = this.selectedTarget;
 
         if (card.isInPlay) {
-            await card.remove();
+            await card.remove({effectParams: params});
         } else {
             const {scenario} = this.match;
             const collections = [

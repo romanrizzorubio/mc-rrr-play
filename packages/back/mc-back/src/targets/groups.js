@@ -7,6 +7,7 @@ import {
     TARGET_ALL_HEROES,
     TARGET_ALL_HEROES_ALLIES,
     TARGET_ALL_SUPERHEROES,
+    TARGET_ANY_ALTEREGO,
     TARGET_ALL_MINIONS,
     TARGET_SELECTED_PLAYER_CHARACTERS,
     TARGET_ALL_PLAYERS,
@@ -95,6 +96,12 @@ export const groupTargets = {
     },
     [TARGET_ALL_HEROES]: ({match, player, condition}) =>
         filterTargetsByCondition(getHeroesFor(match, player), condition),
+    [TARGET_ANY_ALTEREGO]: ({match, player, condition}) =>
+        filterTargetsByCondition(
+            getPlayersFor(match, player).filter(zonePlayer =>
+                zonePlayer.isAlterEgo),
+            condition
+        ),
     [TARGET_ALL_SUPERHEROES]: ({match, player, condition}) =>
         filterTargetsByCondition(
             getPlayersFor(match, player)

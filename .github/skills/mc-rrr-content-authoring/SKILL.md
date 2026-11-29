@@ -11,6 +11,12 @@ Use this skill when a user provides card text or structured card data and asks t
 
 - By default, conditions and filters must check traits, keywords, and values after applicable modifiers. Keep related requirements together in one `condition`; make condition evaluation resolve modified characteristics rather than moving one requirement into `triggerParams`. Use printed values only when the card text explicitly says they are printed, and add runtime coverage for modified and unmodified cases.
 - Treat the user's supplied text, values, icons, traits, card counts, and images as authoritative. Do not infer missing information from artwork or outside sources.
+
+### Printed icon audit
+
+- Before implementation, inspect each card's complete supplied data—not only its rules prose—for explicit icon markers and counts. Map every supplied icon to the matching card configuration field and preserve its printed count; do not silently omit an icon because it appears on a separate line or beside other text.
+- For example, a supplied Hazard icon on a side scheme maps to `params.icons: {hazard: 1}`. Assert the configured icon in catalog tests and verify runtime behavior when the icon affects play.
+
 - Consult `.junie/guidelines/translation-guide.md` for the input formats, official terminology, resource-icon notation, and code mapping.
 - For ally shorthand such as `Attack: N[d]` or `Thwart: N[d]`, use `N` for the stat and set the corresponding consequential damage to 1; `[d]` does not mean N consequential damage. Only use another consequential-damage amount when it is explicitly supplied.
 - Give every action ability on an Ally, main scheme, or Villain a descriptive, localized `params.name` so its action has a clear title in the UI; name each action separately when the card has more than one.
@@ -59,6 +65,7 @@ For repository-wide workflow and architectural requirements, also follow `.githu
 
 ## Named card definitions and copy counts
 
+- When a card's printed name is used by a search, `condition`, or `filter`, define that name once as a module-level constant and reuse it for the card's `params.name` and every name-based reference. Do not duplicate localized card-name strings, which can make a lookup silently fail.
 - In hero, scenario, and modular-set seed modules, define every complete card definition as a named module-level `const` outside the exported catalog object. This includes hero identity sides, hero-owned cards, Villain stages, main-scheme sides, and cards owned by scenarios or modular sets.
 - Keep each `config.cards` entry exactly `{count, card: cardConst}`: put all printed card data and abilities in the named constant, and keep the number of copies in `count`. Never inline a card object or add other per-entry fields.
 - Where a catalog uses other card collections such as `config.sides`, `config.villains`, `config.mainSchemes`, or `config.setAsideCards`, have those entries reference named card constants too, preserving the collection's required shape.
@@ -148,7 +155,7 @@ For repository-wide workflow and architectural requirements, also follow `.githu
 
 ### Searching and looking at decks
 
-- When a search examines any part of a deck, shuffle that entire deck after the full game step or card ability resolves, even if the printed text does not repeat the instruction. `EFFECT_SEARCH_CARDS` automatically shuffles searched decks after the enclosing resolution, following dependent card movement; do not add a second `EFFECT_SHUFFLE_DECK`. If another search mechanism does not shuffle automatically, put `EFFECT_SHUFFLE_DECK` after dependent movement in the `EFFECT_CHAINED`.
+- When a search examines any part of a deck, shuffle that entire deck after the full game step or card ability resolves, even if the printed text does not repeat the instruction. `EFFECT_SEARCH_CARDS` automatically shuffles searched decks after the enclosing resolution, following dependent card movement; even if the printed text says to shuffle, do not add `EFFECT_SHUFFLE_DECK` or an `EFFECT_CHAINED` solely for that shuffle. If another search mechanism does not shuffle automatically, put `EFFECT_SHUFFLE_DECK` after dependent movement in the `EFFECT_CHAINED`.
 - Looking at cards in a deck is different: return those cards in the same order and do not shuffle unless the text explicitly instructs it.
 - For “each player chooses up to N cards from their discard pile, adds them to their deck, and shuffles it,” use `EFFECT_FOR_EACH` with `target: TARGET_ALL_PLAYERS`. Inside it, chain `EFFECT_SEARCH_CARDS` for `PLACE_DISCARD_PILE` with `count: N` and `upTo: true`, then `EFFECT_MOVE_TO_DECK` with `target: TARGET_YOU`, `cards: 'selectedCards'`, and `position: DECK_POSITION_SHUFFLE`. The move effect performs the required shuffle even when the player chooses no cards; ensure the search result is an empty array in that case so the source card is not mistaken for the selected card.
 - When each player discards cards from their own deck and places threat for distinct resource types in that player’s discarded batch, use `EFFECT_FOR_EACH` with `TARGET_ALL_PLAYERS`; inside each iteration, chain `EFFECT_DISCARD_FROM_DECK` and `EFFECT_PLACE_THREAT` with `paramsCalc: {target: 'effects.0.cards', formula: CALC_DIFFERENT_RESOURCE_TYPE}`. This keeps the resource count scoped to that player’s cards.

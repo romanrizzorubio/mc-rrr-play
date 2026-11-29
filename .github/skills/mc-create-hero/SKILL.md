@@ -12,7 +12,7 @@ Use this skill when the user invokes `/mc-create-hero` or asks to add a new hero
 1. First collect the visual hero name and technical ID as `Nombre visual (technical-id)`. If missing, use `ask_user` to request both before asking for card data. Use the visual name for the catalog display name and the technical ID for the catalog `_id`, module filename, and folder, following a nearby hero's catalog shape.
 2. Normally request or process the hero's two identity sides, fixed hero-owned cards, and precon references to cards already in the catalog first. If only the names were supplied, ask for these definitions and references. Accept natural-language card data and incremental batches; do not duplicate existing catalog cards or invent missing printed data.
 3. Configure the hero's Obligation and complete nemesis set when supplied. If either is omitted, leave `config.obligation` undefined and/or `config.nemesis` empty, and do not ask for the missing data; it can be added later.
-4. Treat supplied text, stats, resources, traits, icons, images, and card counts as authoritative. For encounter cards, configure an omitted printed Boost value as `0`; do not infer other card data from artwork. Ask about other missing required information or ambiguous rules interactions.
+4. Treat supplied text, stats, resources, traits, icons, images, and card counts as authoritative. Audit every supplied card's complete data for printed icon markers and map them using the [Printed icon audit](../mc-rrr-content-authoring/SKILL.md#printed-icon-audit). For encounter cards, configure an omitted printed Boost value as `0`; do not infer other card data from artwork. Ask about other missing required information or ambiguous rules interactions.
 
 ## Authoring workflow
 

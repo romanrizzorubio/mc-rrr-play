@@ -10,7 +10,7 @@ export class DoIfEffect extends Effect {
         effect,
         effectNot
     }) {
-        super(arguments[0]);
+        super({...arguments[0], condition: undefined});
 
         this.condition = condition;
         this.source = source;

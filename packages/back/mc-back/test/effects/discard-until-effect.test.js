@@ -3,6 +3,7 @@ import {describe, test} from 'node:test';
 
 import {
     DIALOG_ENCOUNTERS_REVEAL,
+    DIALOG_REVEAL_CARDS,
     TARGET_INITIAL_PLAYER,
     TRAIT_MASTERS_OF_EVIL,
 } from 'mc-shared';
@@ -12,6 +13,48 @@ import {EngageEffect} from '../../src/effects/engage-effect.js';
 import {PutPlayEffect} from '../../src/effects/put-play-effect.js';
 
 describe('discard until and engage effects', () => {
+    test('DiscardUntilEffect shows every discarded card in order when configured', async () => {
+        const dialogs = [];
+        const discardedCard = {
+            id: 'discarded-card',
+            name: 'Carta descartada',
+            toObj() {
+                return {id: this.id, name: this.name};
+            },
+        };
+        const selectedCard = {
+            id: 'selected-card',
+            name: 'Carta coincidente',
+            traits: [TRAIT_MASTERS_OF_EVIL],
+            toObj() {
+                return {id: this.id, name: this.name};
+            },
+        };
+        const deck = new Deck({owner: {match: {}}});
+        deck.cards = [discardedCard, selectedCard, {id: 'remaining-card'}];
+        deck.refresh = async () => {};
+
+        const effect = new DiscardUntilEffect({
+            condition: {traits: [TRAIT_MASTERS_OF_EVIL]},
+            selectedTarget: deck,
+            showDiscardedCards: true,
+        });
+        effect.openDialog = async dialog => dialogs.push(dialog);
+
+        await effect.execute({});
+
+        assert.deepEqual(dialogs, [{
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Cartas descartadas',
+            data: {
+                cards: [
+                    {id: 'discarded-card', name: 'Carta descartada'},
+                    {id: 'selected-card', name: 'Carta coincidente'},
+                ],
+            },
+        }]);
+    });
+
     test('DiscardUntilEffect discards through a matching card and returns it for the next effect', async () => {
         const dialogs = [];
         const discardedMinion = {

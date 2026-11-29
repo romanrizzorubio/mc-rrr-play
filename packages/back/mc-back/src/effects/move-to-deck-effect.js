@@ -6,7 +6,9 @@ import {
     EFFECT_CATEGORY_LEAVE_PLAY,
 } from 'mc-shared';
 import {checkCondition, path} from '../engine/utils.js';
+import {schedulePlayerCardLimitEnforcement} from '../utils/enforce-player-card-limits.js';
 import {Effect} from './effect.js';
+import {DiscardFromGameEffect} from './discard-from-game-effect.js';
 import {logGameTrace} from '../utils/game-trace.js';
 
 const DECK_POSITIONS = [
@@ -35,6 +37,11 @@ export class MoveToDeckEffect extends Effect {
         this.deckId = deckId;
         this.cardsSource = cardsSource;
         this.cardCondition = cardCondition;
+        this.limitAffectedPlayers = new Set();
+    }
+    resetResolutionData() {
+        super.resetResolutionData();
+        this.limitAffectedPlayers = new Set();
     }
     get effectCategories() {
         return [EFFECT_CATEGORY_LEAVE_PLAY];
@@ -75,8 +82,9 @@ export class MoveToDeckEffect extends Effect {
             return undefined;
         }
 
+        const controller = card.controller;
         const gameZones = [
-            card.controller?.gameZone,
+            controller?.gameZone,
             card.gameZone,
             card.owner?.gameZone,
             this.match?.scenario?.gameZone,
@@ -85,6 +93,9 @@ export class MoveToDeckEffect extends Effect {
             zone?.cards?.includes(card));
 
         if (gameZone) {
+            if (controller?.isPlayer) {
+                this.limitAffectedPlayers.add(controller);
+            }
             await gameZone.discard(card);
         }
         if (typeof card.init === 'function') {
@@ -92,6 +103,22 @@ export class MoveToDeckEffect extends Effect {
         }
 
         return gameZone;
+    }
+    async resolvePrepared(effectParams, triggersParams) {
+        await super.resolvePrepared(effectParams, triggersParams);
+
+        for (const player of this.limitAffectedPlayers) {
+            await schedulePlayerCardLimitEnforcement(
+                effectParams,
+                player,
+                this.match,
+                card => DiscardFromGameEffect.discardCardForPlayerLimit(
+                    card,
+                    this.match,
+                    player
+                )
+            );
+        }
     }
     async execute(params) {
         const {player} = params;

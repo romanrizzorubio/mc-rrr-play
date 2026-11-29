@@ -183,6 +183,7 @@ export class RemoveCountersEffect extends Effect {
                 await selectedTarget.moveToVictoryDisplay({
                     player: params.player,
                     refresh: false,
+                    effectParams: params,
                 });
             } else {
                 const discardFromGameEffect = new DiscardFromGameEffect({

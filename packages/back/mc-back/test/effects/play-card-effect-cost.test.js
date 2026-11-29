@@ -647,6 +647,8 @@ describe('PlayCardEffect payment cost', () => {
                 dialogs.push(options);
 
                 if (options.dialogType === DIALOG_SELECT_CARD) {
+                    assert.equal(options.showCancel, true);
+
                     return {selected: [{id: ally.id}]};
                 }
                 if (options.dialogType === DIALOG_PAY_COST) {
@@ -692,6 +694,7 @@ describe('PlayCardEffect payment cost', () => {
                 costs: [arrow],
                 match,
             }),
+            isAction: true,
             paymentCancelled: false,
             async prepareToResolve() {
                 return {canRun: true, preselectedTarget: false};

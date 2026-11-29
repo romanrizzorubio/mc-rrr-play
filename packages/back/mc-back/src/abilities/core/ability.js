@@ -547,6 +547,29 @@ export class Ability extends Engine {
             );
 
             if (canRun) {
+                const hasCancelableTargetSelection =
+                    !arrowPaid &&
+                    resolutionEffect?.showCancel &&
+                    resolutionEffect.hasExplicitTarget &&
+                    !hasPreselectedResolutionTarget &&
+                    !resolutionEffect.validTarget.isAllTarget({
+                        target: resolutionEffect.target,
+                    });
+                if (hasCancelableTargetSelection) {
+                    const selectedTarget = await resolutionEffect.selectTarget({
+                        ...resolutionParams,
+                        ability: this,
+                        showCancel: true,
+                    });
+                    if (selectedTarget === null ||
+                        selectedTarget === undefined) {
+                        this.paymentCancelled = true;
+                        return;
+                    }
+
+                    resolutionEffect.selectedTarget = selectedTarget;
+                }
+
                 const canConfirmBeforeResolve =
                     typeof resolutionEffect?.confirmBeforeResolve === 'function';
                 const confirmationAccepted =

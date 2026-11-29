@@ -21,6 +21,7 @@ import {
     EFFECT_HEAL,
     EFFECT_LASTING,
     EFFECT_MODIFY_ATTACK_VALUE,
+    EFFECT_MODIFY_COST,
     EFFECT_MODIFY_DEFENSE_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
     EFFECT_MOVE_TO_HAND,
@@ -44,6 +45,7 @@ import {
     TARGET_ALL_FRIENDLY_CHARACTERS,
     TARGET_ANY_PLAYER,
     TARGET_PARENT,
+    TARGET_PHASE,
     TARGET_SELECTED_PLAYER_CHARACTERS,
     TARGET_ROUND,
     TARGET_EFFECT,
@@ -60,7 +62,9 @@ import {
     TRAIT_AERIAL,
     TRAIT_TACTIC,
     TRAIT_GUARDIAN,
+    TRIGGER_END_PLAY_CARD,
     TRIGGER_PHASE_ENDS,
+    TRIGGER_PLAY_CARD,
     TRIGGER_YOU_BASIC_ATTACK,
     TRIGGER_YOU_BASIC_THWART,
     TRIGGER_YOU_ALLY_ATTACK,
@@ -68,6 +72,65 @@ import {
 } from 'mc-shared';
 
 export default [
+    {
+        '_id': 'leadership-bienvenido-a-bordo',
+        'aspect': CLASSIFICATION_LEADERSHIP,
+        'order': 20027,
+        'card': {
+            'type': CARD_TYPE_EVENT,
+            'params': {
+                'name': 'Bienvenido a bordo',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/events/20027.png',
+                'cost': 0,
+                'resources': [
+                    RESOURCE_ENERGY
+                ],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'paramsToPlay': {
+                    'superhero.traits': TRAIT_GUARDIAN,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'maximum': {
+                                'count': 1,
+                                'target': TARGET_ROUND,
+                            },
+                            'effect': {
+                                'type': EFFECT_LASTING,
+                                'params': {
+                                    'target': TARGET_YOU,
+                                    'until': [
+                                        TRIGGER_END_PLAY_CARD,
+                                        TRIGGER_PHASE_ENDS,
+                                    ],
+                                    'triggerType': TRIGGER_PLAY_CARD,
+                                    'limit': {
+                                        'count': 1,
+                                        'target': TARGET_PHASE,
+                                    },
+                                    'condition': {
+                                        'effect.card.isAlly': true,
+                                    },
+                                    'hideDialog': true,
+                                    'effect': {
+                                        'type': EFFECT_MODIFY_COST,
+                                        'params': {
+                                            'target': TARGET_EFFECT,
+                                            'cardType': CARD_TYPE_ALLY,
+                                            'count': -2,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
     {
         '_id': 'leadership-hacer-la-llamada',
         'aspect': 'leadership',

@@ -174,6 +174,8 @@ Una carta con la palabra clave requisito no puede jugarse a menos que se gaste c
 Un jugador no puede tener más de dos cartas con la palabra clave restringida en juego bajo su control al mismo tiempo.
 Un jugador puede jugar o poner en juego una carta restringida incluso si ya controla dos cartas restringidas. Sin embargo, si un jugador alguna vez controla más de dos cartas restringidas en juego, debe elegir y descartar inmediatamente de la partida cartas restringidas que controle hasta que tenga solo dos en juego.
 
+Si el límite efectivo de cartas restringidas disminuye mientras un jugador ya controla demasiadas, también debe elegir y descartar inmediatamente cartas restringidas hasta quedar dentro del límite.
+
 - La palabra clave restringida es equivalente a la siguiente capacidad disparada: "**Respuesta obligada**: Después de que tomes el control de esta carta, si controles más de 2 cartas restringidas, descarta todas excepto 2 de esas cartas".
 
 **Véase también**: descarte, palabras clave, propiedad y control, jugador, texto de recordatorio.

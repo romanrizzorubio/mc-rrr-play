@@ -154,37 +154,66 @@ export class ChainedEffect extends Effect {
 
         return Boolean(params.isCost || params.costPaymentSession?.requireAllCosts);
     }
+    async getCanRunParams(params) {
+        if (this.selectedTarget !== undefined ||
+            params.targetPlayer?.isPlayer ||
+            this.validTarget.isAllTarget({target: this.target})) {
+            return [this.getEffectParams(params)];
+        }
+
+        const targets = (await this.getValidTarget(params)).flat(Infinity);
+        const playerTargets = targets.filter(target => target?.isPlayer);
+        if (!playerTargets.length) {
+            return [this.getEffectParams(params)];
+        }
+
+        return playerTargets.map(targetPlayer => ({
+            ...this.getEffectParams({...params, targetPlayer}),
+            parentTargets: [targetPlayer],
+            targetPlayer,
+        }));
+    }
     async canRun(params) {
         if (this.showCancel && this.selectedTarget === null) {
             return true;
         }
 
-        const newParams = this.getEffectParams(params);
+        const effectParams = await this.getCanRunParams(params);
 
         if (this.requiresAll(params)) {
-            const deferredOutputParams = new Set(
-                params.deferredOutputParams || []
-            );
-            for (const effect of this.effects) {
-                if (!await effect.canRun({
-                    ...newParams,
-                    deferredOutputParams,
-                })) {
-                    return false;
+            for (const newParams of effectParams) {
+                const deferredOutputParams = new Set(
+                    params.deferredOutputParams || []
+                );
+                let canRun = true;
+                for (const effect of this.effects) {
+                    if (!await effect.canRun({
+                        ...newParams,
+                        deferredOutputParams,
+                    })) {
+                        canRun = false;
+                        break;
+                    }
+                    (effect.outputParams || []).forEach(param =>
+                        deferredOutputParams.add(param));
                 }
-                (effect.outputParams || []).forEach(param =>
-                    deferredOutputParams.add(param));
+
+                if (canRun) {
+                    return true;
+                }
             }
 
-            return true;
+            return false;
         }
 
         if (this.hasAdditional) {
-            return this.effects[0].canRun(newParams);
+            return this.promisesSequentialSome(effectParams, newParams =>
+                this.effects[0].canRun(newParams));
         }
 
-        return this.promisesSequentialSome(this.effects, effect =>
-            effect.canRun(newParams));
+        return this.promisesSequentialSome(effectParams, newParams =>
+            this.promisesSequentialSome(this.effects, effect =>
+                effect.canRun(newParams)));
     }
     async prepare(params) {
         await super.prepare(params);

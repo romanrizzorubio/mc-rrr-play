@@ -60,6 +60,20 @@ export class ForEachEffect extends Effect {
             validTargets[0] :
             validTargets;
     }
+    async getTargetSelectionEntries(params) {
+        const targets = await this.getTargets(params);
+        const entries = [];
+
+        for (const target of targets) {
+            entries.push({
+                effect: this.createTargetEffect(),
+                params: this.getTargetParams(params, target),
+                isResolutionChild: true,
+            });
+        }
+
+        return entries;
+    }
     createTargetEffect() {
         const effect = this.match.effectsFactory.parseEffect(this.effectDefinition);
         if (!effect) {

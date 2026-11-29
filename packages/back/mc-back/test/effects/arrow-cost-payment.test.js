@@ -468,7 +468,7 @@ describe('Arrow cost payment', () => {
         assert.equal(params.selectedCard, selectedCard);
     });
 
-    test('auto-selects the sole search result before staging its printed cost', async () => {
+    test('shows a cancelable choice for the sole search result before staging its printed cost', async () => {
         const selectedCard = {
             id: 'maria-hill',
             name: 'Maria Hill',
@@ -502,8 +502,9 @@ describe('Arrow cost payment', () => {
         const match = {
             players: [player],
             triggerCards: {},
-            async openDialog({dialogType, data}) {
+            async openDialog({dialogType, data, showCancel}) {
                 assert.equal(dialogType, DIALOG_SELECT_CARD);
+                assert.equal(showCancel, true);
                 paymentOrder.push('select-card');
 
                 return {selected: [{id: data.cards[0].id}]};
@@ -532,7 +533,7 @@ describe('Arrow cost payment', () => {
         const params = {card: cardToPlay, player};
 
         assert.equal(await new Arrow({cost}).pay(params), true);
-        assert.deepEqual(paymentOrder, ['printed-cost']);
+        assert.deepEqual(paymentOrder, ['select-card', 'printed-cost']);
         assert.equal(params.selectedCard, selectedCard);
         assert.equal(params.card, cardToPlay);
     });

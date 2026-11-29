@@ -2,17 +2,22 @@ import {
     CLASSIFICATION_JUSTICE,
     CARD_TYPE_ANY,
     ABILITY_CONSTANT,
+    ABILITY_HERO_ACTION,
     ABILITY_HERO_RESPONSE,
     ABILITY_INTERRUPT,
     ABILITY_RESOURCE,
     CARD_TYPE_UPGRADE,
     EFFECT_CANCEL_ENCOUNTER,
     EFFECT_CHAINED,
+    EFFECT_CONFUSE,
     EFFECT_DEAL_DAMAGE,
+    EFFECT_DO_IF_TARGET,
     EFFECT_DISCARD_GAME,
     EFFECT_DRAW_CARD,
     EFFECT_EXHAUST,
     EFFECT_MODIFY_THWART_VALUE,
+    EFFECT_REMOVE_COUNTER,
+    EFFECT_SIMULTANEOUS,
     EFFECT_PREVENT_PLACE_THREAT,
     PLACE_ENCOUNTER_DECK,
     RESOURCE_ENERGY,
@@ -22,6 +27,7 @@ import {
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_ANY_PLAYER,
+    TARGET_PARENT,
     TARGET_PLAYER,
     TARGET_SIDE_SCHEME,
     TARGET_THIS,
@@ -29,8 +35,10 @@ import {
     TRAIT_CONDITION,
     TRAIT_PREPARATION,
     TRAIT_SKILL,
+    TRAIT_TECH,
     TRAIT_SPY,
     TRAIT_THWART,
+    TRAIT_WEAPON,
     TRIGGER_ENCOUNTER_REVEAL,
     TRIGGER_ATTACHED_DEFEAT,
     TRIGGER_SIDE_SCHEME_DEFEATED,
@@ -335,6 +343,86 @@ export default [
                                 'type': EFFECT_EXHAUST,
                                 'params': {
                                     'target': TARGET_THIS
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    {
+        '_id': 'justice-fusil-sonico',
+        'aspect': 'justice',
+        'order': 20015,
+        'card': {
+            'type': CARD_TYPE_UPGRADE,
+            'params': {
+                'name': 'Fusil sónico',
+                'set': CLASSIFICATION_JUSTICE,
+                'image': 'aspect/justice/upgrades/20015.png',
+                'traits': [TRAIT_TECH, TRAIT_WEAPON],
+                'cost': 3,
+                'resources': [RESOURCE_MENTAL],
+                'classification': CLASSIFICATION_JUSTICE,
+                'keywords': {
+                    'restricted': true,
+                    'uses': 2
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'name': 'Usar el Fusil sónico',
+                            'arrow': {
+                                'type': EFFECT_SIMULTANEOUS,
+                                'params': {
+                                    'effects': [
+                                        {
+                                            'type': EFFECT_EXHAUST,
+                                            'params': {
+                                                'target': TARGET_THIS
+                                            }
+                                        },
+                                        {
+                                            'type': EFFECT_REMOVE_COUNTER,
+                                            'params': {
+                                                'target': TARGET_THIS,
+                                                'count': 1
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            'effect': {
+                                'type': EFFECT_CHAINED,
+                                'params': {
+                                    'target': TARGET_ENEMY,
+                                    'effects': [
+                                        {
+                                            'type': EFFECT_DO_IF_TARGET,
+                                            'params': {
+                                                'candidateTarget': TARGET_PARENT,
+                                                'target': TARGET_PARENT,
+                                                'condition': {
+                                                    'isConfused': true
+                                                },
+                                                'effect': {
+                                                    'type': EFFECT_DEAL_DAMAGE,
+                                                    'params': {
+                                                        'target': TARGET_PARENT,
+                                                        'damage': 3
+                                                    }
+                                                },
+                                                'effectNot': {
+                                                    'type': EFFECT_CONFUSE,
+                                                    'params': {
+                                                        'target': TARGET_PARENT
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
                                 }
                             }
                         }

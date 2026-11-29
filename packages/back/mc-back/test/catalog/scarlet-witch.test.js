@@ -392,6 +392,7 @@ describe('Bruja Escarlata', () => {
                 createOption('Incrementa en 1 los iconos de Aumento'),
                 createOption('Reduce en 1 los iconos de Aumento'),
             ],
+            target: TARGET_PARENT,
             showCancel: true,
         });
         effect.selectedTarget = {

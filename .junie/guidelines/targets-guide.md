@@ -44,7 +44,7 @@ Al resolver el objetivo de vinculación de un Accesorio, la carta que se está v
 
 Si un Accesorio debe vincularse a un superhéroe nombrado incluso fuera de la zona del jugador que lo revela, configura su destino con `TARGET_SOURCE`, `source: 'match.players.*.superhero'` y una condición `mainName`; el comodín incluye a los superhéroes de todas las zonas.
 
-Si un efecto compuesto y varios hijos comparten el mismo selector, define el `target` y su condición en el efecto compuesto y configura `TARGET_PARENT` en esos hijos. Así comparten exactamente la selección validada del efecto principal, en vez de calcular cada uno una lista independiente. Al extender esta estrategia a otro tipo de grupo, conserva este mismo flujo de contexto y añade cobertura tanto para la disponibilidad como para la resolución real de sus hijos.
+Si un efecto compuesto y varios hijos comparten el mismo selector, define el `target` y su condición en el efecto compuesto y configura `TARGET_PARENT` en esos hijos. Así comparten exactamente la selección validada del efecto principal, en vez de calcular cada uno una lista independiente. `TARGET_PARENT` también aplica la `condition` propia del efecto hijo a los candidatos heredados, lo que permite restringir una opción sin pedir otro objetivo.
 
 ## Selectores resolubles
 

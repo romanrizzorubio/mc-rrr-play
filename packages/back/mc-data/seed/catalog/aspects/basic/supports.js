@@ -1,6 +1,7 @@
 import {
     CLASSIFICATION_BASIC,
     ABILITY_ACTION,
+    ABILITY_ALTEREGO_ACTION,
     ABILITY_CONSTANT,
     ABILITY_HERO_ACTION,
     ABILITY_RESPONSE,
@@ -10,6 +11,7 @@ import {
     CARD_TYPE_SUPPORT,
     EFFECT_DRAW_CARD,
     EFFECT_EXHAUST,
+    EFFECT_HEAL,
     EFFECT_LASTING,
     EFFECT_MODIFY_COST,
     EFFECT_MODIFY_MAX_ALLIES,
@@ -23,6 +25,7 @@ import {
     RESOURCE_PHYSICAL,
     RESOURCE_WILD,
     TARGET_ANY_PLAYER,
+    TARGET_ANY_ALTEREGO,
     TARGET_CARD,
     TARGET_EFFECT,
     TARGET_FRIENDLY_CHARACTER,
@@ -90,6 +93,48 @@ export default [
                 ]
             }
         }
+    },
+    {
+        '_id': 'basic-camarote-de-tripulante',
+        'classification': 'basic',
+        'order': 20029,
+        'card': {
+            'type': CARD_TYPE_SUPPORT,
+            'params': {
+                'name': 'Camarote de tripulante',
+                'set': CLASSIFICATION_BASIC,
+                'image': 'aspect/basic/supports/20029.png',
+                'traits': [TRAIT_LOCATION],
+                'cost': 1,
+                'resources': [RESOURCE_MENTAL],
+                'classification': CLASSIFICATION_BASIC,
+                'controllerTarget': TARGET_ANY_PLAYER,
+                'maximum': {
+                    'count': 1,
+                    'target': TARGET_PLAYER,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_ALTEREGO_ACTION,
+                        'params': {
+                            'arrow': {
+                                'type': EFFECT_EXHAUST,
+                                'params': {
+                                    'target': TARGET_THIS,
+                                },
+                            },
+                            'effect': {
+                                'type': EFFECT_HEAL,
+                                'params': {
+                                    'target': TARGET_ANY_ALTEREGO,
+                                    'damage': 1,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
     },
     {
         '_id': 'basic-avengers-tower',

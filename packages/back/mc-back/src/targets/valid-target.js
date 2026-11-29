@@ -319,6 +319,24 @@ export class ValidTarget extends Engine {
     isMultipleTarget(params) {
         return Boolean(this.multipleTarget || this.isAllTarget(params));
     }
+    static getAdditionalZoneOwnerName(target, scenario) {
+        const owner = target.owner;
+        if (owner?.isPlayer) {
+            const superhero = owner.superhero;
+            return superhero?.mainName ??
+                superhero?.currentSide?.name ??
+                superhero?.name ??
+                owner.name ??
+                'Propietario desconocido';
+        }
+        if (owner === scenario) {
+            return scenario.villain?.name ??
+                scenario.name ??
+                'Propietario desconocido';
+        }
+
+        return owner?.name ?? 'Propietario desconocido';
+    }
     async getTargetDialogData(targets, params) {
         const cards = await Promise.all(targets.map(async target => {
             const card = targetToObj(target, params);
@@ -336,6 +354,33 @@ export class ValidTarget extends Engine {
 
             return {...card, ...stats};
         }));
+        const scenario = (this.match || params.match)?.scenario;
+        const additionalZoneTargets = targets.length > 0 &&
+            targets.every(target =>
+                scenario?.findAdditionalZoneForCard?.(target));
+        if (additionalZoneTargets) {
+            const groupsByOwner = new Map();
+            targets.forEach((target, index) => {
+                const ownerName = ValidTarget.getAdditionalZoneOwnerName(
+                    target,
+                    scenario
+                );
+                const title = `Propietario: ${ownerName}`;
+                let group = groupsByOwner.get(title);
+                if (!group) {
+                    group = {title, cards: []};
+                    groupsByOwner.set(title, group);
+                }
+
+                group.cards.push(cards[index]);
+            });
+
+            return {
+                cards,
+                groups: [...groupsByOwner.values()],
+            };
+        }
+
         const villains = [];
         const minionsByPlayer = new Map();
         const otherTargets = [];

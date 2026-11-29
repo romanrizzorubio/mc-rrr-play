@@ -17,6 +17,7 @@ import {
     TARGET_TRIGGERED_TARGET,
     TARGET_YOU,
 } from 'mc-shared';
+import {filterTargetsByCondition} from '../utils/target-condition-utils.js';
 
 export const basicTargets = {
     [TARGET_ACTIVATION]: ({activation}) => [activation],
@@ -33,7 +34,8 @@ export const basicTargets = {
 
         return initialPlayer?.superhero ? [initialPlayer.superhero] : [];
     },
-    [TARGET_PARENT]: ({params}) => params.parentTargets || [],
+    [TARGET_PARENT]: ({condition, params}) =>
+        filterTargetsByCondition(params.parentTargets || [], condition),
     [TARGET_PLAYER]: ({player}) => [player],
     [TARGET_REVEALED_ABILITY]: ({params}) => {
         const ability = path(params, TARGET_REVEALED_ABILITY);

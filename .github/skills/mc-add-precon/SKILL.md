@@ -10,7 +10,7 @@ Use this skill when the user invokes `/mc-add-precon` or asks to add new player 
 ## Intake
 
 1. Collect the hero's name first. If it is missing, use `ask_user` to request it and resolve it to one catalog hero; ask if it is ambiguous. Then collect the card data if it was not supplied.
-2. Accept new cards in batches. For each, preserve the supplied printed text, values, symbols, traits, image, copy count, and intended aspect/basic/hero-specific classification. Ask when a missing value affects the configuration or when the card's category is unclear.
+2. Accept new cards in batches. For each, preserve the supplied printed text, values, symbols, traits, image, copy count, and intended aspect/basic/hero-specific classification. Audit each card's complete data for printed icon markers and map them using the [Printed icon audit](../mc-rrr-content-authoring/SKILL.md#printed-icon-audit). Ask when a missing value affects the configuration or when the card's category is unclear.
 3. If a supplied card already exists in the catalog, reuse its ID rather than defining a duplicate. Counts in the precon describe deck copies; they are not a finite collection inventory.
 
 ## Authoring workflow

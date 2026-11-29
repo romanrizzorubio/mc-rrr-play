@@ -46,6 +46,7 @@ import {
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_UPGRADE_ATTACHED_TO_YOUR_SUPERHERO,
+    TARGET_UPGRADE_YOU_CONTROL,
     TARGET_VILLAIN,
     TARGET_YOU,
     TARGET_YOUR_HERO,
@@ -1157,6 +1158,47 @@ export default [
                                         target: 'player.minions',
                                         formula: CALC_COUNT,
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'aggression-lluvia-de-balas',
+        aspect: CLASSIFICATION_AGGRESSION,
+        order: 20026,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Lluvia de balas',
+                set: CLASSIFICATION_AGGRESSION,
+                image: 'aspect/aggression/events/20026.png',
+                traits: [TRAIT_ATTACK],
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_AGGRESSION,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_ATTACK],
+                            arrow: {
+                                type: EFFECT_EXHAUST,
+                                params: {
+                                    target: TARGET_UPGRADE_YOU_CONTROL,
+                                    condition: {
+                                        traits: TRAIT_WEAPON,
+                                    },
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_ENEMY,
+                                    damage: 5,
                                 },
                             },
                         },
