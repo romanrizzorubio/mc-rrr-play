@@ -399,6 +399,40 @@ describe('mc-match-page actions', () => {
         assert.equal(page.match.currentTurnPlayer, 'seat-2');
     });
 
+    test('asks for confirmation before resolving flagged abilities', async () => {
+        const {page, requests, events} = createTwoHeroPage();
+        const card = {
+            id: 'library-environment',
+            abilities: [{
+                index: 0,
+                isAction: true,
+                name: 'Coge una carta de Encuentro para quitar 5 de Amenaza',
+                requiresConfirmation: true,
+            }],
+        };
+
+        await page.handleAbility({
+            detail: {card, ability: 0},
+        });
+
+        assert.equal(requests.length, 0);
+        assert.equal(events.length, 1);
+        assert.equal(events[0].type, 'ability-confirmation');
+        assert.equal(events[0].detail.card, card);
+        assert.equal(
+            events[0].detail.abilityName,
+            card.abilities[0].name
+        );
+
+        await events[0].detail.callback({confirmed: false});
+        assert.equal(requests.length, 0);
+
+        await events[0].detail.callback({confirmed: true});
+        assert.deepEqual(requests, [
+            ['ability', 'seat-1', 'library-environment', 0],
+        ]);
+    });
+
     test('uses the controller seat when two heroes have cards with the same printed ID', () => {
         const players = ['1', '2'].map(number => ({
             id: `seat-${number}`, userId: 'account', name: `Ana (${number})`,

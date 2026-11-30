@@ -70,6 +70,40 @@ describe('app match controls and mulligan lifecycle', () => {
         assert.equal(typeof dialog.callback, 'function');
     });
 
+    test('opens a confirmation dialog before using a flagged card action', () => {
+        const card = {
+            name: 'Biblioteca laberíntica',
+            image: 'library.png',
+        };
+        const callback = () => {};
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleAbilityConfirmation({
+            detail: {
+                card,
+                abilityName: 'Coge una carta de Encuentro para quitar 5 de Amenaza',
+                callback,
+            },
+        });
+
+        assert.equal(dialog.dialogType, 'confirm');
+        assert.equal(dialog.showCancel, true);
+        assert.equal(dialog.title, 'Confirmar acción');
+        assert.equal(
+            dialog.subtitle,
+            '¿Quieres usar la acción «Coge una carta de Encuentro para quitar 5 de Amenaza»?'
+        );
+        assert.equal(dialog.data.card, card);
+        assert.equal(dialog.data.cancelText, 'Cancelar');
+        assert.equal(dialog.data.okText, 'Usar acción');
+        assert.equal(dialog.callback, callback);
+    });
+
     test('opens additional-zone cards with owner superhero names and horizontal plans', () => {
         const cards = [
             {

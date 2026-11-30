@@ -37,6 +37,7 @@ export const TRAIT_GENIUS = 'genius';
 export const TRAIT_HEROFORHIRE = 'hero for hire';
 export const TRAIT_HYDRA = 'hydra';
 export const TRAIT_INHUMAN = 'inhuman';
+export const TRAIT_WOUNDED = 'wounded';
 export const TRAIT_ILLUSION = 'illusion';
 export const TRAIT_INVOCATION = 'invocation';
 export const TRAIT_ICE = 'ice';

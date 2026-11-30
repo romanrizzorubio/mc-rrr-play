@@ -129,6 +129,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **elder of the universe (rasgo)** | Primigenio |
 | **elite (rasgo)** | Élite |
 | **ice (rasgo)** | Hielo |
+| **wounded (rasgo)** | Herido |
 | **illusion (rasgo)** | Ilusión |
 | **location (rasgo)** | Lugar |
 | **leviathon (rasgo)** | Leviatón |

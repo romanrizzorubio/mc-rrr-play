@@ -268,6 +268,9 @@ export class McScenario extends LitElement {
                         show-basic-stats
                         show-generic
                         show-menu-abilities
+                        highlight-playable
+                        @card-list-select="${this.handleCardSelect.bind(this)}"
+                        @card-list-menu-click="${this.handleCardMenuClick.bind(this)}"
                     ></mc-card-list>
                 </div>
                 ${extraDecks.length ? this.renderExtraDecks() : ''}

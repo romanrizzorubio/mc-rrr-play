@@ -1,6 +1,7 @@
 import {PLACE_ASIDE_MATCH, TARGET_SCENARIO} from 'mc-shared';
 import {checkCondition} from '../engine/utils.js';
 import {ValidTarget} from '../targets/valid-target.js';
+import {getCardsAtLocation} from '../targets/places/index.js';
 import {removeFromPlace} from '../utils/card-place-utils.js';
 
 import {Effect} from './effect.js';
@@ -13,26 +14,13 @@ export class IncludeAsideCardsEffect extends Effect {
         from = PLACE_ASIDE_MATCH,
         ownerTarget = TARGET_SCENARIO,
     }) {
-        super(arguments[0]);
+        super({...arguments[0], condition: undefined});
 
         this.condition = condition;
         this.from = from;
         this.cards = cards;
         this.owner = owner;
         this.ownerTarget = ownerTarget;
-    }
-    filterTarget(card) {
-        if (super.filterTarget.apply(this, arguments)) {
-            const {condition} = this;
-
-            if (condition) {
-                return checkCondition(card, condition);
-            }
-
-            return true;
-        }
-
-        return false;
     }
     removeIncluded(place, cards, player) {
         const remove = removeFromPlace.get(place);
@@ -48,13 +36,16 @@ export class IncludeAsideCardsEffect extends Effect {
         const {player} = params;
         const {from, ownerTarget} = this;
 
+        const cards = getCardsAtLocation(from, {
+            ...params,
+            match: params.match ?? this.match,
+        });
+        this.cards = cards.filter(card =>
+            super.filterTarget(card, params) &&
+            (!this.condition || checkCondition(card, this.condition)));
+
         const validTarget = new ValidTarget({
             match: this.match,
-        });
-
-        this.cards = validTarget.getValidTarget({
-            target: from,
-            player,
         });
 
         this.owner = await validTarget.selectTarget({

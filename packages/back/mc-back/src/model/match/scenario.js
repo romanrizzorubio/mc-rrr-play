@@ -62,6 +62,7 @@ export class Scenario extends Engine {
         mainSchemes,
         scenarioCards,
         setAsideCards = [],
+        setupKeywordExclusions = [],
         additionalZones = [],
         sets,
         manualVillainProgression = false,
@@ -78,6 +79,10 @@ export class Scenario extends Engine {
         this.allMainSchemes = mainSchemes.slice();
         this.usedMainSchemes = new Set();
         this.scenarioCards = scenarioCards;
+        if (!Array.isArray(setupKeywordExclusions)) {
+            throw new TypeError('Las exclusiones de la palabra clave Preparación deben ser una lista.');
+        }
+        this.setupKeywordExclusions = setupKeywordExclusions;
         this.additionalZones = createAdditionalZones(additionalZones);
         this.sets = sets;
         this.manualVillainProgression = manualVillainProgression;
@@ -373,6 +378,10 @@ export class Scenario extends Engine {
             this.apart.push(card);
         });
     }
+    isSetupKeywordExcluded(card) {
+        return this.setupKeywordExclusions.some(condition =>
+            checkCondition(card, condition));
+    }
     get accelerationIcons() {
         return this.gameZone.accelerationIcons;
     }
@@ -649,10 +658,15 @@ export class Scenario extends Engine {
         this.scenarioCards = this.scenarioCards.concat(obligations);
 
         this.sets.forEach(set => {
-            if (expert && set.standard) {
-                this.scenarioCards = this.scenarioCards.concat(set.expertSet);
+            const setCards = [
+                ...(expert && set.standard ? set.expertSet ?? [] : []),
+                ...set.cards,
+            ];
+            if (set.setAside) {
+                this.addApart(setCards);
+            } else {
+                this.scenarioCards = this.scenarioCards.concat(setCards);
             }
-            this.scenarioCards = this.scenarioCards.concat(set.cards);
         });
 
         const cards = this.scenarioCards.map(card => {

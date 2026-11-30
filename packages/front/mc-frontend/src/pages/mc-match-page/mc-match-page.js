@@ -735,6 +735,45 @@ export class McMatchPage extends LitElement {
         const {card, ability, playerId = this.player} = e.detail;
 
         try {
+            const abilityConfig = card?.abilities?.[Number(ability)];
+            if (abilityConfig?.requiresConfirmation) {
+                if (!this.canInteractFor(playerId)) {
+                    return;
+                }
+                if (!this.canActivateAbility(card, Number(ability), playerId)) {
+                    throw new Error(
+                        'Fuera de tu turno solo puedes activar capacidades de Acción.'
+                    );
+                }
+
+                const initiatingPlayer = this.player;
+                this.dispatchEvent(new CustomEvent('ability-confirmation', {
+                    bubbles: true,
+                    composed: true,
+                    detail: {
+                        card,
+                        abilityName: abilityConfig.name,
+                        callback: response => {
+                            if (!response?.confirmed) {
+                                return;
+                            }
+                            McMatchPage.assertInitiatingPlayer(
+                                this.player,
+                                initiatingPlayer
+                            );
+
+                            return this.resolveAbilityOrSelectDeck(
+                                card,
+                                ability,
+                                playerId
+                            );
+                        },
+                    },
+                }));
+
+                return;
+            }
+
             await this.resolveAbilityOrSelectDeck(card, ability, playerId);
         } catch (error) {
             this.dispatchEvent(new CustomEvent('communication-error', {

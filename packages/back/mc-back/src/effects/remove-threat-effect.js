@@ -2,6 +2,7 @@ import {
     EFFECT_CATEGORY_THREAT_REMOVAL,
     EFFECT_REMOVE_THREAT,
     TARGET_ALL_SCHEMES,
+    TRIGGER_REMOVE_THREAT,
 } from 'mc-shared';
 import {Calc} from '../engine/calc.js';
 import {removeThreatTokens} from '../utils/token-mutations.js';
@@ -31,6 +32,8 @@ export class RemoveThreatEffect extends Effect {
         this.thwart = thwart;
         this.ignoreCrisis = ignoreCrisis;
         this.distribute = distribute;
+        this.removalResolved = false;
+        this.removedThreat = 0;
     }
     get effectCategories() {
         return [EFFECT_CATEGORY_THREAT_REMOVAL];
@@ -39,6 +42,32 @@ export class RemoveThreatEffect extends Effect {
         super.resetResolutionData();
         this.additionalThreat = 0;
         this.modifyThwart = 0;
+        this.removalResolved = false;
+        this.removedThreat = 0;
+    }
+    checkTrigger() {
+        if (this.removalResolved) {
+            return this.removedThreat > 0;
+        }
+
+        if (this.isThwart && this.character?.isConfused) {
+            return true;
+        }
+
+        const targets = Array.isArray(this.selectedTarget) ?
+            this.selectedTarget :
+            [this.selectedTarget];
+
+        return this.threat > 0 &&
+            targets.some(target => target?.threat > 0);
+    }
+    getTriggersInit() {
+        return super.getTriggersInit()
+            .concat([TRIGGER_REMOVE_THREAT]);
+    }
+    getTriggersEnds(params) {
+        return super.getTriggersEnds(params)
+            .concat([TRIGGER_REMOVE_THREAT]);
     }
     getTargetValidationParams(targetCard, params) {
         return {...params, sourceTarget: targetCard};
@@ -93,6 +122,7 @@ export class RemoveThreatEffect extends Effect {
         }
     }
     async execute(params) {
+        this.removalResolved = true;
         const abilityCard = this.ability?.card;
         const abilityParent = abilityCard?.parent;
         if (this.isThwart &&
@@ -137,7 +167,12 @@ export class RemoveThreatEffect extends Effect {
             });
         }
 
+        const threatBefore = selectedTarget.threat;
         removeThreatTokens(selectedTarget, threat);
+        this.removedThreat = Math.max(
+            0,
+            threatBefore - selectedTarget.threat
+        );
 
         selectedTarget.refresh();
 
