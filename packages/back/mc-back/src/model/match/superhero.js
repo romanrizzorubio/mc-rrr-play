@@ -3,6 +3,7 @@ import {
     hasClassification,
 } from 'mc-shared';
 
+import {Calc} from '../../engine/calc.js';
 import {CharacterGameCard} from '../cards/character-game-card.js';
 
 export class Superhero extends CharacterGameCard {
@@ -73,7 +74,11 @@ export class Superhero extends CharacterGameCard {
         return this.currentSide.amplificationIcons;
     }
     get attack() {
-        return this.currentSide.attack;
+        const attack = this.currentSide.attack;
+
+        return Number.isFinite(attack) ?
+            attack + this.getAttachedStatValue('attack') :
+            attack;
     }
     get cards() {
         return this.heroCards;
@@ -120,7 +125,24 @@ export class Superhero extends CharacterGameCard {
         return this.currentSide.recovery;
     }
     get thwart() {
-        return this.currentSide.thwart;
+        const thwart = this.currentSide.thwart;
+
+        return Number.isFinite(thwart) ?
+            thwart + this.getAttachedStatValue('scheme') :
+            thwart;
+    }
+    getAttachedStatValue(stat) {
+        return this.attached.reduce((total, attachment) => {
+            let value = attachment.card[stat];
+            if (value instanceof Object) {
+                value = new Calc(value).calculate({
+                    card: attachment,
+                    match: this.match,
+                });
+            }
+
+            return Number.isFinite(value) ? total + value : total;
+        }, 0);
     }
     async init() {
         const controller = this.controller;

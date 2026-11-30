@@ -146,6 +146,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **superpower (rasgo)** | Superpoder |
 | **spell (rasgo)** | Hechizo |
 | **stone (rasgo)** | Piedra |
+| **infinity stone (rasgo)** | Gema del infinito |
 | **tactic (rasgo)** | Táctica |
 | **tech (rasgo)** | Tecnología |
 | **temporal (rasgo)** | Temporal |

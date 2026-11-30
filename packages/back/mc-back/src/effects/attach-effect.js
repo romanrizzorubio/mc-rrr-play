@@ -12,11 +12,17 @@ export class AttachEffect extends Effect {
     }) {
         super(arguments[0]);
 
-        this.card = card;
-        this.referenceCard = card;
+        this._card = card;
+        this.referenceCard = this.card;
         this.fallbackCondition = fallbackCondition;
         this.fallbackTarget = fallbackTarget;
         this.usingFallbackTarget = false;
+    }
+    get card() {
+        return this._card ?? this.ability?.card;
+    }
+    set card(card) {
+        this._card = card;
     }
     async getValidTarget(params) {
         const targets = await this.getValidTargets(params);
@@ -85,8 +91,25 @@ export class AttachEffect extends Effect {
     }
 
     async execute(params) {
-        const {card, selectedTarget} = this;
+        const {selectedTarget} = this;
+        const card = this.card;
+        if (!card) {
+            throw new TypeError('AttachEffect requires a card to attach.');
+        }
+        this.referenceCard ??= card;
+
         const attachedTo = getAttachmentHost(selectedTarget);
+
+        if (card.attachedTo === attachedTo) {
+            return;
+        }
+
+        const previousHost = card.attachedTo;
+        if (previousHost) {
+            await previousHost.removeAttached(card);
+            card.attachedTo = undefined;
+            await previousHost.refresh();
+        }
 
         attachedTo.attached.push(card);
         card.attachedTo = attachedTo;

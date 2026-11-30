@@ -9,6 +9,7 @@ export const EFFECT_REVEAL_FACEDOWN_UNDER = 'reveal-facedown-under';
 export const EFFECT_REMOVE_SCENARIO_MAIN_SCHEME = 'remove-scenario-main-scheme';
 export const EFFECT_ADD_ADDITIONAL_COST = 'add-additional-cost';
 export const EFFECT_ADD_KEYWORD = 'add-keyword';
+export const EFFECT_ATTACH = 'attach';
 export const EFFECT_ACTIVATE = 'activate';
 export const EFFECT_CHANGE_ATTACK_TARGETS = 'change-attack-targets';
 export const EFFECT_ADD_TRAIT = 'add-trait';

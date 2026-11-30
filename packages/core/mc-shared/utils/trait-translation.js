@@ -33,6 +33,7 @@ const TRAIT_LABELS = {
     ice: 'Hielo',
     wounded: 'Herido',
     illusion: 'Ilusión',
+    'infinity stone': 'Gema del infinito',
     inhuman: 'Inhumano',
     invocation: 'Invocación',
     item: 'Objeto',
