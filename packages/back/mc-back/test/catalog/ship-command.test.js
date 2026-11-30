@@ -374,6 +374,7 @@ describe('Ship Command modular encounter set', () => {
             apart: [],
             deck: {cards: []},
             gameZone: null,
+            isSetupKeywordExcluded: () => false,
             match,
             separatePlayAreas: true,
             zones: [],

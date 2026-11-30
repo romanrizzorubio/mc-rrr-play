@@ -378,8 +378,8 @@ describe('Scenario component', () => {
         assert.deepEqual(renderedZones, [generalZone, generalZone]);
     });
 
-    test('scenario environments render their generic counters', () => {
-        const environment = {isEnvironment: true};
+    test('scenario environments render generic counters and highlight playable cards', () => {
+        const environment = {isEnvironment: true, playable: true};
         const sideScheme = {isSideScheme: true};
         const template = McScenario.prototype.renderEnvironments.call({
             scenario: {
@@ -388,10 +388,61 @@ describe('Scenario component', () => {
                 },
             },
             renderExtraDecks: () => '',
+            handleCardSelect() {},
+            handleCardMenuClick() {},
         });
 
         assert.deepEqual(template.values[0], [environment]);
         assert.match(template.strings.join(''), /show-generic/);
+        assert.match(template.strings.join(''), /highlight-playable/);
+    });
+
+    test('forwards environment action selections and menu clicks to the match', () => {
+        const card = {
+            id: 'labyrinth-library',
+            isEnvironment: true,
+            abilities: [{
+                index: 0,
+                isAction: true,
+                disable: false,
+            }],
+        };
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {
+                gameZone: {cards: [card]},
+                extraDecks: {},
+                additionalZones: {},
+            },
+            player: null,
+            dragActivation: null,
+            dragPlayCard: null,
+            dragResourcePayment: null,
+            dispatchEvent(event) {
+                this.events.push(event);
+            },
+            events: [],
+        });
+        const template = component.renderEnvironments();
+        const selectIndex = template.strings.findIndex(part =>
+            part.includes('@card-list-select='));
+        const menuClickIndex = template.strings.findIndex(part =>
+            part.includes('@card-list-menu-click='));
+
+        assert.notEqual(selectIndex, -1);
+        assert.notEqual(menuClickIndex, -1);
+        template.values[selectIndex]({detail: {card}});
+        template.values[menuClickIndex]({
+            detail: {card, ability: 0},
+            stopPropagation() {},
+        });
+
+        assert.deepEqual(
+            component.events.map(({type, detail}) => ({type, detail})),
+            [
+                {type: 'ability', detail: {card, ability: 0}},
+                {type: 'ability', detail: {card, ability: 0}},
+            ]
+        );
     });
 
     test('scenario auxiliary decks render in the environment area without discard piles', () => {

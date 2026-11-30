@@ -899,6 +899,22 @@ class McApp extends router(navigator(outlet(LitElement))) {
             callback,
         });
     }
+    handleAbilityConfirmation(e) {
+        const {card, abilityName, callback} = e.detail;
+
+        this.openDialog({
+            dialogType: 'confirm',
+            showCancel: true,
+            title: 'Confirmar acción',
+            subtitle: `¿Quieres usar la acción «${abilityName}»?`,
+            data: {
+                card,
+                cancelText: 'Cancelar',
+                okText: 'Usar acción',
+            },
+            callback,
+        });
+    }
     handleViewTable() {
         if (this.tableViewDialog) {
             this.handleTableViewDialogClose();
@@ -1665,6 +1681,7 @@ class McApp extends router(navigator(outlet(LitElement))) {
                                   .firstPlayerTokenUrl="${this.firstPlayerTokenUrl}"
                                   @change-menu="${this.handleChangeMenu.bind(this)}"
                                   @basic-activation-confirmation="${this.handleBasicActivationConfirmation.bind(this)}"
+                                  @ability-confirmation="${this.handleAbilityConfirmation.bind(this)}"
                                   @turn-end-confirmation="${this.handleTurnEndConfirmation.bind(this)}"
                                   @change-match="${this.handleMatchChanged.bind(this)}"
                                   @view-discard="${this.handleViewDiscard.bind(this)}"

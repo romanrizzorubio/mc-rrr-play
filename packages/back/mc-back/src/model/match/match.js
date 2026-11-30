@@ -851,7 +851,8 @@ export class Match extends Engine {
             ...this.scenario.deck.cards,
             ...this.scenario.apart,
         ])].filter(card =>
-            card.setupKeyword ||
+            (card.setupKeyword &&
+                !this.scenario.isSetupKeywordExcluded(card)) ||
             card.currentSide.abilities.some(ability => ability.isSetup));
         await this.promisesSequential(scenarioSetupCards, async card => {
             if (this.scenario.deck.cards.includes(card)) {

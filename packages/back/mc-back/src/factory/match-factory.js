@@ -50,6 +50,7 @@ export class MatchFactory {
 
             return {
                 ...config,
+                id: set,
                 cards: this._createCollection(config.cards),
                 expertSet,
             };
@@ -68,9 +69,29 @@ export class MatchFactory {
         });
         const scenarioCards = this._createCollection(params.cards);
         const setAsideCards = this._createCollection(params.setAsideCards || []);
+        const setAsideSets = params.setAsideSets ?? [];
+        if (!Array.isArray(setAsideSets) ||
+            setAsideSets.some(set => typeof set !== 'string')) {
+            throw new TypeError('Los conjuntos apartados deben ser una lista de identificadores.');
+        }
+        const selectedSetIds = new Set([
+            ...(params.sets ?? []),
+            ...(params.defaultSets ?? []),
+        ]);
+        const unselectedSet = setAsideSets.find(set =>
+            !selectedSetIds.has(set));
+        if (unselectedSet) {
+            throw new Error(
+                `El conjunto apartado "${unselectedSet}" debe estar incluido en sets o defaultSets.`
+            );
+        }
 
-        const sets = (await this._getSets(params.sets))
-            .concat(await this._getSets(params.defaultSets));
+        const sets = (await this._getSets(params.sets ?? []))
+            .concat(await this._getSets(params.defaultSets ?? []))
+            .map(set => ({
+                ...set,
+                setAside: setAsideSets.includes(set.id),
+            }));
 
         return new Scenario({
             name,
@@ -81,6 +102,7 @@ export class MatchFactory {
             setAsideCards,
             additionalZones: params.additionalZones,
             sets,
+            setupKeywordExclusions: params.setupKeywordExclusions,
             manualVillainProgression: params.manualVillainProgression,
             manualMainSchemeProgression: params.manualMainSchemeProgression,
             separatePlayAreas: params.separatePlayAreas,

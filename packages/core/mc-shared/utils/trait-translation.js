@@ -31,6 +31,7 @@ const TRAIT_LABELS = {
     hydra: 'Hydra',
     'hero for hire': 'Héroe de alquiler',
     ice: 'Hielo',
+    wounded: 'Herido',
     illusion: 'Ilusión',
     inhuman: 'Inhumano',
     invocation: 'Invocación',

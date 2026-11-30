@@ -47,7 +47,10 @@ export class PutPlayEffect extends Effect {
         }
 
         if (this.cardSource) {
-            const sourceCards = path(params, this.cardSource);
+            const sourceCards = path({
+                ...params,
+                match: params.match ?? this.match,
+            }, this.cardSource);
             if (sourceCards === undefined || sourceCards === null) {
                 return undefined;
             }
@@ -102,7 +105,10 @@ export class PutPlayEffect extends Effect {
         }
 
         const source = typeof this.cardSource === 'string' ?
-            path(params, this.cardSource) :
+            path({
+                ...params,
+                match: params.match ?? this.match,
+            }, this.cardSource) :
             this.cardSource;
         const cards = Array.isArray(source) ? source : [source];
 

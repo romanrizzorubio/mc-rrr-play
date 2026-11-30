@@ -544,6 +544,69 @@ describe('Basic activation targets', () => {
         assert.equal(ability.resolved, false);
     });
 
+    test('a confused zero-INT basic thwart pays its cost and removes confusion instead of threat', async () => {
+        const player = {
+            async canThwart() {
+                return true;
+            },
+        };
+        const actor = {
+            id: 'hero-zero-int',
+            controller: player,
+            currentSide: {abilities: []},
+            exhausted: false,
+            isAlly: false,
+            isConfused: true,
+            thwart: 0,
+            exhaust() {
+                this.exhausted = true;
+            },
+            removeConfused() {
+                this.isConfused = false;
+            },
+            async refresh() {},
+        };
+        const scheme = {
+            id: 'scheme-1',
+            threat: 3,
+            canRemoveThreat() {
+                return this.threat > 0;
+            },
+            removeThreat(amount) {
+                this.threat -= amount;
+            },
+            refresh() {},
+        };
+        const match = {
+            triggerCards: {},
+            schemes: [scheme],
+            async refresh() {},
+            activationsFactory: {
+                createActivation: ({effect}) => new Thwart({effect}),
+            },
+        };
+        const ability = new ThwartBasicAbility({card: actor, match});
+        actor.currentSide.abilities.push(ability);
+        ability.costs.canPay = async () => true;
+        ability.costs.pay = async () => {
+            actor.exhaust();
+
+            return {cancelled: false, resolved: true};
+        };
+
+        await ability.resolveAbility({
+            activationTarget: scheme,
+            card: actor,
+            match,
+            player,
+        });
+
+        assert.equal(actor.exhausted, true);
+        assert.equal(actor.isConfused, false);
+        assert.equal(scheme.threat, 3);
+        assert.equal(ability.resolved, false);
+    });
+
     test('a confused basic thwart is unavailable while its actor is exhausted', async () => {
         const player = {
             id: 'player-1',

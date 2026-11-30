@@ -202,7 +202,7 @@ test('dragging an event onto a scheme preselects its nested thwart target', asyn
     await playCardEffect.prepare({card, match, player});
 
     let targetAtResolution;
-    removeThreat.execute = async function () {
+    removeThreat.runEffect = async function () {
         targetAtResolution = removeThreat.selectedTarget;
     };
     playCardEffect.getResourceCost = async () => new ResourceCost({

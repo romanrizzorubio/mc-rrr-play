@@ -55,6 +55,7 @@ export class Ability extends Engine {
         workBeforeEnterPlay = false,
         globalScope = false,
         aspectMarker,
+        requiresConfirmation = false,
     }) {
         super(arguments[0]);
 
@@ -71,6 +72,7 @@ export class Ability extends Engine {
         this.workBeforeEnterPlay = workBeforeEnterPlay;
         this.globalScope = globalScope;
         this.aspectMarker = aspectMarker;
+        this.requiresConfirmation = requiresConfirmation;
         this.match = match;
         this.costs = new AbilityCosts({
             ability: this,
@@ -663,13 +665,20 @@ export class Ability extends Engine {
     }
 
     toObj() {
-        const {name, isAction, isBasic, isResource} = this;
+        const {
+            name,
+            isAction,
+            isBasic,
+            isResource,
+            requiresConfirmation,
+        } = this;
 
         return {
             name,
             isAction,
             isBasic,
             isResource,
+            ...(requiresConfirmation ? {requiresConfirmation: true} : {}),
             //arrow: arrow && arrow.toObj(arguments[0]),
             //effect: effect && effect.toObj(arguments[0]),
         };
