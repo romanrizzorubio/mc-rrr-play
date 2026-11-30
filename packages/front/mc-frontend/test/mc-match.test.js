@@ -951,6 +951,39 @@ describe('multiplayer player boards', () => {
         assert.match(templateText(component.renderScenario()), /class="consultation"/u);
     });
 
+    test('passes removed and set-aside cards to the scenario board', () => {
+        const player = {id: 'seat-1', userId: 'account'};
+        const removedCards = [{id: 'removed-card'}];
+        const setAsideCards = [{id: 'aside-card'}];
+        const component = Object.assign(Object.create(MatchComponent.prototype), {
+            player,
+            interactive: true,
+            tableConsultationMode: false,
+            deckSelectionTargetIds: [],
+            dragActivation: null,
+            dragPlayCard: null,
+            dragResourcePayment: null,
+            match: {
+                phase: 'players',
+                currentTurnPlayer: 'seat-1',
+                players: [player],
+                removedCards,
+                victoryDisplay: [],
+                scenario: {apart: setAsideCards},
+            },
+        });
+        const template = component.renderScenario();
+        const getBoundValue = property => {
+            const propertyIndex = template.strings.findIndex(part =>
+                part.includes(`.${property}=`));
+
+            return template.values[propertyIndex];
+        };
+
+        assert.equal(getBoundValue('removedCards'), removedCards);
+        assert.equal(getBoundValue('setAsideCards'), setAsideCards);
+    });
+
     test('never shows turn labels or highlights in the board or player list', () => {
         const players = ['local', 'guest'].map(id => ({
             id, name: 'Jugador',

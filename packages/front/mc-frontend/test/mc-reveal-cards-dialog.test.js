@@ -129,4 +129,32 @@ describe('McRevealCardsDialog selectable cards', () => {
         assert.equal(renderedCard.values[horizontalIndex], true);
         assert.equal(renderedCard.values[rotatedIndex], true);
     });
+
+    test('renders grouped card lists with their group headings', () => {
+        const nemesisCards = [{id: 'nemesis-card'}];
+        const otherCards = [{id: 'other-card'}];
+        const dialog = Object.assign(Object.create(McRevealCardsDialog.prototype), {
+            data: {
+                cards: [...nemesisCards, ...otherCards],
+                groups: [{
+                    title: 'Archienemigos de Héroe A',
+                    cards: nemesisCards,
+                }, {
+                    title: 'Otras cartas apartadas',
+                    cards: otherCards,
+                }],
+                selectable: false,
+            },
+        });
+
+        const template = dialog.renderContent();
+        const groupTemplates = template.values[0];
+        const getGroupCardList = group => group.values[2];
+
+        assert.match(template.strings.join(''), /revealed-card-groups/);
+        assert.equal(groupTemplates[0].values[1], 'Archienemigos de Héroe A');
+        assert.equal(groupTemplates[1].values[1], 'Otras cartas apartadas');
+        assert.deepEqual(getGroupCardList(groupTemplates[0]).values[0], nemesisCards);
+        assert.deepEqual(getGroupCardList(groupTemplates[1]).values[0], otherCards);
+    });
 });

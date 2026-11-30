@@ -1019,14 +1019,29 @@ export class Scenario extends Engine {
             extraDecks = {},
             gameZone,
             additionalZones = {},
+            apart = [],
         } = this;
         const zones = this.zones?.length ?
             this.zones :
             [gameZone].filter(Boolean);
+        const players = this.match?.players || [];
 
         return {
             ...super.toObj(),
             name,
+            apart: apart.map(card => {
+                const nemesisOwner = players.find(player =>
+                    player.superhero?.nemesis?.includes(card));
+                const serializedCard = card.toObj();
+                if (!nemesisOwner) {
+                    return serializedCard;
+                }
+
+                return {
+                    ...serializedCard,
+                    nemesisOwnerId: nemesisOwner.id,
+                };
+            }),
             villain: villain?.toObj(),
             mainScheme: mainScheme?.toObj(),
             deck: deck?.toObj(),

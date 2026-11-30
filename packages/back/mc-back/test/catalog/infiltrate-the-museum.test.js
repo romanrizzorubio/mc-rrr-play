@@ -1070,7 +1070,32 @@ describe('Infiltrados en el museo', () => {
         assert.ok(!scenario.additionalZones.collection.cards.includes(ally));
         assert.ok(!player.deck.discardPile.includes(ally));
         assert.ok(!player.gameZone.cards.includes(ally));
+
+        const removedCard = factory.cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_TREACHERY,
+            params: {name: 'Carta retirada de prueba', set: SET},
+        }, {owner: scenario});
+        const setAsideCard = factory.cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_TREACHERY,
+            params: {name: 'Carta apartada de prueba', set: SET},
+        }, {owner: scenario});
+        const nemesisCard = factory.cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_TREACHERY,
+            params: {name: 'Archienemigo de prueba', set: SET},
+        }, {owner: scenario});
+        player.superhero.nemesis.push(nemesisCard);
+        match.removeCard(removedCard);
+        scenario.addApart(setAsideCard);
+        scenario.addApart(nemesisCard);
+
         assert.equal(match.toObj().victoryDisplay[0].id, ally.id);
+        assert.equal(match.toObj().removedCards[0].id, removedCard.id);
+        assert.equal(match.toObj().scenario.apart[0].id, setAsideCard.id);
+        assert.equal(
+            match.toObj().scenario.apart.find(card => card.id === nemesisCard.id)
+                .nemesisOwnerId,
+            player.id
+        );
         assert.equal(refreshCount, 1);
 
         delete match.persist;
@@ -1078,6 +1103,8 @@ describe('Infiltrados en el museo', () => {
         delete match.openDialog;
         const restoredMatch = restoreMatch(serializeMatch(match), match.mc);
         assert.equal(restoredMatch.victoryDisplay[0].id, ally.id);
+        assert.equal(restoredMatch.removedCards[0].id, removedCard.id);
+        assert.equal(restoredMatch.scenario.apart[0].id, setAsideCard.id);
     });
 
     test('a Victory 0 scheme enters the Victory Display instead of the Collection', async () => {

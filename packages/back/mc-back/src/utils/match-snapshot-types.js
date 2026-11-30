@@ -137,6 +137,7 @@ registerSnapshotType(Match, {
         match.mc = mc;
         match.id ??= match.name;
         match.expert ??= false;
+        match.removedCards ??= [];
         match.victoryDisplay ??= [];
         match.initializing = false;
         new MatchFactory(match);
@@ -175,6 +176,7 @@ registerSnapshotType(Player, {
 registerSnapshotType(Scenario, {
     restore: scenario => {
         scenario.additionalZones ??= {};
+        scenario.apart ??= [];
         const villains = scenario.getVillains();
         if (scenario.match?.playing &&
             (!Array.isArray(villains) ||

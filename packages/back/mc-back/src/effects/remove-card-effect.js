@@ -1,18 +1,25 @@
-import {EFFECT_CATEGORY_LEAVE_PLAY} from 'mc-shared';
+import {DIALOG_LIST, EFFECT_CATEGORY_LEAVE_PLAY} from 'mc-shared';
 
 import {Effect} from './effect.js';
 
 export class RemoveCardEffect extends Effect {
+    constructor(params = {}) {
+        super(params);
+
+        this.showDialog = params.showDialog ?? false;
+    }
     get effectCategories() {
         return [EFFECT_CATEGORY_LEAVE_PLAY];
     }
     async execute(params) {
         const card = this.selectedTarget;
+        let removedFromPlayerDeck = false;
 
         if (card.isInPlay) {
             await card.remove({effectParams: params});
         } else {
             const {scenario} = this.match;
+            removedFromPlayerDeck = card.owner?.deck?.cards?.includes(card) === true;
             const collections = [
                 scenario?.deck?.cards,
                 scenario?.deck?.discardPile,
@@ -55,5 +62,23 @@ export class RemoveCardEffect extends Effect {
         }
 
         await card.refresh?.();
+        if (this.showDialog && removedFromPlayerDeck) {
+            const player = card.owner;
+            if (!player) {
+                throw new Error(
+                    'No se pudo identificar al jugador cuyo mazo perdió una carta.'
+                );
+            }
+
+            await this.openPublicDialog({
+                dialogType: DIALOG_LIST,
+                title: 'Carta retirada del juego',
+                hideResponsiblePlayer: true,
+                data: {
+                    options: [],
+                    card: card.toObj(),
+                },
+            }, player);
+        }
     }
 }

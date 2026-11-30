@@ -70,6 +70,113 @@ describe('app match controls and mulligan lifecycle', () => {
         assert.equal(typeof dialog.callback, 'function');
     });
 
+    test('groups removed cards by their original owner in a read-only dialog', () => {
+        const playerCard = {
+            id: 'player-card',
+            originalOwner: {type: 'player', id: 'seat-a'},
+        };
+        const nemesisCard = {
+            id: 'nemesis-card',
+            originalOwner: {type: 'player', id: 'seat-b'},
+        };
+        const scenarioCard = {
+            id: 'scenario-card',
+            originalOwner: {type: 'scenario'},
+        };
+        const unknownCard = {id: 'unknown-card'};
+        const cards = [playerCard, scenarioCard, nemesisCard, unknownCard];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {
+                players: [{
+                    id: 'seat-a',
+                    name: 'Jugador A',
+                    superhero: {mainName: 'Héroe A'},
+                }, {
+                    id: 'seat-b',
+                    name: 'Jugador B',
+                    superhero: {mainName: 'Héroe B'},
+                }],
+                scenario: {
+                    name: 'Escenario',
+                    villain: {name: 'Villano'},
+                },
+                removedCards: cards,
+            },
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewRemovedCards();
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.deepEqual(dialog.data.cards, cards);
+        assert.deepEqual(dialog.data.groups, [{
+            title: 'Héroe A',
+            cards: [playerCard],
+        }, {
+            title: 'Héroe B',
+            cards: [nemesisCard],
+        }, {
+            title: 'Villano',
+            cards: [scenarioCard],
+        }, {
+            title: 'Otras cartas retiradas',
+            cards: [unknownCard],
+        }]);
+        assert.equal(dialog.title, 'Retiradas');
+        assert.equal(dialog.subtitle, undefined);
+        assert.equal(dialog.hideResponsiblePlayer, true);
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
+    test('opens set-aside cards in a read-only card dialog', () => {
+        const nemesisCardA = {id: 'nemesis-a', nemesisOwnerId: 'seat-a'};
+        const nemesisCardB = {id: 'nemesis-b', nemesisOwnerId: 'seat-b'};
+        const otherAsideCard = {id: 'aside-card'};
+        const cards = [nemesisCardA, otherAsideCard, nemesisCardB];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {
+                players: [{
+                    id: 'seat-a',
+                    name: 'Jugador A',
+                    superhero: {mainName: 'Héroe A'},
+                }, {
+                    id: 'seat-b',
+                    name: 'Jugador B',
+                    superhero: {mainName: 'Héroe B'},
+                }],
+                scenario: {apart: cards},
+            },
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewSetAsideCards();
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.deepEqual(dialog.data.cards, cards);
+        assert.deepEqual(dialog.data.groups, [{
+            title: 'Archienemigos de Héroe A',
+            cards: [nemesisCardA],
+        }, {
+            title: 'Archienemigos de Héroe B',
+            cards: [nemesisCardB],
+        }, {
+            title: 'Otras cartas apartadas',
+            cards: [otherAsideCard],
+        }]);
+        assert.equal(dialog.title, 'Apartadas');
+        assert.equal(dialog.subtitle, undefined);
+        assert.equal(dialog.hideResponsiblePlayer, true);
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
     test('opens a confirmation dialog before using a flagged card action', () => {
         const card = {
             name: 'Biblioteca laberíntica',

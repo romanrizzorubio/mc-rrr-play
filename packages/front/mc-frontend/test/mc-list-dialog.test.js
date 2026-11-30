@@ -71,6 +71,32 @@ describe('McListDialog option groups', () => {
         assert.equal(content.values[1], '');
     });
 
+    test('shows a context card image even when the dialog has no options', () => {
+        const card = {
+            id: 'removed-card',
+            name: 'Carta retirada',
+            image: 'sets/space-pirates/test-resource.png',
+        };
+        const dialog = Object.assign(Object.create(McListDialog.prototype), {
+            data: {
+                options: [],
+                card,
+                contextCards: [],
+                showCounters: false,
+            },
+        });
+
+        const content = dialog.renderContent();
+        const cardTemplate = content.values[0];
+        const imageIndex = cardTemplate.strings.findIndex(part =>
+            part.includes('image='));
+
+        assert.match(cardTemplate.strings.join(''), /<mc-card/);
+        assert.equal(cardTemplate.values[1], card.image);
+        assert.notEqual(imageIndex, -1);
+        assert.equal(content.values[1], '');
+    });
+
     test('renders labeled context cards with a separator', () => {
         const dialog = Object.create(McListDialog.prototype);
         const sourceCard = {

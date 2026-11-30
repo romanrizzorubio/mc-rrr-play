@@ -117,10 +117,16 @@ describe('Scenario component', () => {
             ),
             false
         );
+        assert.match(
+            scenarioStyles.cssText,
+            /\.card-zone-toggles\s*\{\s*display:\s*flex;\s*flex-direction:\s*column;/
+        );
     });
 
     test('shows the shared Victory Display beside the encounter deck and opens its view', () => {
         const cards = [{id: 'victory-card-1'}, {id: 'victory-card-2'}];
+        const removedCards = [{id: 'removed-card'}];
+        const setAsideCards = [{id: 'aside-card'}];
         let dispatchedEvent;
         const component = Object.assign(Object.create(McScenario.prototype), {
             scenario: {
@@ -129,6 +135,8 @@ describe('Scenario component', () => {
                 additionalZones: {},
             },
             player: null,
+            removedCards,
+            setAsideCards,
             victoryDisplay: cards,
             renderDeck: () => 'encounter deck',
             dispatchEvent(event) {
@@ -136,27 +144,27 @@ describe('Scenario component', () => {
             },
         });
         const encounterAreaTemplate = component.renderEncounterArea();
-        const victoryDisplayTemplate = encounterAreaTemplate.values[1];
+        const victoryDisplayTemplate = component.renderVictoryDisplay();
         const clickHandlerIndex = victoryDisplayTemplate.strings.findIndex(part =>
             part.includes('@click='));
+        const encounterAreaText = encounterAreaTemplate.strings.join('');
 
         assert.equal(encounterAreaTemplate.values[0], 'encounter deck');
-        assert.ok(encounterAreaTemplate.strings.join('').includes(
-            'class="scenario-encounter-area"'
-        ));
+        assert.ok(encounterAreaText.includes('class="scenario-encounter-area"'));
+        assert.ok(encounterAreaText.includes('class="card-zone-toggles"'));
         assert.equal(victoryDisplayTemplate.values[0], 'Zona de victoria (2)');
         assert.ok(victoryDisplayTemplate.strings.join('').includes(
-            'class="victory-display-toggle"'
+            'class="card-zone-toggle"'
         ));
         assert.equal(
             component.renderSchemes().strings.join('').includes(
-                'victory-display-toggle'
+                'card-zone-toggle'
             ),
             false
         );
         assert.match(
             scenarioStyles.cssText,
-            /\.victory-display-toggle\s*\{[^}]*border:\s*1px solid #000;[^}]*border-radius:\s*3px;[^}]*padding:\s*6px 10px;[^}]*background:\s*#fff;[^}]*color:\s*#000;[^}]*font-size:\s*1rem;/
+            /\.card-zone-toggle\s*\{[^}]*border:\s*1px solid #000;[^}]*border-radius:\s*3px;[^}]*padding:\s*6px 10px;[^}]*background:\s*#fff;[^}]*color:\s*#000;[^}]*font-size:\s*1rem;/
         );
         victoryDisplayTemplate.values[clickHandlerIndex]();
 
@@ -165,12 +173,48 @@ describe('Scenario component', () => {
         assert.equal(dispatchedEvent.composed, true);
     });
 
+    test('shows removed and set-aside card zones beside the encounter deck', () => {
+        const removedCards = [{id: 'removed-1'}, {id: 'removed-2'}];
+        const setAsideCards = [{id: 'aside-1'}];
+        let dispatchedEvent;
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            removedCards,
+            setAsideCards,
+            dispatchEvent(event) {
+                dispatchedEvent = event;
+            },
+        });
+
+        for (const [renderer, label, eventName] of [
+            ['renderRemovedCards', 'Retiradas (2)', 'view-removed-cards'],
+            ['renderSetAsideCards', 'Apartadas (1)', 'view-set-aside-cards'],
+        ]) {
+            const template = component[renderer]();
+            const clickHandlerIndex = template.strings.findIndex(part =>
+                part.includes('@click='));
+
+            assert.equal(template.values[0], label);
+            assert.ok(template.strings.join('').includes(
+                'class="card-zone-toggle"'
+            ));
+            template.values[clickHandlerIndex]();
+
+            assert.equal(dispatchedEvent.type, eventName);
+            assert.equal(dispatchedEvent.bubbles, true);
+            assert.equal(dispatchedEvent.composed, true);
+        }
+    });
+
     test('hides the shared Victory Display label when it is empty', () => {
         const component = Object.assign(Object.create(McScenario.prototype), {
             victoryDisplay: [],
+            removedCards: [],
+            setAsideCards: [],
         });
 
         assert.equal(component.renderVictoryDisplay(), '');
+        assert.equal(component.renderRemovedCards(), '');
+        assert.equal(component.renderSetAsideCards(), '');
     });
 
     test('styles additional-zone viewers like main scheme titles', () => {
@@ -528,9 +572,6 @@ describe('Scenario component', () => {
                 return zoneTemplate.values[propertyIndex];
             };
             const zone = Object.values(zones)[index];
-            const clickIndex = zoneTemplate.strings.findIndex(part =>
-                part.includes('@click=')
-            );
             const templateText = zoneTemplate.strings.join('');
             const viewerStart = templateText.indexOf(
                 'class="additional-zone-viewer"'

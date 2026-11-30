@@ -17,6 +17,8 @@ export class McScenario extends LitElement {
         return {
             scenario: {type: Object},
             player: {type: Object},
+            removedCards: {type: Array},
+            setAsideCards: {type: Array},
             victoryDisplay: {type: Array},
             deckSelectionTargetIds: {type: Array},
             dragActivation: {type: Object},
@@ -29,6 +31,8 @@ export class McScenario extends LitElement {
 
         this.scenario = null;
         this.player = null;
+        this.removedCards = [];
+        this.setAsideCards = [];
         this.victoryDisplay = [];
         this.deckSelectionTargetIds = [];
         this.dragActivation = null;
@@ -67,8 +71,8 @@ export class McScenario extends LitElement {
             },
         }));
     }
-    handleViewVictoryDisplay() {
-        this.dispatchEvent(new CustomEvent('view-victory-display', {
+    handleViewCardZone(eventName) {
+        this.dispatchEvent(new CustomEvent(eventName, {
             bubbles: true,
             composed: true,
         }));
@@ -337,18 +341,39 @@ export class McScenario extends LitElement {
         `;
     }
     renderVictoryDisplay() {
-        const victoryCount = this.victoryDisplay?.length || 0;
-        if (!victoryCount) {
+        return this.renderCardZoneToggle(
+            this.victoryDisplay,
+            'Zona de victoria',
+            'view-victory-display',
+        );
+    }
+    renderRemovedCards() {
+        return this.renderCardZoneToggle(
+            this.removedCards,
+            'Retiradas',
+            'view-removed-cards',
+        );
+    }
+    renderSetAsideCards() {
+        return this.renderCardZoneToggle(
+            this.setAsideCards,
+            'Apartadas',
+            'view-set-aside-cards',
+        );
+    }
+    renderCardZoneToggle(cards, zoneName, eventName) {
+        const cardCount = cards?.length || 0;
+        if (!cardCount) {
             return '';
         }
-        const label = `Zona de victoria (${victoryCount})`;
+        const label = `${zoneName} (${cardCount})`;
 
         return html`
             <button
                 type="button"
-                class="victory-display-toggle"
+                class="card-zone-toggle"
                 aria-label="${label}"
-                @click="${this.handleViewVictoryDisplay.bind(this)}"
+                @click="${() => this.handleViewCardZone(eventName)}"
             >${label}</button>
         `;
     }
@@ -356,7 +381,11 @@ export class McScenario extends LitElement {
         return html`
             <div class="scenario-encounter-area">
                 ${this.renderDeck()}
-                ${this.renderVictoryDisplay()}
+                <div class="card-zone-toggles">
+                    ${this.renderVictoryDisplay()}
+                    ${this.renderRemovedCards()}
+                    ${this.renderSetAsideCards()}
+                </div>
             </div>
         `;
     }

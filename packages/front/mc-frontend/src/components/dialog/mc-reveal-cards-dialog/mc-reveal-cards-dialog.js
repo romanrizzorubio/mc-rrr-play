@@ -18,6 +18,7 @@ export class McRevealCardsDialog extends McDialog {
             data: {
                 ...super.defaultProperties.data,
                 cards: [],
+                groups: [],
                 rotatePlanCards: false,
                 playFromPlace: null,
                 selectable: false,
@@ -41,7 +42,9 @@ export class McRevealCardsDialog extends McDialog {
         `;
     }
     renderContent() {
-        const {data: {cards, rotatePlanCards, playFromPlace, selectable}} = this;
+        const {
+            data: {cards, groups, rotatePlanCards, playFromPlace, selectable},
+        } = this;
         const cardsWithPlayability = playFromPlace ?
             cards.map(card => ({
                 ...card,
@@ -60,6 +63,23 @@ export class McRevealCardsDialog extends McDialog {
                 @card-list-select="${this.handleSelectCard.bind(this)}"
             ></mc-card-list>
         `;
+        if (groups?.length) {
+            return html`
+                <div class="revealed-card-groups">
+                    ${groups.map(({title, cards: groupCards}) => html`
+                        <section
+                            class="revealed-card-group"
+                            role="group"
+                            aria-label="${title}"
+                        >
+                            <h3 class="revealed-card-group-title">${title}</h3>
+                            ${renderCardList(groupCards)}
+                        </section>
+                    `)}
+                </div>
+            `;
+        }
+
         if (!cardsWithPlayability.some(card => card.displayInfo?.length)) {
             return renderCardList(cardsWithPlayability);
         }
