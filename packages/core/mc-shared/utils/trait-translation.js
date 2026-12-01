@@ -60,6 +60,7 @@ const TRAIT_LABELS = {
     thwart: 'Intervención',
     title: 'Título',
     tech: 'Tecnología',
+    technique: 'Técnica',
     temporal: 'Temporal',
     tiny: 'Diminuto',
     vehicle: 'Vehículo',

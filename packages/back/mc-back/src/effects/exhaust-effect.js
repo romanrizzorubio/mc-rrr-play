@@ -73,6 +73,21 @@ export class ExhaustEffect extends Effect {
             selectCount,
         };
     }
+    async prepareCost(params, session) {
+        if (!await super.prepareCost(params, session)) {
+            return false;
+        }
+
+        if (this.isCost || params.isCost) {
+            const targets = Array.isArray(this.selectedTarget) ?
+                this.selectedTarget.flat(Infinity) :
+                [this.selectedTarget];
+            targets.forEach(target =>
+                session.reserveResourcePaymentCard(target));
+        }
+
+        return true;
+    }
     filterTarget(card, params) {
         const isControlledByPlayer = card.isPlayer ?
             card === params.player :

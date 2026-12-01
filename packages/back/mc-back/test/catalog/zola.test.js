@@ -81,6 +81,7 @@ import {
     TRAIT_MUTATED,
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_VILLAIN_PHASE_STEP,
@@ -449,8 +450,11 @@ describe('Zola scenario', () => {
         assert.equal(painInhibitorsRetaliate.type, ABILITY_CONSTANT);
         assert.equal(
             painInhibitorsRetaliate.params.trigger,
-            TRIGGER_CARD_ENTER_PLAY,
+            TRIGGER_CHARACTER_GET_RETALIATE,
         );
+        assert.deepEqual(painInhibitorsRetaliate.params.triggerParams, {
+            target: TARGET_ATTACHED,
+        });
         assert.deepEqual(painInhibitorsRetaliate.params.effect, {
             type: EFFECT_ADD_KEYWORD,
             params: {
@@ -1313,6 +1317,7 @@ describe('Zola scenario', () => {
 
         assert.deepEqual(minion.attached, [attachment]);
         assert.equal(attachment.attachedTo, minion);
+        assert.equal(await minion.getRetaliateValue({player}), 1);
         assert.equal(minion.retaliate, 1);
         assert.equal(await minion.getHitPoints({player}), 6);
         assert.ok(!lowerEligible.attached.length);
@@ -1342,11 +1347,13 @@ describe('Zola scenario', () => {
         assert.equal(surgeCount, 1);
         assert.deepEqual(minion.attached, [attachment]);
         assert.deepEqual(blockedHighest.attached, [linkedCopy]);
+        assert.equal(await minion.getRetaliateValue({player}), 1);
         assert.equal(minion.retaliate, 1);
 
         await attachment.discard();
 
         assert.deepEqual(minion.attached, []);
+        assert.equal(await minion.getRetaliateValue({player}), 0);
         assert.equal(minion.retaliate, 0);
         assert.equal(await minion.getHitPoints({player}), 4);
     });

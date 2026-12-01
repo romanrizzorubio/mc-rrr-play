@@ -20,18 +20,24 @@ const {McPayCostDialog} = await import(
 );
 
 describe('same-type resource payment dialog', () => {
-    const createDialog = ({allowPartial = false, resources}) => {
-        const card = {
-            id: 'resource-card',
-            resources,
-            selected: true,
-        };
+    const createDialog = ({
+        allowPartial = false,
+        minResources = 0,
+        resources,
+        selectedCount = resources.length,
+    }) => {
+        const cards = resources.map((resource, index) => ({
+            id: `resource-card-${index}`,
+            resources: [resource],
+            selected: index < selectedCount,
+        }));
         const dialog = Object.create(McPayCostDialog.prototype);
         dialog.data = {
             allowPartial,
+            minResources,
             cards: {
                 generators: [],
-                hand: [card],
+                hand: cards,
             },
             cost: 2,
             requirement: [RESOURCE_ANY, RESOURCE_ANY],
@@ -43,7 +49,7 @@ describe('same-type resource payment dialog', () => {
         dialog._response = {
             paid: {
                 generators: [],
-                hand: [card],
+                hand: cards.filter(card => card.selected),
             },
         };
         dialog._selectedResourceKeys = undefined;
@@ -78,5 +84,31 @@ describe('same-type resource payment dialog', () => {
         });
 
         assert.equal(dialog.validate(), false);
+    });
+
+    test('allows selecting one of two available resources when the minimum is one', () => {
+        const dialog = createDialog({
+            allowPartial: true,
+            minResources: 1,
+            resources: [RESOURCE_ENERGY, RESOURCE_MENTAL],
+            selectedCount: 1,
+        });
+
+        assert.equal(dialog.validate(), true);
+    });
+
+    test('does not accept a zero-resource partial payment when the minimum is one', () => {
+        const dialog = createDialog({
+            allowPartial: true,
+            minResources: 1,
+            resources: [RESOURCE_ENERGY, RESOURCE_MENTAL],
+            selectedCount: 0,
+        });
+
+        assert.equal(dialog.validate(), false);
+        assert.equal(
+            dialog.getValidationError(),
+            'Selecciona al menos 1 recurso.',
+        );
     });
 });

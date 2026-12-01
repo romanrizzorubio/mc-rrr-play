@@ -95,6 +95,7 @@ import {
     TRIGGER_THIS_DEFEAT,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_THIS_GET_THWART,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_YOU_ATTACK,
     TRIGGER_YOU_BASIC_ATTACK,
     TRIGGER_YOU_DEFEAT_MINION,
@@ -476,6 +477,8 @@ const redRoomTraining = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_YOUR_SUPERHERO},
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {

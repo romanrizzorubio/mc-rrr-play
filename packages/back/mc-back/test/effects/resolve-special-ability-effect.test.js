@@ -185,7 +185,7 @@ describe('resolve special ability effect', () => {
 
         assert.deepEqual(resolved, [{id: 'second', isLastStep: true}]);
         assert.equal(dialogs.length, 1);
-        assert.equal(dialogs[0].title, '¿Qué capacidad especial quieres resolver?');
+        assert.equal(dialogs[0].title, '¿Qué capacidad Especial quieres resolver?');
         assert.deepEqual(dialogs[0].data.cards.map(card => card.id), ['first', 'second']);
     });
 

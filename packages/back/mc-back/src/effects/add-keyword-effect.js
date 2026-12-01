@@ -39,6 +39,7 @@ export class AddKeywordEffect extends Effect {
     async execute(params) {
         const {ability, keyword, modifierCondition} = this;
         const source = params.lasting || ability?.card;
+        const modifierEffect = ability?.getEffectDefinition?.(this) ?? this;
 
         if (!source) {
             throw new TypeError('EFFECT_ADD_KEYWORD requires an ability source.');
@@ -75,19 +76,23 @@ export class AddKeywordEffect extends Effect {
                 throw new TypeError('Stalwart can only be granted to a character.');
             }
 
-            target.addKeywordModifier(
+            const modifierChanged = target.addKeywordModifier(
                 source,
                 ability,
                 resolvedKeyword,
                 Boolean(params.lasting),
-                modifierCondition
-            );
+                modifierCondition,
+                modifierEffect
+            ) !== false;
+            let targetChanged = modifierChanged;
             if (resolvedKeyword.stalwart &&
                 target.statusAvailable === STATUS_STALWART) {
+                targetChanged ||= target.stunned || target.confused;
                 target.removeStunned();
                 target.removeConfused();
             }
-            if (typeof target.refresh === 'function') {
+            if (targetChanged &&
+                typeof target.refresh === 'function') {
                 await target.refresh();
             }
         }

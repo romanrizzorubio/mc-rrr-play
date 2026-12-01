@@ -74,6 +74,7 @@ import {
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_VILLAIN_PHASE_STEP,
 } from 'mc-shared';
@@ -463,7 +464,8 @@ const painInhibitors = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_ATTACHED},
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {

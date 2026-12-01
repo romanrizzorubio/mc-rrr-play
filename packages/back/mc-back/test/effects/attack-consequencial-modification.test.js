@@ -58,6 +58,6 @@ test('Enfurecido modifies its attached ally attack consequential through an effe
     const attackAbility = ally.abilities.find(ability =>
         ability.isAttack && ability.isBasic);
     assert.ok(attackAbility);
-    await attackAbility.applyConsequencial({player});
+    await attackAbility.applyConsequential({player});
     assert.equal(ally.damage, 2);
 });

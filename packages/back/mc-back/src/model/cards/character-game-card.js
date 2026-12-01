@@ -260,14 +260,14 @@ export class CharacterGameCard extends GameCard {
         return getRecoveryEffect.recovery;
     }
     async getRetaliateValue(params = {}) {
-        if (!this.isSuperhero) {
-            return this.retaliate;
-        }
-
         const player = this.controller?.isPlayer ? this.controller :
             this.owner?.isPlayer ? this.owner :
                 params.player ?? this.match?.initialPlayer;
         if (!player) {
+            if (!this.isSuperhero) {
+                return this.retaliate;
+            }
+
             throw new Error(`Character ${this.id} has no player for Retaliate calculation.`);
         }
 

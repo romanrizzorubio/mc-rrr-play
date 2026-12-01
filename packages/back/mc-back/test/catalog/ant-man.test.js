@@ -82,6 +82,7 @@ import {
     TRAIT_TINY,
     TRIGGER_ATTACHED_ACTIVATES,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_THIS_FLIP,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_THIS_SPEND,
@@ -1830,7 +1831,7 @@ describe('Hombre Hormiga', () => {
         const sizeIncrease = cardsFactory.createGameCardFromConfig(attachmentConfig);
         const plan = cardsFactory.createGameCardFromConfig(treacheryConfig);
         const [blankExistingCards, blankEnteringCards] = scheme.abilities;
-        const [identityTraits, tinyAttack] = yellowJacket.abilities;
+        const [identityTraits, retaliate, tinyAttack] = yellowJacket.abilities;
         const [whenRevealed] = plan.abilities;
 
         assert.deepEqual(
@@ -1839,7 +1840,7 @@ describe('Hombre Hormiga', () => {
         );
         assert.deepEqual(
             minionConfig.params.abilities.map(({type}) => type),
-            [ABILITY_CONSTANT, ABILITY_CONSTANT],
+            [ABILITY_CONSTANT, ABILITY_CONSTANT, ABILITY_CONSTANT],
         );
         assert.equal(blankExistingCards.trigger, TRIGGER_CARD_ENTER_PLAY);
         assert.equal(
@@ -1867,9 +1868,12 @@ describe('Hombre Hormiga', () => {
         assert.equal(identityTraits.effect.effectType, EFFECT_SIMULTANEOUS);
         assert.deepEqual(
             identityTraits.effect.effects.map(({effectType}) => effectType),
-            [EFFECT_ADD_TRAIT, EFFECT_ADD_KEYWORD, EFFECT_ADD_TRAIT],
+            [EFFECT_ADD_TRAIT, EFFECT_ADD_TRAIT],
         );
         assert.equal(identityTraits.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(retaliate.trigger, TRIGGER_CHARACTER_GET_RETALIATE);
+        assert.equal(retaliate.triggerParams.target, TARGET_THIS);
+        assert.equal(retaliate.effect.effectType, EFFECT_ADD_KEYWORD);
         assert.equal(tinyAttack.trigger, TRIGGER_THIS_GET_ATTACK);
         assert.equal(tinyAttack.effect.effectType, EFFECT_MODIFY_ATTACK_VALUE);
         assert.equal(tinyAttack.effect.target, TARGET_EFFECT);
@@ -2060,11 +2064,18 @@ describe('Hombre Hormiga', () => {
         const yellowJacket = cardsFactory.createGameCardFromConfig(yellowJacketConfig);
         const player = {isPlayer: true, isHero: true, superhero};
 
+        const retaliateAbility = yellowJacket.abilities.find(
+            ({trigger}) => trigger === TRIGGER_CHARACTER_GET_RETALIATE
+        );
+        assert.ok(retaliateAbility);
+        assert.equal(retaliateAbility.triggerParams.target, TARGET_THIS);
+        assert.equal(retaliateAbility.effect.effectType, EFFECT_ADD_KEYWORD);
+
         yellowJacket.controller = {};
         yellowJacket.engaged = player;
         yellowJacket.refresh = async () => {};
         match.inPlayCards = [yellowJacket];
-        yellowJacket.initTriggers();
+        await yellowJacket.initTriggers();
 
         const identityTraits = yellowJacket.abilities.find(
             ({trigger}) => trigger === TRIGGER_CARD_ENTER_PLAY
@@ -2078,24 +2089,35 @@ describe('Hombre Hormiga', () => {
         superhero.selectedSide = 1;
         assert.ok(yellowJacket.traits.includes(TRAIT_TINY));
         assert.ok(!yellowJacket.traits.includes(TRAIT_GIANT));
+        assert.equal(await yellowJacket.getRetaliateValue({player}), 0);
         assert.equal(yellowJacket.getKeyword('retaliate'), 0);
         assert.equal(await yellowJacket.getAttackValue({player}), 3);
 
         superhero.selectedSide = 2;
         assert.ok(yellowJacket.traits.includes(TRAIT_GIANT));
         assert.ok(!yellowJacket.traits.includes(TRAIT_TINY));
+        const retaliateValue = await yellowJacket.getRetaliateValue({player});
+        assert.equal(retaliateValue, 1, JSON.stringify({
+            retaliate: yellowJacket.retaliate,
+            keyword: yellowJacket.getKeyword('retaliate'),
+            modifiers: yellowJacket.keywordModifiers?.map(({keyword}) =>
+                keyword.retaliate),
+            modifyRetaliate: yellowJacket.modifyRetaliate,
+        }));
         assert.equal(yellowJacket.getKeyword('retaliate'), 1);
         assert.equal(await yellowJacket.getAttackValue({player}), 2);
 
         superhero.selectedSide = 0;
         assert.ok(!yellowJacket.traits.includes(TRAIT_GIANT));
         assert.ok(!yellowJacket.traits.includes(TRAIT_TINY));
+        assert.equal(await yellowJacket.getRetaliateValue({player}), 0);
         assert.equal(yellowJacket.getKeyword('retaliate'), 0);
         assert.equal(await yellowJacket.getAttackValue({player}), 2);
 
         yellowJacket.endTriggers();
         yellowJacket.controller = undefined;
         assert.ok(!yellowJacket.traits.includes(TRAIT_GIANT));
+        assert.equal(await yellowJacket.getRetaliateValue({player}), 0);
         assert.equal(yellowJacket.getKeyword('retaliate'), 0);
     });
 });

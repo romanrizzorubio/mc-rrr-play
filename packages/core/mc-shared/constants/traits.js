@@ -71,6 +71,7 @@ export const TRAIT_SYMBIOTE = 'symbiote';
 export const TRAIT_SUPERPOWER = 'superpower';
 export const TRAIT_TACTIC = 'tactic';
 export const TRAIT_TECH = 'tech';
+export const TRAIT_TECHNIQUE = 'technique';
 export const TRAIT_TEMPORAL = 'temporal';
 export const TRAIT_THWART = 'thwart';
 export const TRAIT_TINY = 'tiny';

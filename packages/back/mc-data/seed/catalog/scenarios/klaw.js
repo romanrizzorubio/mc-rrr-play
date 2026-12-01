@@ -21,6 +21,7 @@ import {
     EFFECT_DEAL_BOOST,
     EFFECT_DELAYED,
     EFFECT_DISCARD_GAME,
+    EFFECT_ADD_KEYWORD,
     EFFECT_ENEMY_ATTACK,
     EFFECT_DISCARD_RANDOM,
     EFFECT_DISCARD_UNTIL,
@@ -51,6 +52,7 @@ import {
     TARGET_MAIN_SCHEME,
     TARGET_SCENARIO,
     TARGET_THIS,
+    TARGET_ATTACHED,
     TARGET_VILLAIN,
     TARGET_YOU,
     TARGET_YOUR_HERO,
@@ -61,6 +63,7 @@ import {
     TRIGGER_VILLAIN_ATTACKS,
     TRIGGER_VILLAIN_ATTACKS_YOU,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 const klawAttackInterrupt = () => ({
@@ -374,9 +377,6 @@ export default {
                             TRAIT_CONDITION,
                         ],
                         'attach': TARGET_VILLAIN,
-                        'keywords': {
-                            'retaliate': 1,
-                        },
                         'boost': 3,
                         'abilities': [
                             {
@@ -396,6 +396,20 @@ export default {
                                         'type': EFFECT_DISCARD_GAME,
                                         'params': {
                                             'target': TARGET_THIS,
+                                        },
+                                    },
+                                },
+                            },
+                            {
+                                type: ABILITY_CONSTANT,
+                                params: {
+                                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                                    triggerParams: {target: TARGET_ATTACHED},
+                                    effect: {
+                                        type: EFFECT_ADD_KEYWORD,
+                                        params: {
+                                            target: TARGET_ATTACHED,
+                                            keyword: {retaliate: 1},
                                         },
                                     },
                                 },

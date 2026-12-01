@@ -19,6 +19,7 @@ export class CostPaymentSession {
         this.excludedCardIds = new Set();
         this.remainingCostOnlyByCard = new Map();
         this.remainingResourcesByCard = new Map();
+        this.resourcePaymentReservedCardIds = new Set();
         this.committedHandCardIds = new Set();
         this.deferredPayments = [];
         this.deferredResponses = [];
@@ -45,6 +46,8 @@ export class CostPaymentSession {
                 excludedCardIds.delete(cardId);
             }
         });
+        this.resourcePaymentReservedCardIds.forEach(cardId =>
+            excludedCardIds.add(cardId));
 
         return excludedCardIds;
     }
@@ -203,17 +206,31 @@ export class CostPaymentSession {
     assignPaymentResources(
         units,
         requirements,
-        {allowWildConversion = true} = {}
+        {allowPartial = false, allowWildConversion = true} = {}
     ) {
         const normalizedRequirements = normalizeResourceRequirements(
             requirements
         );
         const findAssignment = (requirementIndex, assigned, usedUnitIndexes) => {
             if (requirementIndex === normalizedRequirements.length) {
-                return assigned;
+                return !allowPartial ||
+                    usedUnitIndexes.size === units.length ?
+                    assigned :
+                    undefined;
             }
 
             const requirement = normalizedRequirements[requirementIndex];
+            if (allowPartial) {
+                const skippedAssignment = findAssignment(
+                    requirementIndex + 1,
+                    assigned,
+                    usedUnitIndexes
+                );
+                if (skippedAssignment) {
+                    return skippedAssignment;
+                }
+            }
+
             for (let index = 0; index < units.length; index++) {
                 if (usedUnitIndexes.has(index)) {
                     continue;
@@ -239,6 +256,10 @@ export class CostPaymentSession {
             }
         };
 
+        if (allowPartial && !units.length) {
+            return undefined;
+        }
+
         return findAssignment(0, [], new Set());
     }
     consumePaymentResources(effect, payment, params) {
@@ -256,6 +277,9 @@ export class CostPaymentSession {
 
         const units = this.getPaymentResourceUnits(payment, params);
         const requirements = this.getPaymentResourceRequirements(effect, payment);
+        const allowPartial =
+            typeof effect.allowPartialPayment === 'function' &&
+            effect.allowPartialPayment(params);
         const requiredUnits = requirements ?
             this.assignPaymentResources(
                 units.slice().sort((left, right) =>
@@ -263,6 +287,7 @@ export class CostPaymentSession {
                     Number(Boolean(right.costOnly))),
                 requirements,
                 {
+                    allowPartial,
                     allowWildConversion: payment.allowWildConversion !== false,
                 }
             ) :
@@ -324,6 +349,11 @@ export class CostPaymentSession {
         });
 
         return usedUnits;
+    }
+    reserveResourcePaymentCard(card) {
+        if (card?.id) {
+            this.resourcePaymentReservedCardIds.add(card.id);
+        }
     }
     hasPayment(effect) {
         return this.stagedPayments.has(effect);

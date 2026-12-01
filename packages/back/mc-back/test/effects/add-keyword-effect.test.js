@@ -6,7 +6,7 @@ import {
     TARGET_ALL_CHARACTERS,
     TARGET_YOUR_HERO,
     TRIGGER_CONDITION_GET_DEFENSE,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import captainAmerica from '../../../mc-data/seed/catalog/heroes/captain-america.js';
 import {AddKeywordEffect} from '../../src/effects/add-keyword-effect.js';
@@ -172,7 +172,10 @@ describe('add keyword effect', () => {
 
         assert.equal(shield.attach, undefined);
         assert.deepEqual(shield.keywords, {restricted: true});
-        assert.equal(keywordAbility.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(
+            keywordAbility.params.trigger,
+            TRIGGER_CHARACTER_GET_RETALIATE
+        );
         assert.equal(
             keywordAbility.params.effect.params.target,
             TARGET_ALL_CHARACTERS

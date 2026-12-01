@@ -43,7 +43,6 @@ export class RemoveCardEffect extends Effect {
                     removed = true;
                 }
             });
-
             if (!removed) {
                 throw new Error(
                     `No se encontró "${card.name}" en una zona desde la que se pueda retirar.`

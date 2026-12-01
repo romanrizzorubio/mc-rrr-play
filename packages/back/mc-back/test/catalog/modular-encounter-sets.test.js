@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {describe, test} from 'node:test';
 
 import {
     ABILITY_CONSTANT,
@@ -11,6 +11,7 @@ import {
     CARD_TYPE_SIDE_SCHEME_SCENARIO,
     CARD_TYPE_TREACHERY,
     EFFECT_CANNOT,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DO_IF,
     EFFECT_MODIFY_ATTACK,
@@ -18,6 +19,7 @@ import {
     EFFECT_SELECT_DISCARD_CARD,
     TARGET_REVEALED_ABILITY,
     TARGET_EFFECT,
+    TARGET_ATTACHED,
     TARGET_VILLAIN,
     TARGET_YOUR_SUPERHERO,
     TRAIT_CRIMINAL,
@@ -30,6 +32,7 @@ import {
     TRIGGER_PLAYER_CAN_READY,
     TRIGGER_THIS_ATTACK,
     TRIGGER_VILLAIN_ATTACKS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     PRIORITY_FORCED_RESPONSE,
     translateTrait,
 } from 'mc-shared';
@@ -95,6 +98,7 @@ const runDoIfBranch = async (effect, params) => {
     return branches;
 };
 
+describe('modular encounter sets', () => {
 test('the three modular encounter sets are registered with their printed card counts', async () => {
     const {sets} = await loadCatalog();
     const registeredSets = new Map(sets.map(set => [set._id, set]));
@@ -316,7 +320,21 @@ test('the four new modular sets preserve the supplied cards and counts', async (
     assert.equal(laserRifle.card.params.abilities[0].params.effect.params.target, TARGET_EFFECT);
 
     const energyShield = getEntry(experimentalWeapons, 'Escudo de energía');
-    assert.deepEqual(energyShield.card.params.keywords, {retaliate: 1});
+    assert.equal(energyShield.card.params.keywords?.retaliate, undefined);
+    const retaliateAbility = energyShield.card.params.abilities.find(({type, params}) =>
+        type === ABILITY_CONSTANT &&
+        params.effect?.type === EFFECT_ADD_KEYWORD);
+    assert.equal(
+        retaliateAbility.params.trigger,
+        TRIGGER_CHARACTER_GET_RETALIATE
+    );
+    assert.deepEqual(retaliateAbility.params.triggerParams, {
+        target: TARGET_ATTACHED,
+    });
+    assert.deepEqual(retaliateAbility.params.effect.params, {
+        target: TARGET_ATTACHED,
+        keyword: {retaliate: 1},
+    });
     const exoArmor = getEntry(experimentalWeapons, 'Exoarmadura');
     assert.equal(exoArmor.card.params.attack, 1);
     assert.equal(exoArmor.card.params.scheme, 1);
@@ -872,4 +890,5 @@ test('Hydra flamethrower forced response discards support from the attacked play
 
     assert.deepEqual(dialogCards.map(({id}) => id), ['support-1', 'support-2']);
     assert.deepEqual(discarded, ['support-2']);
+});
 });

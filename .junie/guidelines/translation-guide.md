@@ -149,6 +149,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **infinity stone (rasgo)** | Gema del infinito |
 | **tactic (rasgo)** | Táctica |
 | **tech (rasgo)** | Tecnología |
+| **technique (rasgo)** | Técnica |
 | **temporal (rasgo)** | Temporal |
 | **thwart (rasgo)** | Intervención |
 | **title (rasgo)** | Título |
@@ -196,6 +197,8 @@ Al mostrar los rasgos de las cartas, utiliza estas etiquetas en español para lo
 - Traduce **Then** como **"Luego"** y **instead** como **"en vez de eso"**. No sustituyas estos términos de reglas por una paráfrasis que borre su función.
 - Mantén las fronteras entre frases y el alcance de las cláusulas. Una coma no es por sí sola un operador de resolución; tampoco añadas un punto o una coma que convierta una cláusula dependiente en una independiente, o viceversa.
 - Distingue una **"y"** que conecta efectos de una que une sustantivos u objetivos. La primera tiene significado de resolución simultánea; la segunda puede ser solo una lista.
+
+En el texto de reglas de cartas, **«mostrar»/«muestra» corresponde a reveal**: una instrucción de mostrar una carta de Encuentro ejecuta su flujo normal de revelación. No lo reduzcas a un diálogo informativo de cartas; `EFFECT_SHOW_CARDS` y `showSelectedCard` solo presentan cartas. Si también se pide mostrar las cartas descartadas por `EFFECT_DISCARD_UNTIL`, usa `showDiscardedCards: true` y revela aparte la carta coincidente con `EFFECT_REVEAL_ENCOUNTER`.
 
 ## Representación de Iconos
 

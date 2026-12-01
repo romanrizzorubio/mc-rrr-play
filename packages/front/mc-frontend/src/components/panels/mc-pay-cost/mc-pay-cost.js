@@ -35,6 +35,7 @@ export class McPayCost extends LitElement {
             allowWildConversion: {type: Boolean},
             isPaid: {type: Boolean},
             allowPartial: {type: Boolean},
+            minResources: {type: Number},
             validationError: {type: String},
             cards: {type: Object},
             resourceSelectionMode: {type: Boolean},
@@ -53,6 +54,7 @@ export class McPayCost extends LitElement {
         this.allowWildConversion = true;
         this.isPaid = false;
         this.allowPartial = false;
+        this.minResources = 0;
         this.validationError = '';
         this.cards = {
             generators: [],
@@ -282,10 +284,19 @@ export class McPayCost extends LitElement {
         return html``;
     }
     renderCost() {
-        const {cost, cards, isPaid, allowPartial, validationError} = this;
+        const {
+            cost,
+            cards,
+            isPaid,
+            allowPartial,
+            minResources,
+            validationError,
+        } = this;
         const costLabel = this.resourcePaymentMode ===
             RESOURCE_PAYMENT_MODE_DISCARD ?
             `Iconos a descartar: ${cost}` :
+            minResources > 0 ?
+            `Recursos: ${minResources}-${cost}` :
             allowPartial ?
             `Requisitos: ${cost} (paga todos los recursos posibles)` :
             `Coste: ${cost}`;

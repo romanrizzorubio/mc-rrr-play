@@ -336,7 +336,8 @@ export class GameCard extends Engine {
         ability,
         keyword,
         lasting,
-        modifierCondition
+        modifierCondition,
+        modifierEffect
     ) {
         if (!Array.isArray(this.keywordModifiers)) {
             this.keywordModifiers = [];
@@ -346,13 +347,19 @@ export class GameCard extends Engine {
             existing.source === source &&
             existing.ability === ability &&
             existing.lasting === lasting &&
-            existing.modifierCondition === modifierCondition);
+            existing.modifierEffect === modifierEffect &&
+            (modifierEffect !== undefined ||
+                existing.modifierCondition === modifierCondition));
         if (modifier) {
+            const changed = Object.entries(keyword).some(([name, value]) =>
+                modifier.keyword[name] !== value);
             modifier.keyword = {
                 ...modifier.keyword,
                 ...keyword,
             };
             modifier.modifierCondition = modifierCondition;
+
+            return changed;
         } else {
             this.keywordModifiers.push({
                 source,
@@ -360,7 +367,10 @@ export class GameCard extends Engine {
                 keyword: {...keyword},
                 lasting,
                 modifierCondition,
+                modifierEffect,
             });
+
+            return true;
         }
     }
     get isAttachment() {

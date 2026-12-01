@@ -15,19 +15,50 @@ export class SpendEffect extends Effect {
         resources,
         differentTypes = false,
         sameType = false,
+        allowPartial = false,
+        minResources = 0,
     }) {
         super(arguments[0]);
+
+        if (!Array.isArray(resources)) {
+            throw new TypeError('SpendEffect resources must be an array.');
+        }
+        if (!Number.isSafeInteger(minResources) ||
+            minResources < 0 ||
+            minResources > resources.length) {
+            throw new TypeError(
+                'SpendEffect minResources must be a non-negative integer no greater than its resource count.'
+            );
+        }
+        if (minResources > 0 && !allowPartial) {
+            throw new TypeError(
+                'SpendEffect minResources requires allowPartial.'
+            );
+        }
 
         this.resources = resources;
         this.differentTypes = differentTypes;
         this.sameType = sameType;
+        this.allowPartial = allowPartial;
+        this.minResources = minResources;
 
         this.isPaid = false;
         this.isFullyPaid = false;
+        this.paidResources = [];
+    }
+    resetResolutionData() {
+        super.resetResolutionData();
+        this.isPaid = false;
+        this.isFullyPaid = false;
+        this.paidResources = [];
     }
     async canRun(params) {
         if (!await super.canRun(params)) {
             return false;
+        }
+
+        if (params.costPaymentSession?.hasPayment(this)) {
+            return true;
         }
 
         if (!this.allowPartialPayment(params) || !this.resources.length) {
@@ -68,15 +99,18 @@ export class SpendEffect extends Effect {
         return false;
     }
     allowPartialPayment(params) {
-        return !this.isCost &&
+        return this.allowPartial ||
+            (!this.isCost &&
             !params.isCost &&
-            !params.costPaymentSession?.requireAllCosts;
+            !params.costPaymentSession?.requireAllCosts);
     }
     isResolved() {
         return this.isPaid;
     }
     isFullResolved() {
-        return this.isFullyPaid;
+        return this.isFullyPaid ||
+            (this.minResources > 0 &&
+                this.paidResources.length >= this.minResources);
     }
     getCostPaymentEffects() {
         return this.resources.length ? [this] : [];
@@ -113,6 +147,9 @@ export class SpendEffect extends Effect {
                 allowPartial: this.allowPartialPayment(params),
                 differentTypes: this.differentTypes,
                 isCost: this.isCost || params.isCost,
+                minResources: this.minResources,
+                showCancel: this.showCancel ||
+                    !this.allowPartialPayment(params),
                 sameType: this.sameType,
                 resourceUsage: session.getRemainingResources(),
             }
@@ -139,7 +176,10 @@ export class SpendEffect extends Effect {
                 new Set(),
                 {
                     allowPartial,
-                    showCancel: !allowPartial || Boolean(params.isChosenOption),
+                    minResources: this.minResources,
+                    showCancel: this.showCancel ||
+                        !allowPartial ||
+                        Boolean(params.isChosenOption),
                     differentTypes: this.differentTypes,
                     isCost: this.isCost || params.isCost,
                     sameType: this.sameType,
@@ -154,6 +194,7 @@ export class SpendEffect extends Effect {
         if (paid) {
             this.isPaid = true;
             this.isFullyPaid = paid.fullyPaid ?? !allowPartial;
+            this.paidResources = paid.resources || [];
 
             const payCostEffect = new PayCostEffect({
                 hand: paid.hand,
