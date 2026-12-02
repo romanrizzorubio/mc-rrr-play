@@ -263,7 +263,7 @@ export class RevealEncounterEffect extends Effect {
             effect: getSurgeEffect,
             player,
         });
-        this.surge = getSurgeEffect.surge;
+        this.surge = this.surge || getSurgeEffect.surge;
 
         let engageEffect;
         if (selectedTarget.isMain) {

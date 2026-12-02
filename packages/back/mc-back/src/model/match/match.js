@@ -899,6 +899,7 @@ export class Match extends Engine {
             gameOverReason,
             players,
             scenario,
+            removedCards,
             victoryDisplay,
         } = this;
 
@@ -930,6 +931,21 @@ export class Match extends Engine {
             }} : {}),
             players: players.map(player => player.toObj()),
             scenario: scenario && scenario.toObj(),
+            removedCards: removedCards.map(card => {
+                const playerOwner = players.find(player =>
+                    player === card.owner ||
+                    player.superhero?.nemesis?.includes(card));
+                const originalOwner = playerOwner ?
+                    {type: 'player', id: playerOwner.id} :
+                    scenario && card.owner === scenario ?
+                        {type: 'scenario'} :
+                        undefined;
+
+                return {
+                    ...card.toObj(),
+                    ...(originalOwner ? {originalOwner} : {}),
+                };
+            }),
             victoryDisplay: victoryDisplay.map(card => card.toObj()),
         };
     }

@@ -22,6 +22,7 @@ import {
     EFFECT_CHAINED,
     EFFECT_COUNT_BOOST_ICONS,
     EFFECT_CHOOSE,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DEAL_ENCOUNTER,
     EFFECT_DISCARD_FROM_DECK,
@@ -80,6 +81,7 @@ import {
     TRAIT_WEAPON,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_THIS_ATTACK,
     TRIGGER_THIS_DEFEAT,
     TRIGGER_SUPERHERO_FLIPS,
@@ -354,10 +356,23 @@ const supervisorShield = {
         unique: true,
         boost: 3,
         attach: TARGET_VILLAIN,
-        keywords: {
-            retaliate: 1,
-        },
-        abilities: [supervisorHeroAction()],
+        abilities: [
+            supervisorHeroAction(),
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_ATTACHED},
+                    effect: {
+                        type: EFFECT_ADD_KEYWORD,
+                        params: {
+                            target: TARGET_ATTACHED,
+                            keyword: {retaliate: 1},
+                        },
+                    },
+                },
+            },
+        ],
     },
 };
 

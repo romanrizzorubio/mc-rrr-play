@@ -20,7 +20,14 @@ import {
 
 export const encounterTargets = {
     [TARGET_ATTACKED]: getAttackedTargets,
-    [TARGET_ATTACKER]: ({attack}) => attack?.character ? [attack.character] : [],
+    [TARGET_ATTACKER]: ({attack}) => {
+        const character = attack?.character;
+        const attacker = character?.isPlayer ?
+            character.superhero?.currentSide ?? character.superhero :
+            character;
+
+        return attacker ? [attacker] : [];
+    },
     [TARGET_ALL_SCHEMES]: ({match, player, condition}) =>
         filterTargetsByCondition(getSchemesFor(match, player), condition),
     [TARGET_ENEMY_HIGHEST_PRINTED_HP]: ({effect, match, params, player}) => {

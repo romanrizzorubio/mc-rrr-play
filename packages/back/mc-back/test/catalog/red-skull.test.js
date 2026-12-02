@@ -31,6 +31,7 @@ import {
     EFFECT_CATEGORY_LEAVE_PLAY,
     EFFECT_CANNOT_TARGET,
     EFFECT_CHAINED,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_BOOST,
     EFFECT_DEAL_ENCOUNTER,
     EFFECT_DEFEAT,
@@ -65,6 +66,7 @@ import {
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
     TARGET_ALL_SCHEMES,
     TARGET_CARD,
+    TARGET_ATTACHED,
     TARGET_ENCOUNTER_DECK,
     TARGET_EFFECT,
     TARGET_INITIAL_PLAYER,
@@ -92,6 +94,7 @@ import {
     TRIGGER_VILLAIN_ACTIVATES,
     TRIGGER_VILLAIN_ATTACKS,
     TRIGGER_VILLAIN_PHASE_STEP,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import captainAmerica from '../../../mc-data/seed/catalog/heroes/captain-america.js';
@@ -998,12 +1001,27 @@ describe('Cráneo Rojo scenario', () => {
         assert.deepEqual(entry.card.params.traits, [TRAIT_SKILL]);
         assert.equal(entry.card.params.boost, 3);
         assert.equal(entry.card.params.attach, TARGET_VILLAIN);
-        assert.deepEqual(entry.card.params.keywords, {retaliate: 1});
+        assert.equal(entry.card.params.keywords?.retaliate, undefined);
         assert.equal(entry.card.params.boostAbility, undefined);
 
-        const [heroAction] = entry.card.params.abilities;
-        assert.equal(entry.card.params.abilities.length, 1);
+        const [heroAction, retaliateAbility] = entry.card.params.abilities;
+        assert.equal(entry.card.params.abilities.length, 2);
         assert.equal(heroAction.type, ABILITY_HERO_ACTION);
+        assert.equal(retaliateAbility.type, ABILITY_CONSTANT);
+        assert.equal(
+            retaliateAbility.params.trigger,
+            TRIGGER_CHARACTER_GET_RETALIATE
+        );
+        assert.deepEqual(retaliateAbility.params.triggerParams, {
+            target: TARGET_ATTACHED,
+        });
+        assert.deepEqual(retaliateAbility.params.effect, {
+            type: EFFECT_ADD_KEYWORD,
+            params: {
+                target: TARGET_ATTACHED,
+                keyword: {retaliate: 1},
+            },
+        });
         assert.deepEqual(heroAction.params.arrow, {
             type: EFFECT_SPEND,
             params: {

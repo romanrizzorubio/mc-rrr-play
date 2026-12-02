@@ -27,6 +27,7 @@ import {
     EFFECT_CHAINED,
     EFFECT_CHOOSE,
     EFFECT_COUNT_BOOST_ICONS,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DEAL_ENCOUNTER,
     EFFECT_DISCARD_FROM_DECK,
@@ -86,6 +87,7 @@ import {
     TRAIT_WEAPON,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_THIS_ATTACK,
     TRIGGER_THIS_DEFEAT,
@@ -534,8 +536,23 @@ describe('Taskmaster', () => {
             true,
             3,
             TARGET_VILLAIN,
-            {retaliate: 1},
+            undefined,
         ]);
+        const retaliateAbility = shieldEntry.card.params.abilities.find(
+            ({params}) => params.effect?.type === EFFECT_ADD_KEYWORD
+        );
+        assert.equal(retaliateAbility.type, ABILITY_CONSTANT);
+        assert.equal(
+            retaliateAbility.params.trigger,
+            TRIGGER_CHARACTER_GET_RETALIATE
+        );
+        assert.deepEqual(retaliateAbility.params.triggerParams, {
+            target: TARGET_ATTACHED,
+        });
+        assert.deepEqual(retaliateAbility.params.effect.params, {
+            target: TARGET_ATTACHED,
+            keyword: {retaliate: 1},
+        });
         assert.deepEqual([
             reflexesEntry.count,
             reflexesEntry.card.params.name,
@@ -1316,18 +1333,21 @@ describe('Taskmaster', () => {
             villain.attached.push(card);
             card.attachedTo = villain;
         });
+        shield.controller = scenario;
         reflexes.controller = player;
         await Promise.all([
             sword.initTriggers(),
             shield.initTriggers(),
             reflexes.initTriggers(),
         ]);
+        await villain.getRetaliateValue({player});
 
         assert.equal(villain.attack, 3);
         assert.equal(villain.retaliate, 1);
         assert.ok(sword.abilities[0] instanceof ConstantAbility);
         assert.ok(sword.abilities[1] instanceof HeroActionAbility);
         assert.ok(shield.abilities[0] instanceof HeroActionAbility);
+        assert.ok(shield.abilities[1] instanceof ConstantAbility);
         [sword.abilities[1], shield.abilities[0]].forEach(ability => {
             assert.ok(ability.arrow.cost instanceof SimultaneousEffect);
             assert.ok(ability.effect);

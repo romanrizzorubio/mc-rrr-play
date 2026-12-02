@@ -73,12 +73,24 @@ const CALCULATION_MAP = {
 
         return counters;
     },
-    [CALC_SUM]: (source, {target, property}) => {
+    [CALC_SUM]: (source, {target, property, conditions}) => {
         if (!Array.isArray(source)) {
             throw new Error(`CALC_SUM requiere que "${target}" resuelva a una lista.`);
         }
 
+        const filters = conditions ?
+            Array.isArray(conditions) ? conditions : [conditions] :
+            undefined;
+
         return source.reduce((sum, item) => {
+            if (filters && !filters.some(condition =>
+                condition && typeof condition === 'object' ?
+                    checkCondition(item, condition) :
+                    item === condition
+            )) {
+                return sum;
+            }
+
             const value = property ? path(item, property) : item;
             if (!Number.isFinite(value)) {
                 throw new TypeError(

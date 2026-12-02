@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {describe, test} from 'node:test';
 
 import {
+    ABILITY_CONSTANT,
     ABILITY_BOOST,
     ABILITY_FORCED_RESPONSE,
     ABILITY_HERO_ACTION,
@@ -10,6 +11,7 @@ import {
     CARD_TYPE_SIDE_SCHEME_SCENARIO,
     CARD_TYPE_TREACHERY,
     EFFECT_CHOOSE,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
     EFFECT_EXHAUST,
@@ -30,6 +32,7 @@ import {
     TRAIT_ARMOR,
     TRAIT_WEAPON,
     TRIGGER_ATTACHED_TAKES_DAMAGE,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
@@ -41,6 +44,7 @@ const getEntry = (set, name) => {
     return entry;
 };
 
+describe('Under Attack', () => {
 test('Under Attack is registered with the four encounter cards', async () => {
     const {sets} = await loadCatalog();
     const set = sets.find(({_id}) => _id === 'under-attack');
@@ -124,9 +128,24 @@ test('Under Attack is registered with the four encounter cards', async () => {
     assert.equal(rays.card.params.image, 'sets/under-attack/01153.png');
     assert.deepEqual(rays.card.params.traits, [TRAIT_WEAPON]);
     assert.equal(rays.card.params.attach, TARGET_VILLAIN);
-    assert.deepEqual(rays.card.params.keywords, {retaliate: 1});
-    const [raysAction] = rays.card.params.abilities;
+    assert.equal(rays.card.params.keywords?.retaliate, undefined);
+    const [raysAction, retaliateAbility] = rays.card.params.abilities;
     assert.equal(raysAction.type, ABILITY_HERO_ACTION);
+    assert.equal(retaliateAbility.type, ABILITY_CONSTANT);
+    assert.equal(
+        retaliateAbility.params.trigger,
+        TRIGGER_CHARACTER_GET_RETALIATE
+    );
+    assert.deepEqual(retaliateAbility.params.triggerParams, {
+        target: TARGET_ATTACHED,
+    });
+    assert.deepEqual(retaliateAbility.params.effect, {
+        type: EFFECT_ADD_KEYWORD,
+        params: {
+            target: TARGET_ATTACHED,
+            keyword: {retaliate: 1},
+        },
+    });
     assert.deepEqual(raysAction.params.arrow.params.effects[1].params.resources, [
         RESOURCE_ENERGY,
         RESOURCE_ENERGY,
@@ -208,7 +227,7 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
 
     const raysEntry = getEntry(set, 'Rayos de fuerza');
     const raysCard = cardsFactory.createCard(raysEntry.card);
-    assert.equal(raysCard.retaliate, 1);
+    assert.equal(raysCard.retaliate, 0);
 
     const treacheryEntry = getEntry(set, 'Descarga fulminante');
     const treacheryCard = cardsFactory.createCard(treacheryEntry.card);
@@ -218,4 +237,5 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
         owner: {},
     });
     assert.equal(treacheryGameCard.boostAbility.effect.effectType, EFFECT_DEAL_DAMAGE);
+});
 });

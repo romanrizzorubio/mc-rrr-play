@@ -65,14 +65,18 @@ export class ResolveCardsInOrderEffect extends Effect {
         });
     }
     async execute(params) {
-        this.cards = this.getCards(params);
+        const effectParams = {
+            ...params,
+            match: params.match ?? this.match,
+        };
+        this.cards = this.getCards(effectParams);
         this.results = [];
         this.value = 0;
 
         const remainingCards = this.cards.slice();
         while (remainingCards.length) {
             const card = this.chooseOrder ?
-                await this.selectNextCard(remainingCards, params) :
+                await this.selectNextCard(remainingCards, effectParams) :
                 remainingCards[0];
             remainingCards.splice(remainingCards.indexOf(card), 1);
 
@@ -87,7 +91,7 @@ export class ResolveCardsInOrderEffect extends Effect {
 
             effect.ability = this.ability;
             await effect.runEffect({
-                ...params,
+                ...effectParams,
                 card,
                 resolvedCard: card,
                 resolvedCards: this.cards,

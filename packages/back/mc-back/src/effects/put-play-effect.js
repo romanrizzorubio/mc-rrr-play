@@ -6,10 +6,10 @@ import {
     TRIGGER_INSTANT,
 } from 'mc-shared';
 
-import {AttachEffect} from './attach-effect.js';
 import {DelayedEffect} from './delayed-effect.js';
 import {DiscardFromGameEffect} from './discard-from-game-effect.js';
 import {Effect} from './effect.js';
+import {AttachEffect} from './attach-effect.js';
 import {GetMaxAlliesEffect} from './get-max-allies-effect.js';
 import {enforceRestrictedLimit} from '../utils/enforce-restricted-limit.js';
 import {canPlayCard} from '../utils/card-play-utils.js';
@@ -26,6 +26,7 @@ export class PutPlayEffect extends Effect {
         cardSource,
         cardCondition,
         controller,
+        selectedTarget,
         maxAllyToDiscardId,
         restrictedCardToDiscardId,
         requirePlayable = false,
@@ -36,6 +37,9 @@ export class PutPlayEffect extends Effect {
         this.cardSource = cardSource;
         this.cardCondition = cardCondition;
         this.controller = controller;
+        this.hasExplicitAttachTarget = selectedTarget !== undefined ||
+            (Object.hasOwn(arguments[0], 'target') &&
+                arguments[0].target !== TARGET_YOU);
         this.maxAllyToDiscardId = maxAllyToDiscardId;
         this.restrictedCardToDiscardId = restrictedCardToDiscardId;
         this.requirePlayable = requirePlayable;
@@ -354,12 +358,18 @@ export class PutPlayEffect extends Effect {
             return;
         }
 
-        const attachEffect = new AttachEffect({
-            card,
-            selectedTarget,
-            player: controller,
-            match: this.match,
-        });
+        if (this.hasExplicitAttachTarget && !selectedTarget) {
+            return;
+        }
+
+        const attachEffect = this.hasExplicitAttachTarget ?
+            new AttachEffect({
+                card,
+                selectedTarget,
+                player: controller,
+                match: this.match,
+            }) :
+            card.card.createAttachEffect(card);
         await attachEffect.runEffect(params);
     }
     async enforceRestrictedCardLimit(card, controller) {

@@ -71,7 +71,7 @@ import {
     TRAIT_THWART,
     TRIGGER_INSTANT,
     TRIGGER_PLAYER_TURN_END,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_THIS_ATTACK,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
@@ -416,7 +416,8 @@ const immovableObject = {
                 type: ABILITY_CONSTANT,
                 params: {
                     hideDialog: true,
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    condition: {'effect.selectedTarget.name': 'Hulk'},
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {

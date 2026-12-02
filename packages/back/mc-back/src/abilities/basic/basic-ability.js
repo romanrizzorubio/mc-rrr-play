@@ -12,7 +12,7 @@ export class BasicAbility extends Ability {
         this.isBasic = true;
         this.preventConsequentialDamage = false;
     }
-    applyConsequencial(params, damage) {
+    applyConsequential(params, damage) {
         const dealConsequencialDamageEffect = new DealConsequencialDamageEffect({
             ability: this,
             character: this.card,
@@ -29,6 +29,14 @@ export class BasicAbility extends Ability {
 
         return parent?.sides?.includes(card) ?
             parent.currentSide :
+            card;
+    }
+    getCurrentCharacter() {
+        const card = this.getCurrentCard();
+        const parent = card?.parent;
+
+        return parent?.sides?.includes(card) ?
+            parent :
             card;
     }
     syncEffectConfigurationFromCurrentSide() {
@@ -114,7 +122,7 @@ export class BasicAbility extends Ability {
 
         if (this.resolved && card.isAlly && card.isInPlay &&
             !this.preventConsequentialDamage) {
-            await this.applyConsequencial(params);
+            await this.applyConsequential(params);
         }
     }
 }

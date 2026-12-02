@@ -23,6 +23,13 @@ export default css`
     min-width: 0;
   }
 
+  .card-zone-toggles {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
   .additional-zones {
     display: flex;
     align-items: flex-start;
@@ -60,7 +67,7 @@ export default css`
     text-align: center;
   }
 
-  .victory-display-toggle {
+  .card-zone-toggle {
     align-self: flex-start;
     border: 1px solid #000;
     border-radius: 3px;

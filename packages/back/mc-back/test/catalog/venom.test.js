@@ -996,9 +996,9 @@ describe('Veneno hero', () => {
         assert.equal(jack.attackConsequential, 1);
         assert.equal(jack.thwartConsequential, 1);
 
-        await basicAttack.applyConsequencial({match, player});
+        await basicAttack.applyConsequential({match, player});
         assert.equal(jack.damage, 1);
-        await basicThwart.applyConsequencial({match, player});
+        await basicThwart.applyConsequential({match, player});
         assert.equal(jack.damage, 2);
     });
 

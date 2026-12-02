@@ -91,6 +91,7 @@ import {
     TRAIT_TINY,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CONDITION_GET_TRAITS,
     TRIGGER_ABILITY_COST,
     TRIGGER_YOU_BASIC_ATTACK,
@@ -2618,13 +2619,15 @@ describe('Avispa', () => {
         assert.deepEqual(training.params.abilities.map(({type, params}) => [
             type,
             params.trigger,
+            params.triggerParams,
             params.condition,
             params.effect.type,
             params.effect.params,
         ]), [
             [
                 ABILITY_CONSTANT,
-                undefined,
+                TRIGGER_CHARACTER_GET_RETALIATE,
+                {target: TARGET_YOUR_SUPERHERO},
                 undefined,
                 EFFECT_ADD_KEYWORD,
                 {
@@ -2636,6 +2639,7 @@ describe('Avispa', () => {
             [
                 ABILITY_CONSTANT,
                 TRIGGER_YOU_ATTACK,
+                undefined,
                 {
                     'effect.ability.isBasic': true,
                     'player.superhero.currentSide.traits': TRAIT_TINY,
@@ -2764,12 +2768,14 @@ describe('Avispa', () => {
         const wings = await addUpgrade('Alas biosintéticas');
         const helmet = await addUpgrade('Casco de la Avispa');
 
+        assert.equal(await superhero.getRetaliateValue({player}), 0);
         assert.equal(superhero.getKeyword('retaliate'), 0);
         assert.equal(await superhero.currentSide.getAttackValue({player}), 2);
         assert.equal(await superhero.currentSide.getThwartValue({player}), 1);
         assert.ok((await superhero.getEffectiveTraits({player})).includes(TRAIT_AERIAL));
 
         superhero.selectedSide = 2;
+        assert.equal(await superhero.getRetaliateValue({player}), 1);
         assert.equal(superhero.getKeyword('retaliate'), 1);
         assert.equal(await superhero.currentSide.getAttackValue({player}), 2);
         assert.equal(await superhero.currentSide.getThwartValue({player}), 3);

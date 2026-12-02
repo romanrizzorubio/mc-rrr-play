@@ -848,6 +848,8 @@ export class MatchComponent extends LitElement {
                 <mc-scenario
                     .scenario="${match.scenario}"
                     .player="${player}"
+                    .removedCards="${match.removedCards || []}"
+                    .setAsideCards="${match.scenario?.apart || []}"
                     .victoryDisplay="${match.victoryDisplay || []}"
                     class="${this.tableConsultationMode ?
                         'consultation' :

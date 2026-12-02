@@ -48,15 +48,15 @@ export class ThwartBasicAbility extends BasicAbility {
 
         return super.canRunEffect(params, effect);
     }
-    applyConsequencial() {
+    applyConsequential() {
         const {card} = this;
 
         if (card.thwartConsequential) {
-            return super.applyConsequencial({player: card.controller}, card.thwartConsequential);
+            return super.applyConsequential({player: card.controller}, card.thwartConsequential);
         }
     }
     async getThwartValue(params) {
-        const card = this.getCurrentCard();
+        const card = this.getCurrentCharacter();
 
         const getThwartEffect = new GetThwartEffect({
             selectedTarget: card,

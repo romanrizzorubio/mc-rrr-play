@@ -2,6 +2,7 @@ import {
     ABILITY_BOOST,
     ABILITY_FORCED_RESPONSE,
     ABILITY_HERO_ACTION,
+    ABILITY_CONSTANT,
     ABILITY_WHEN_REVEALED,
     CARD_TYPE_ATTACHMENT,
     CARD_TYPE_SIDE_SCHEME_SCENARIO,
@@ -9,6 +10,7 @@ import {
     EFFECT_CHOOSE,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
+    EFFECT_ADD_KEYWORD,
     EFFECT_EXHAUST,
     EFFECT_PLACE_THREAT,
     EFFECT_SIMULTANEOUS,
@@ -27,6 +29,7 @@ import {
     TRAIT_ARMOR,
     TRAIT_WEAPON,
     TRIGGER_ATTACHED_TAKES_DAMAGE,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 export default {
@@ -158,9 +161,6 @@ export default {
                         ],
                         'boost': 1,
                         'attach': TARGET_VILLAIN,
-                        'keywords': {
-                            'retaliate': 1,
-                        },
                         'abilities': [
                             {
                                 'type': ABILITY_HERO_ACTION,
@@ -191,6 +191,20 @@ export default {
                                         'type': EFFECT_DISCARD_GAME,
                                         'params': {
                                             'target': TARGET_THIS,
+                                        },
+                                    },
+                                },
+                            },
+                            {
+                                type: ABILITY_CONSTANT,
+                                params: {
+                                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                                    triggerParams: {target: TARGET_ATTACHED},
+                                    effect: {
+                                        type: EFFECT_ADD_KEYWORD,
+                                        params: {
+                                            target: TARGET_ATTACHED,
+                                            keyword: {retaliate: 1},
                                         },
                                     },
                                 },

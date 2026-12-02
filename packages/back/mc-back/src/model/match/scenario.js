@@ -604,9 +604,12 @@ export class Scenario extends Engine {
         }, player);
         await this.revealMainSchemeSide(sideA, player);
         await nextScheme.setup({player});
+        const nextStageAccelerationTokens =
+            nextScheme.currentSide.accelerationTokens;
         await nextScheme.flip({player, selectedFormTarget: sideB});
         nextScheme.currentSide.initScheme();
-        nextScheme.currentSide.accelerationTokens += accelerationTokens;
+        nextScheme.currentSide.accelerationTokens +=
+            accelerationTokens + nextStageAccelerationTokens;
         await this.match.refresh();
         await this.openPublicDialog({
             dialogType: DIALOG_ENCOUNTERS_REVEAL,
@@ -814,12 +817,15 @@ export class Scenario extends Engine {
             },
         }, player);
         await this.revealMainSchemeSide(nextSchemeASide, player);
+        const nextStageAccelerationTokens =
+            nextScheme.currentSide.accelerationTokens;
         await nextScheme.flip({
             player,
             selectedFormTarget: nextSchemeBSide,
         });
         nextScheme.currentSide.initScheme();
-        nextScheme.currentSide.accelerationTokens += accelerationTokens;
+        nextScheme.currentSide.accelerationTokens +=
+            accelerationTokens + nextStageAccelerationTokens;
         await this.match.refresh();
         await this.openPublicDialog({
             dialogType: DIALOG_ENCOUNTERS_REVEAL,
@@ -1019,14 +1025,29 @@ export class Scenario extends Engine {
             extraDecks = {},
             gameZone,
             additionalZones = {},
+            apart = [],
         } = this;
         const zones = this.zones?.length ?
             this.zones :
             [gameZone].filter(Boolean);
+        const players = this.match?.players || [];
 
         return {
             ...super.toObj(),
             name,
+            apart: apart.map(card => {
+                const nemesisOwner = players.find(player =>
+                    player.superhero?.nemesis?.includes(card));
+                const serializedCard = card.toObj();
+                if (!nemesisOwner) {
+                    return serializedCard;
+                }
+
+                return {
+                    ...serializedCard,
+                    nemesisOwnerId: nemesisOwner.id,
+                };
+            }),
             villain: villain?.toObj(),
             mainScheme: mainScheme?.toObj(),
             deck: deck?.toObj(),

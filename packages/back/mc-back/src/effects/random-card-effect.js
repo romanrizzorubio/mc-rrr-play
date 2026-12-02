@@ -1,3 +1,5 @@
+import {DIALOG_DISCARD_RANDOM_HAND} from 'mc-shared';
+
 import {path, random} from '../engine/utils.js';
 
 import {Effect} from './effect.js';
@@ -56,7 +58,26 @@ export class RandomCardEffect extends Effect {
                 undefined;
 
             for (let i = 0; i < count && availableCards.length; i++) {
-                const index = random(0, availableCards.length - 1);
+                let index;
+                if (showDialog) {
+                    const response = await this.openDialog({
+                        dialogType: DIALOG_DISCARD_RANDOM_HAND,
+                        targetPlayer: params.player,
+                        data: {
+                            cards: availableCards.map(card =>
+                                card.toObj(params)),
+                        },
+                    });
+                    index = availableCards.findIndex(card =>
+                        card.id === response?.selected?.id);
+                    if (index < 0) {
+                        throw new Error(
+                            'RandomCardEffect did not receive a valid card selection.'
+                        );
+                    }
+                } else {
+                    index = random(0, availableCards.length - 1);
+                }
                 const [card] = availableCards.splice(index, 1);
 
                 this.cards.push(card);

@@ -9,6 +9,7 @@ import {
     EFFECT_REMOVE_SCENARIO_MAIN_SCHEME,
     EFFECT_ADD_ADDITIONAL_COST,
     EFFECT_ADD_ADDITIONAL_DAMAGE,
+    EFFECT_ATTACH,
     EFFECT_BLANK_TEXT,
     EFFECT_ADD_KEYWORD,
     EFFECT_ACTIVATE,
@@ -171,6 +172,7 @@ import {AddKeywordEffect} from '../../effects/add-keyword-effect.js';
 import {ActivateEffect} from '../../effects/activate-effect.js';
 import {ChangeAttackTargetsEffect} from '../../effects/change-attack-targets-effect.js';
 import {AddTraitEffect} from '../../effects/add-trait-effect.js';
+import {AttachEffect} from '../../effects/attach-effect.js';
 import {AssignDamageEffect} from '../../effects/assign-damage-effect.js';
 import {AddAdditionalDamageEffect} from '../../effects/add-additional-damage-effect.js';
 import {AssignThreatEffect} from '../../effects/assign-threat-effect.js';
@@ -330,6 +332,7 @@ export const EFFECT_MAP = {
     [EFFECT_ADD_KEYWORD]: AddKeywordEffect,
     [EFFECT_CHANGE_ATTACK_TARGETS]: ChangeAttackTargetsEffect,
     [EFFECT_ADD_TRAIT]: AddTraitEffect,
+    [EFFECT_ATTACH]: AttachEffect,
     [EFFECT_ADD_ADDITIONAL_DAMAGE]: AddAdditionalDamageEffect,
     [EFFECT_ASSIGN_DAMAGE]: AssignDamageEffect,
     [EFFECT_ASSIGN_THREAT]: AssignThreatEffect,

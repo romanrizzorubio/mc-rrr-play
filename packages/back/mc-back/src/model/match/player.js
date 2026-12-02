@@ -1023,10 +1023,19 @@ export class Player extends Engine {
             showCancel = !allowPartial,
             differentTypes = false,
             isCost = false,
+            minResources = 0,
             sameType = false,
             resourceUsage,
         } = {}
     ) {
+        if (!Number.isSafeInteger(minResources) ||
+            minResources < 0 ||
+            minResources > resources.length) {
+            throw new TypeError(
+                'Minimum resource payment must be a non-negative integer no greater than its resource count.'
+            );
+        }
+
         const cardsToPay = await this.getCardsToPay(
             cardToPay,
             resources,
@@ -1064,6 +1073,7 @@ export class Player extends Engine {
             data: {
                 allowPartial,
                 differentTypes,
+                minResources,
                 sameType,
                 resourcePaymentMode: RESOURCE_PAYMENT_MODE_PAYMENT,
                 resourceSelectionMode: resourceUsage !== undefined,
@@ -1087,6 +1097,13 @@ export class Player extends Engine {
                 resources: paidResources,
                 fullyPaid,
             } = response;
+            if (minResources > 0 &&
+                (!Array.isArray(paidResources) ||
+                    paidResources.length < minResources ||
+                    paidResources.length > resources.length)) {
+                return undefined;
+            }
+
             const generators = (paid.generators || []).map(card => {
                 const generator = cardsToPay.generators.find(candidate =>
                     candidate.id === card.id);

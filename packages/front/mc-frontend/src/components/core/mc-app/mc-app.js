@@ -779,6 +779,91 @@ class McApp extends router(navigator(outlet(LitElement))) {
             tableInspection: this.tableConsultationMode,
         });
     }
+    handleViewRemovedCards() {
+        const cards = this.match?.removedCards || [];
+        const players = this.match?.players || [];
+        const groups = players.flatMap(player => {
+            const playerCards = cards.filter(card =>
+                card.originalOwner?.type === 'player' &&
+                card.originalOwner.id === player.id);
+            if (!playerCards.length) {
+                return [];
+            }
+
+            const superheroName = player.superhero?.mainName ||
+                player.superhero?.name ||
+                player.name;
+
+            return [{
+                title: superheroName,
+                cards: playerCards,
+            }];
+        });
+        const scenarioCards = cards.filter(card =>
+            card.originalOwner?.type === 'scenario');
+        if (scenarioCards.length) {
+            groups.push({
+                title: this.match?.scenario?.villain?.name ||
+                    this.match?.scenario?.name ||
+                    'Escenario',
+                cards: scenarioCards,
+            });
+        }
+
+        const groupedCards = new Set(groups.flatMap(group => group.cards));
+        const otherCards = cards.filter(card => !groupedCards.has(card));
+        if (otherCards.length) {
+            groups.push({
+                title: 'Otras cartas retiradas',
+                cards: otherCards,
+            });
+        }
+
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Retiradas',
+            data: {cards, groups},
+            callback: () => {},
+            hideResponsiblePlayer: true,
+            tableInspection: this.tableConsultationMode,
+        });
+    }
+    handleViewSetAsideCards() {
+        const cards = this.match?.scenario?.apart || [];
+        const groups = (this.match?.players || []).flatMap(player => {
+            const playerCards = cards.filter(card =>
+                card.nemesisOwnerId === player.id);
+            if (!playerCards.length) {
+                return [];
+            }
+
+            const superheroName = player.superhero?.mainName ||
+                player.superhero?.name ||
+                player.name;
+
+            return [{
+                title: `Archienemigos de ${superheroName}`,
+                cards: playerCards,
+            }];
+        });
+        const groupedCards = new Set(groups.flatMap(group => group.cards));
+        const otherCards = cards.filter(card => !groupedCards.has(card));
+        if (otherCards.length) {
+            groups.push({
+                title: 'Otras cartas apartadas',
+                cards: otherCards,
+            });
+        }
+
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Apartadas',
+            data: {cards, groups},
+            callback: () => {},
+            hideResponsiblePlayer: true,
+            tableInspection: this.tableConsultationMode,
+        });
+    }
     handleViewAdditionalZone(e) {
         const zoneId = e.detail?.zoneId;
         const scenario = this.match?.scenario;
@@ -1689,6 +1774,8 @@ class McApp extends router(navigator(outlet(LitElement))) {
                                   @view-tucked-cards="${this.handleViewTuckedCards.bind(this)}"
                                   @view-player-hand="${this.handleViewPlayerHand.bind(this)}"
                                   @view-victory-display="${this.handleViewVictoryDisplay.bind(this)}"
+                                  @view-removed-cards="${this.handleViewRemovedCards.bind(this)}"
+                                  @view-set-aside-cards="${this.handleViewSetAsideCards.bind(this)}"
                                   @view-additional-zone="${this.handleViewAdditionalZone.bind(this)}"
                                   @communication-error="${this.handleCommunicationError.bind(this)}"
                                   @dialog-deck-target-select="${this.handleDeckTargetDialogSelect.bind(this)}"
