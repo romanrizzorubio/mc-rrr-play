@@ -36,6 +36,8 @@ export class McPayCost extends LitElement {
             isPaid: {type: Boolean},
             allowPartial: {type: Boolean},
             minResources: {type: Number},
+            sameType: {type: Boolean},
+            sameTypeResourceType: {type: String},
             validationError: {type: String},
             cards: {type: Object},
             resourceSelectionMode: {type: Boolean},
@@ -55,6 +57,8 @@ export class McPayCost extends LitElement {
         this.isPaid = false;
         this.allowPartial = false;
         this.minResources = 0;
+        this.sameType = false;
+        this.sameTypeResourceType = undefined;
         this.validationError = '';
         this.cards = {
             generators: [],
@@ -93,6 +97,10 @@ export class McPayCost extends LitElement {
         ).map(resource => ({...resource, used: false}));
     }
     handleResourceClick(e, unit) {
+        if (this.sameType && this.sameTypeResourceType) {
+            return;
+        }
+
         const {resource, change} = e.detail;
         const {_wilds} = this;
 
@@ -142,8 +150,43 @@ export class McPayCost extends LitElement {
             detail: {card, type: PAY_COST_TYPE_HAND}
         }));
     }
+    getPayableCards(cards, source) {
+        if (!this.sameType || !this.sameTypeResourceType) {
+            return cards;
+        }
+
+        return cards.filter(card => {
+            const resources = getSpendablePaymentResourceUnits({
+                generators: source === PAY_COST_TYPE_GENERATOR ? [card] : [],
+                hand: source === PAY_COST_TYPE_HAND ? [card] : [],
+            }, {
+                cost: this.cost,
+                requirement: this.requirement,
+                resourceType: this.resourceType,
+                selectedOnly: false,
+                selectedWilds: [],
+                allowWildConversion: this.allowWildConversion !== false,
+            });
+            const compatible = resources.filter(({originalResource}) =>
+                originalResource === this.sameTypeResourceType ||
+                (this.allowWildConversion !== false &&
+                    originalResource === RESOURCE_WILD)
+            );
+
+            return this.resourceSelectionMode ?
+                compatible.length > 0 :
+                resources.length > 0 && compatible.length === resources.length;
+        });
+    }
     renderResourceIcon(resource, disabled, wild = false, unit, selectable = true) {
         const isWild = wild || resource === RESOURCE_WILD;
+        const disabledBySameType = selectable &&
+            this.sameType &&
+            this.sameTypeResourceType &&
+            unit &&
+            unit.originalResource !== this.sameTypeResourceType &&
+            (unit.originalResource !== RESOURCE_WILD ||
+                this.allowWildConversion === false);
 
         if (unit && this.resourceSelectionMode && selectable &&
             (!isWild || this.allowWildConversion === false)) {
@@ -155,7 +198,7 @@ export class McPayCost extends LitElement {
                 <button
                     class="resource-unit"
                     type="button"
-                    ?disabled="${disabled}"
+                    ?disabled="${disabled || disabledBySameType}"
                     aria-label="${selected ?
                         'Usar' :
                         'No usar'} recurso ${resource}"
@@ -173,9 +216,12 @@ export class McPayCost extends LitElement {
         return html`
             <mc-resource
                 resource="${resource}"
-                .disabled="${disabled}"
+                .disabled="${disabled || disabledBySameType}"
                 .wild="${isWild}"
-                .notChange="${isWild && this.allowWildConversion === false}"
+                .notChange="${isWild && (
+                    this.allowWildConversion === false ||
+                    (this.sameType && this.sameTypeResourceType)
+                )}"
                 @resource-change="${e => this.handleResourceClick(e, unit)}"
             ></mc-resource>
         `;
@@ -259,11 +305,21 @@ export class McPayCost extends LitElement {
     }
     renderPanel(title, cards, selected = false, className = '') {
         if (cards) {
-            const generators = this.resourcePaymentMode ===
+            const selectedGenerators = this.resourcePaymentMode ===
                 RESOURCE_PAYMENT_MODE_DISCARD ?
                 [] :
                 cards.generators.filter(card => card.selected === selected);
-            const hand = cards.hand.filter(card => card.selected === selected);
+            const selectedHand = cards.hand.filter(card =>
+                card.selected === selected);
+            const generators = selected ?
+                selectedGenerators :
+                this.getPayableCards(
+                    selectedGenerators,
+                    PAY_COST_TYPE_GENERATOR
+                );
+            const hand = selected ?
+                selectedHand :
+                this.getPayableCards(selectedHand, PAY_COST_TYPE_HAND);
 
             return html`
                 <div class="panel">

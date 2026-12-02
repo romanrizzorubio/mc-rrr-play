@@ -10,7 +10,7 @@ Use this skill when a user provides card text or structured card data and asks t
 ## Source of truth and interpretation
 
 - By default, conditions and filters must check traits, keywords, and values after applicable modifiers. Keep related requirements together in one `condition`; make condition evaluation resolve modified characteristics rather than moving one requirement into `triggerParams`. Use printed values only when the card text explicitly says they are printed, and add runtime coverage for modified and unmodified cases.
-- Treat the user's supplied text, values, icons, traits, card counts, and images as authoritative. Do not infer missing information from artwork or outside sources.
+- Treat the user's supplied text, values, icons, traits, card counts, and images as authoritative. If a copy count is omitted, assume one copy; do not ask for it. Do not infer missing information from artwork or outside sources.
 
 ### Printed icon audit
 
