@@ -1,6 +1,18 @@
 import {LitElement, html} from 'lit-element';
 import 'mc-components';
 import {
+    KEYWORD_GUARD,
+    KEYWORD_OVERKILL,
+    KEYWORD_PERMANENT,
+    KEYWORD_PIERCING,
+    KEYWORD_QUICK_STRIKE,
+    KEYWORD_RANGED,
+    KEYWORD_RESTRICTED,
+    KEYWORD_RETALIATE,
+    KEYWORD_STALWART,
+    KEYWORD_SURGE,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_VILLAINOUS,
     STATUS_CONFUSED,
     STATUS_STUNNED,
     STATUS_TOUGH,
@@ -43,18 +55,18 @@ const CARD_TYPES = {
 };
 
 const KEYWORD_LABELS = {
-    guard: 'Guardia',
-    permanent: 'Permanente',
-    toughness: 'Dureza',
-    quickStrike: 'Ataque veloz',
-    surge: 'Oleada',
-    stalwart: 'Firmeza',
-    villainous: 'Infame',
-    overkill: 'Brutalidad',
-    piercing: 'Penetrante',
-    ranged: 'A distancia',
-    restricted: 'Restringida',
-    retaliate: 'Represalia',
+    [KEYWORD_GUARD]: 'Guardia',
+    [KEYWORD_PERMANENT]: 'Permanente',
+    [KEYWORD_TOUGHNESS]: 'Dureza',
+    [KEYWORD_QUICK_STRIKE]: 'Ataque veloz',
+    [KEYWORD_SURGE]: 'Oleada',
+    [KEYWORD_STALWART]: 'Firmeza',
+    [KEYWORD_VILLAINOUS]: 'Infame',
+    [KEYWORD_OVERKILL]: 'Brutalidad',
+    [KEYWORD_PIERCING]: 'Penetrante',
+    [KEYWORD_RANGED]: 'A distancia',
+    [KEYWORD_RESTRICTED]: 'Restringida',
+    [KEYWORD_RETALIATE]: 'Represalia',
 };
 
 export class CardComponent extends LitElement {

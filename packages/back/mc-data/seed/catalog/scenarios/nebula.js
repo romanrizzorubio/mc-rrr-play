@@ -48,6 +48,8 @@ import {
     EFFECT_STORE_BOOST,
     EFFECT_TAKE_DAMAGE,
     EFFECT_TOUGH,
+    KEYWORD_RETALIATE,
+    KEYWORD_STALWART,
     RESOURCE_ANY,
     TARGET_ACTIVATION,
     TARGET_ALL_PLAYERS,
@@ -69,7 +71,7 @@ import {
     TRAIT_TECHNIQUE,
     TRAIT_VEHICLE,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_ENCOUNTER_REVEAL,
     TRIGGER_VILLAIN_ACTIVATES,
@@ -587,14 +589,15 @@ const evasiveManeuvers = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
                     triggerParams: {
-                        cardCondition: {name: EVASIVE_MANOEUVERS_NAME},
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_STALWART,
                     },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
-                            keyword: {stalwart: true},
+                            keyword: {[KEYWORD_STALWART]: true},
                             target: TARGET_ATTACHED,
                         },
                     },
@@ -641,14 +644,15 @@ const ironResolve = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
                     triggerParams: {
-                        cardCondition: {name: IRON_RESOLVE_NAME},
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_STALWART,
                     },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
-                            keyword: {stalwart: true},
+                            keyword: {[KEYWORD_STALWART]: true},
                             target: TARGET_ATTACHED,
                         },
                     },
@@ -714,7 +718,7 @@ const masteryWithWeapons = {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
                             target: TARGET_ATTACHED,
-                            keyword: {retaliate: 1},
+                            keyword: {[KEYWORD_RETALIATE]: 1},
                         },
                     },
                 },

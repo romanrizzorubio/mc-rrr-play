@@ -18,6 +18,7 @@ import {
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_CHARACTER_GET_ATTACK,
     TRIGGER_CHARACTER_GET_ATTACK_CONSEQUENCIAL,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_GET_THWART,
     TRIGGER_SCHEME_GET_THWART,
@@ -172,6 +173,7 @@ import {
     CharacterGetHitPointsTrigger
 } from '../../triggers/character-get-hit-points-trigger.js';
 import {CharacterGetAttackTrigger} from '../../triggers/character-get-attack-trigger.js';
+import {CharacterGetKeywordTrigger} from '../../triggers/character-get-keyword-trigger.js';
 import {SchemeGetThwartTrigger} from '../../triggers/scheme-get-thwart-trigger.js';
 import {
     CharacterWouldBeDefeatedTrigger
@@ -263,6 +265,7 @@ export const TRIGGER_MAP = {
     [TRIGGER_CHARACTER_DEFENDED_ATTACK]: CharacterDefendedAttackTrigger,
     [TRIGGER_CHARACTER_GET_ATTACK]: CharacterGetAttackTrigger,
     [TRIGGER_CHARACTER_GET_ATTACK_CONSEQUENCIAL]: CharacterGetAttackTrigger,
+    [TRIGGER_CHARACTER_GET_KEYWORD]: CharacterGetKeywordTrigger,
     [TRIGGER_CHARACTER_GET_RETALIATE]: CharacterGetAttackTrigger,
     [TRIGGER_CHARACTER_GET_THWART]: CharacterGetAttackTrigger,
     [TRIGGER_SCHEME_GET_THWART]: SchemeGetThwartTrigger,

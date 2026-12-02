@@ -41,7 +41,16 @@ describe('Hulk attack bonuses apply only to their attack', () => {
         match.playing = true;
         match.currentPlayer = player;
         match.currentTurnPlayer = player;
-        match.scenario = {gameZone: {cards: []}, minions: [], schemes: []};
+        match.scenario = {
+            gameZone: {
+                cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
+            minions: [],
+            schemes: [],
+        };
         const minion = factory.cardsFactory.createGameCardFromConfig({
             type: CARD_TYPE_MINION,
             params: {name: 'Durable target', hitPoints: 100, attack: 1, scheme: 1},

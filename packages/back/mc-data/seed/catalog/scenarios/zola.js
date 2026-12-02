@@ -48,6 +48,8 @@ import {
     EFFECT_SURGE,
     EFFECT_STUN,
     EFFECT_TOUGH,
+    KEYWORD_GUARD,
+    KEYWORD_RETALIATE,
     PLACE_DECK,
     PLACE_DISCARD_PILE,
     PLACE_ENCOUNTER_DECK_CARDS,
@@ -74,6 +76,7 @@ import {
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_VILLAIN_PHASE_STEP,
@@ -415,12 +418,16 @@ const defensiveProgramming = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
+                    triggerParams: {
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_GUARD,
+                    },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
                             target: TARGET_ATTACHED,
-                            keyword: {guard: true},
+                            keyword: {[KEYWORD_GUARD]: true},
                         },
                     },
                 },
@@ -470,7 +477,7 @@ const painInhibitors = {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
                             target: TARGET_ATTACHED,
-                            keyword: {retaliate: 1},
+                            keyword: {[KEYWORD_RETALIATE]: 1},
                         },
                     },
                 },
@@ -908,7 +915,7 @@ const villain = (stage, image, scheme, attack, hitPoints, abilities = []) => ({
         attack,
         hitPoints: [hitPoints, true],
         keywords: {
-            retaliate: 1,
+            [KEYWORD_RETALIATE]: 1,
         },
         ...(abilities.length ? {abilities} : {}),
     },

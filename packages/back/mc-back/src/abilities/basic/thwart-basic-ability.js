@@ -1,4 +1,5 @@
 import {
+    KEYWORD_STALWART,
     LABEL_THWART,
     TARGET_SCHEME,
 } from 'mc-shared';
@@ -42,6 +43,10 @@ export class ThwartBasicAbility extends BasicAbility {
         return super.canRun(params);
     }
     async canRunEffect(params, effect) {
+        if (typeof params.card?.getKeywordValue === 'function') {
+            await params.card.getKeywordValue(KEYWORD_STALWART, params);
+        }
+
         if (params.card?.isConfused) {
             return true;
         }

@@ -3,7 +3,17 @@ import {RecoveryBasicAbility} from '../../abilities/basic/recovery-basic-ability
 import {ThwartBasicAbility} from '../../abilities/basic/thwart-basic-ability.js';
 import {QuickstrikeAbility} from '../../abilities/misc/quickstrike-ability.js';
 import {REFRESH_EVENTS} from 'mc-endpoints';
-import {STATUS_NONE, STATUS_STALWART, STATUS_STEADY} from 'mc-shared';
+import {
+    STATUS_NONE,
+    STATUS_STALWART,
+    STATUS_STEADY,
+    KEYWORD_GUARD,
+    KEYWORD_RETALIATE,
+    KEYWORD_STALWART,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_VILLAINOUS,
+    TRIGGER_CHARACTER_GET_KEYWORD,
+} from 'mc-shared';
 import {Calc} from '../../engine/calc.js';
 import {checkCondition} from '../../engine/utils.js';
 
@@ -14,6 +24,7 @@ import {
     GetattackConsequentialEffect
 } from '../../effects/get-attack-consequencial-effect.js';
 import {GetDefenseEffect} from '../../effects/get-defense-effect.js';
+import {GetKeywordEffect} from '../../effects/get-keyword-effect.js';
 import {GetHitPointsEffect} from '../../effects/get-hit-points-effect.js';
 import {GetRecoveryEffect} from '../../effects/get-recovery-effect.js';
 import {GetRetaliateEffect} from '../../effects/get-retaliate-effect.js';
@@ -155,12 +166,12 @@ export class CharacterGameCard extends GameCard {
         }
     }
     get guard() {
-        return this.getKeyword('guard');
+        return this.getKeyword(KEYWORD_GUARD);
     }
     get retaliate() {
         return this.attached.reduce(
             (total, attachment) => total + attachment.card.retaliate,
-            this.getKeyword('retaliate')
+            this.getKeyword(KEYWORD_RETALIATE)
         );
     }
     get hitPoints() {
@@ -284,13 +295,87 @@ export class CharacterGameCard extends GameCard {
 
         return getRetaliateEffect.retaliate;
     }
+    async getKeywordValue(name, params = {}) {
+        if (!this.match && !params.match) {
+            return this.getKeyword(name);
+        }
+
+        if (!this.keywordCalculations) {
+            this.keywordCalculations = new Set();
+        }
+        if (this.keywordCalculations.has(name)) {
+            return this.getKeyword(name);
+        }
+
+        const match = this.match ?? params.match;
+        const player = params.player ??
+            (this.engaged?.isPlayer ? this.engaged : undefined) ??
+            (this.controller?.isPlayer ? this.controller : undefined) ??
+            (this.owner?.isPlayer ? this.owner : undefined) ??
+            match.initialPlayer;
+        if (!player) {
+            throw new Error(
+                `Keyword ${name} on character ${this.id} requires a player context.`
+            );
+        }
+
+        this.keywordCalculations.add(name);
+        try {
+            const effect = new GetKeywordEffect({
+                keyword: name,
+                match,
+                selectedTarget: this,
+            });
+            await effect.runEffect({
+                ...params,
+                card: this,
+                match,
+                player,
+            });
+
+            return effect.value;
+        } finally {
+            this.keywordCalculations.delete(name);
+        }
+    }
     async getExtraKeywords({player, card = this.toObj()} = {}) {
         const retaliate = await this.getRetaliateValue({player});
         const printedRetaliate = this.currentSide.card.retaliate ?? 0;
         const extraKeywords = (card.extraKeywords || [])
-            .filter(({name}) => name !== 'retaliate');
+            .filter(({name}) => name !== KEYWORD_RETALIATE);
         if (!printedRetaliate && retaliate > 0) {
-            extraKeywords.push({name: 'retaliate', value: retaliate});
+            extraKeywords.push({name: KEYWORD_RETALIATE, value: retaliate});
+        }
+
+        const keywordNames = new Set(
+            (this.keywordModifiers || []).flatMap(({keyword}) =>
+                Object.keys(keyword || {}))
+        );
+        for (const source of this.match?.inPlayCards || []) {
+            for (const ability of source.abilities || []) {
+                const triggers = Array.isArray(ability.trigger) ?
+                    ability.trigger :
+                    [ability.trigger];
+                if (triggers.includes(TRIGGER_CHARACTER_GET_KEYWORD)) {
+                    Object.keys(ability.effect?.keyword || {})
+                        .forEach(name => keywordNames.add(name));
+                }
+            }
+        }
+
+        const displayedKeywordNames = new Set(extraKeywords.map(({name}) => name));
+        for (const name of keywordNames) {
+            if (name === KEYWORD_RETALIATE || displayedKeywordNames.has(name)) {
+                continue;
+            }
+
+            const value = await this.getKeywordValue(name, {player});
+            const printedValue = this.currentSide.card[name] ??
+                this.currentSide.card.keywords?.[name];
+            if (!printedValue && (typeof value === 'number' ? value > 0 : value)) {
+                extraKeywords.push({name, value});
+                displayedKeywordNames.add(name);
+            }
         }
 
         return extraKeywords;
@@ -319,6 +404,20 @@ export class CharacterGameCard extends GameCard {
             case STATUS_NONE:
                 return this.stunned === 1;
         }
+    }
+    getKeyword(name) {
+        const value = super.getKeyword(name);
+
+        if (name === KEYWORD_STALWART && value) {
+            if (this.stunned) {
+                this.removeStunned();
+            }
+            if (this.confused) {
+                this.removeConfused();
+            }
+        }
+
+        return value;
     }
     get isTough() {
         return this.tough > 0;
@@ -382,7 +481,7 @@ export class CharacterGameCard extends GameCard {
         return scheme;
     }
     get statusAvailable() {
-        if (this.getKeyword('stalwart')) {
+        if (this.getKeyword(KEYWORD_STALWART)) {
             return STATUS_STALWART;
         }
 
@@ -472,7 +571,7 @@ export class CharacterGameCard extends GameCard {
         ));
 
         if ((this.attached || []).some(({card}) => card.retaliate > 0)) {
-            keywordNames.add('retaliate');
+            keywordNames.add(KEYWORD_RETALIATE);
         }
 
         return [...keywordNames].flatMap(name => {
@@ -481,7 +580,7 @@ export class CharacterGameCard extends GameCard {
                 return [];
             }
 
-            const value = name === 'retaliate' ?
+            const value = name === KEYWORD_RETALIATE ?
                 this.retaliate :
                 this.getKeyword(name);
             if (typeof value === 'number' ? value <= 0 : !value) {
@@ -532,10 +631,10 @@ export class CharacterGameCard extends GameCard {
         }
     }
     get toughness() {
-        return this.getKeyword('toughness');
+        return this.getKeyword(KEYWORD_TOUGHNESS);
     }
     get villainous() {
-        return this.getKeyword('villainous');
+        return this.getKeyword(KEYWORD_VILLAINOUS);
     }
     canBeAttacked(player) {
         return ((this.isVillain && !player?.hasGuard) ||

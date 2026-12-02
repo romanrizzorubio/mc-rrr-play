@@ -52,7 +52,7 @@ import {
     TARGET_VILLAIN,
     TRAIT_TECH,
     TRAIT_TECHNIQUE,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_VILLAIN_ACTIVATES,
@@ -1061,9 +1061,10 @@ describe('Nebula scenario', () => {
 
         const stalwart = card.params.abilities.find(({type}) =>
             type === ABILITY_CONSTANT);
-        assert.equal(stalwart.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(stalwart.params.trigger, TRIGGER_CHARACTER_GET_KEYWORD);
         assert.deepEqual(stalwart.params.triggerParams, {
-            cardCondition: {name: EVASIVE_MANOEUVERS_NAME},
+            target: TARGET_ATTACHED,
+            keyword: 'stalwart',
         });
         assert.equal(stalwart.params.effect.type, EFFECT_ADD_KEYWORD);
         assert.deepEqual(stalwart.params.effect.params, {
@@ -1144,9 +1145,10 @@ describe('Nebula scenario', () => {
 
         const stalwart = card.params.abilities.find(({type}) =>
             type === ABILITY_CONSTANT);
-        assert.equal(stalwart.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(stalwart.params.trigger, TRIGGER_CHARACTER_GET_KEYWORD);
         assert.deepEqual(stalwart.params.triggerParams, {
-            cardCondition: {name: IRON_RESOLVE_NAME},
+            target: TARGET_ATTACHED,
+            keyword: 'stalwart',
         });
         assert.equal(stalwart.params.effect.type, EFFECT_ADD_KEYWORD);
         assert.deepEqual(stalwart.params.effect.params, {
@@ -1528,6 +1530,10 @@ describe('Nebula scenario', () => {
                 configCard.params.name === EVASIVE_MANOEUVERS_NAME).card),
             {owner: scenario},
         );
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            false,
+        );
         match.villain.stun();
         match.villain.confuse();
 
@@ -1555,6 +1561,10 @@ describe('Nebula scenario', () => {
 
         assert.equal(card.isInPlay, true);
         assert.strictEqual(card.attachedTo, match.villain);
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            true,
+        );
         assert.equal(match.villain.statusAvailable, STATUS_STALWART);
         assert.equal(match.villain.isStunned, false);
         assert.equal(match.villain.isConfused, false);
@@ -1562,6 +1572,10 @@ describe('Nebula scenario', () => {
 
         await card.discard();
 
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            false,
+        );
         assert.notEqual(match.villain.statusAvailable, STATUS_STALWART);
     });
 
@@ -1616,6 +1630,10 @@ describe('Nebula scenario', () => {
                 configCard.params.name === IRON_RESOLVE_NAME).card),
             {owner: scenario},
         );
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            false,
+        );
         const storedBoostCount = match.villain.faceDown.length;
         const delayedEffects = [];
         const activation = {
@@ -1640,9 +1658,21 @@ describe('Nebula scenario', () => {
 
         assert.equal(card.isInPlay, true);
         assert.strictEqual(card.attachedTo, match.villain);
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            true,
+        );
         assert.equal(match.villain.statusAvailable, STATUS_STALWART);
         assert.equal(match.villain.isTough, true);
         assert.equal(match.villain.faceDown.length, storedBoostCount);
+
+        await card.discard();
+
+        assert.equal(
+            await match.villain.getKeywordValue('stalwart', {player}),
+            false,
+        );
+        assert.notEqual(match.villain.statusAvailable, STATUS_STALWART);
     });
 
     test('Constancia férrea stores a facedown future boost if Nebula is already Tough', async () => {

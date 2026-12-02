@@ -1639,6 +1639,7 @@ describe('Avispa', () => {
             superhero,
             initial: true,
         });
+        player.initPlayer();
         const antMan = matchFactory.cardsFactory.createGameCardFromConfig(card, {
             owner: player,
         });

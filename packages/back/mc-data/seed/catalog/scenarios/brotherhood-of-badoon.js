@@ -39,6 +39,7 @@ import {
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_STORE_BOOST,
+    KEYWORD_STALWART,
     PLACE_ENCOUNTER_DECK_CARDS,
     PLACE_ENCOUNTER_DISCARD,
     RESOURCE_MENTAL,
@@ -59,7 +60,7 @@ import {
     TRAIT_BADOON,
     TRAIT_VEHICLE,
     TRAIT_WEAPON,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_ENGAGE_PLAYER,
     TRIGGER_THIS_ACTIVATES,
     TRIGGER_THIS_SCHEME,
@@ -509,14 +510,15 @@ const drangSpear = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
                     triggerParams: {
-                        cardCondition: {name: SPEAR_NAME},
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_STALWART,
                     },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
-                            keyword: {stalwart: true},
+                            keyword: {[KEYWORD_STALWART]: true},
                             target: TARGET_ATTACHED,
                         },
                     },

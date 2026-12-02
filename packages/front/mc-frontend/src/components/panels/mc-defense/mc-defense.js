@@ -1,4 +1,9 @@
 import {LitElement, html} from 'lit-element';
+import {
+    KEYWORD_OVERKILL,
+    KEYWORD_PIERCING,
+    KEYWORD_RANGED,
+} from 'mc-shared';
 
 import styles from './mc-defense.css.js';
 import '../../cards/mc-card-list/mc-card-list.js';
@@ -30,7 +35,13 @@ export class McDefense extends LitElement {
     }
     getParameters() {
         const {attack} = this;
-        const {character, boostCards, overkill, piercing, ranged} = attack;
+        const {
+            character,
+            boostCards,
+            [KEYWORD_OVERKILL]: overkill,
+            [KEYWORD_PIERCING]: piercing,
+            [KEYWORD_RANGED]: ranged,
+        } = attack;
 
         const parameters = [{
             text: character.attack,

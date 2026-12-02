@@ -184,7 +184,11 @@ export class Effect extends Engine {
 
         return nestedEffects;
     }
-    getTargetSelectionCandidates(params) {
+    async getTargetSelectionCandidates(params) {
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         return this.isTargetSelectionWrapper ?
             [] :
             this.getValidTarget(params);
@@ -370,6 +374,10 @@ export class Effect extends Engine {
         }
     }
     async canRun(params) {
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         const validTarget = await this.getValidTarget(params);
 
         if (validTarget.length) {
@@ -388,14 +396,14 @@ export class Effect extends Engine {
             return activation.canRun(params);
         }
     }
-    checkStatus() {
+    async checkStatus(params) {
         const {isActivation, activation} = this;
 
         if (isActivation) {
             if (!activation) {
                 console.log('No hay activation');
             }
-            return activation.checkStatus();
+            return activation.checkStatus(params);
         }
 
         return true;
@@ -615,6 +623,10 @@ export class Effect extends Engine {
         this.selectedTarget = await this.selectTarget(params);
     }
     async prepare(params){
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         if (!this.selectedTarget) {
             this.selectedTarget = await this.selectTarget(params);
         }
@@ -634,7 +646,7 @@ export class Effect extends Engine {
                 return false;
             }
 
-            if (this.checkStatus(params)) {
+            if (await this.checkStatus(params)) {
                 if (beforeForcedInterrupts &&
                     !await beforeForcedInterrupts(type, params)) {
                     return false;

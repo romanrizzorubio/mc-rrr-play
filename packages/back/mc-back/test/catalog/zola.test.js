@@ -81,6 +81,7 @@ import {
     TRAIT_MUTATED,
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_THIS_GET_ATTACK,
@@ -417,7 +418,14 @@ describe('Zola scenario', () => {
             params: {target: TARGET_ATTACHED, count: 2},
         });
         assert.equal(guardBonus.type, ABILITY_CONSTANT);
-        assert.equal(guardBonus.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(
+            guardBonus.params.trigger,
+            TRIGGER_CHARACTER_GET_KEYWORD,
+        );
+        assert.deepEqual(guardBonus.params.triggerParams, {
+            target: TARGET_ATTACHED,
+            keyword: 'guard',
+        });
         assert.deepEqual(guardBonus.params.effect, {
             type: EFFECT_ADD_KEYWORD,
             params: {
@@ -1230,6 +1238,25 @@ describe('Zola scenario', () => {
 
         assert.deepEqual(minion.attached, [attachment]);
         assert.equal(attachment.attachedTo, minion);
+        minion.keywordModifiers = [];
+        const heroSideIndex = player.superhero.sides.findIndex(side =>
+            side.isHero);
+        assert.notEqual(heroSideIndex, -1);
+        player.superhero.selectedSide = heroSideIndex;
+        const basicAttack = player.superhero.currentSide.abilities.find(
+            ability => ability.isBasic && ability.isAttack,
+        );
+        assert.ok(basicAttack);
+        const attackParams = {
+            match,
+            player,
+            card: player.superhero,
+        };
+        assert.equal(await basicAttack.canRun(attackParams), true);
+        const validAttackTargets = await basicAttack.effect
+            .getValidTarget(attackParams);
+        assert.ok(validAttackTargets.flat(Infinity).includes(minion));
+        assert.ok(!validAttackTargets.flat(Infinity).includes(match.villain));
         assert.equal(minion.guard, true);
         assert.equal(await minion.getHitPoints({player}), 6);
         assert.ok(!lowerEligible.attached.length);
@@ -1264,6 +1291,7 @@ describe('Zola scenario', () => {
         await attachment.discard();
 
         assert.deepEqual(minion.attached, []);
+        assert.equal(await minion.getKeywordValue('guard', {player}), false);
         assert.equal(minion.guard, false);
         assert.equal(await minion.getHitPoints({player}), 4);
     });

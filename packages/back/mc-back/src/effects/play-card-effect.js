@@ -96,6 +96,7 @@ export class PlayCardEffect extends Effect {
         this.paymentCancelled = false;
         this.prePlayConfirmationAcceptedFor = undefined;
         this.modifyCost = 0;
+        this.costReductionRemaining = 0;
         this.ignoreResourceCost = params.ignoreResourceCost ?? false;
         if (typeof this.ignoreResourceCost !== 'boolean') {
             throw new TypeError(
@@ -543,7 +544,7 @@ export class PlayCardEffect extends Effect {
 
         return getCostEffect.cost;
     }
-    async getResourceCost(params) {
+    async getResourceCost(params, {deferCostReduction = false} = {}) {
         const cost = await this.getCost({
             ...params,
             card: this.card,
@@ -586,6 +587,8 @@ export class PlayCardEffect extends Effect {
                 throw new Error('PlayCardEffect calculated a negative value for X.');
             }
 
+            this.costReductionRemaining = 0;
+
             return new ResourceCost({
                 amount: 0,
                 card: this.card,
@@ -596,11 +599,19 @@ export class PlayCardEffect extends Effect {
             });
         }
 
+        this.costReductionRemaining =
+            deferCostReduction &&
+            Number.isSafeInteger(cost) &&
+            Number.isSafeInteger(this.modifyCost) ?
+                Math.max(0, -this.modifyCost) :
+                0;
         const amount = this.ignoreResourceCost ?
             0 :
             cost === RESOURCES_X ?
                 RESOURCES_X :
-                cost + this.modifyCost;
+                cost + (deferCostReduction ?
+                    Math.max(0, this.modifyCost) :
+                    this.modifyCost);
 
         return new ResourceCost({
             allowOverpay: this.ignoreResourceCost ?
@@ -971,7 +982,9 @@ export class PlayCardEffect extends Effect {
             return;
         }
 
-        const resourceCost = await this.getResourceCost(params);
+        const resourceCost = await this.getResourceCost(params, {
+            deferCostReduction: true,
+        });
         const costs = [
             resourceCost,
             this.ability?.costs,

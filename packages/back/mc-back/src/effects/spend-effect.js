@@ -41,6 +41,7 @@ export class SpendEffect extends Effect {
         this.sameType = sameType;
         this.allowPartial = allowPartial;
         this.minResources = minResources;
+        this.paymentResources = undefined;
 
         this.isPaid = false;
         this.isFullyPaid = false;
@@ -51,6 +52,7 @@ export class SpendEffect extends Effect {
         this.isPaid = false;
         this.isFullyPaid = false;
         this.paidResources = [];
+        this.paymentResources = undefined;
     }
     async canRun(params) {
         if (!await super.canRun(params)) {
@@ -123,7 +125,39 @@ export class SpendEffect extends Effect {
 
         return this.title || `Pagar ${cost}`;
     }
+    getResourcesToPay() {
+        return this.paymentResources ?? this.resources;
+    }
+    applyCostReduction(reduction) {
+        if (!this.isCost ||
+            !Number.isSafeInteger(reduction) ||
+            reduction < 0) {
+            return 0;
+        }
+
+        const resources = this.getResourcesToPay();
+        const appliedReduction = Math.min(
+            Math.max(0, resources.length - this.minResources),
+            reduction
+        );
+        this.paymentResources = resources.slice(
+            0,
+            resources.length - appliedReduction
+        );
+
+        return appliedReduction;
+    }
     async preparePayment(params, session) {
+        const resources = this.getResourcesToPay();
+        if (!resources.length) {
+            return {
+                generators: [],
+                hand: [],
+                resourceRequirements: [],
+                resources: [],
+            };
+        }
+
         if (params.resourcePayment !== undefined) {
             const payment = await this.selectedTarget.getDirectResourcePayment({
                 ...params.resourcePayment,
@@ -136,11 +170,14 @@ export class SpendEffect extends Effect {
                 throw new Error('El pago requiere recursos del mismo tipo.');
             }
 
-            return payment;
+            return payment && {
+                ...payment,
+                resourceRequirements: resources,
+            };
         }
 
-        return this.selectedTarget.spendResources(
-            this.resources,
+        const payment = await this.selectedTarget.spendResources(
+            resources,
             params.card,
             session.getResourcePaymentExcludedCardIds(),
             {
@@ -154,15 +191,24 @@ export class SpendEffect extends Effect {
                 resourceUsage: session.getRemainingResources(),
             }
         );
+
+        return payment && {
+            ...payment,
+            resourceRequirements: resources,
+        };
     }
     async execute(params) {
         const {selectedTarget} = this;
         const {card} = params;
         const allowPartial = this.allowPartialPayment(params);
+        const resources = this.getResourcesToPay();
 
         this.isPaid = false;
         this.isFullyPaid = false;
-        if (!this.resources.length) {
+        if (!resources.length) {
+            if (params.costPaymentSession?.hasPayment(this)) {
+                params.costPaymentSession.getPayment(this);
+            }
             this.isPaid = true;
             this.isFullyPaid = true;
             return;
@@ -171,7 +217,7 @@ export class SpendEffect extends Effect {
         const paid = params.costPaymentSession?.hasPayment(this) ?
             params.costPaymentSession.getPayment(this) :
             await selectedTarget.spendResources(
-                this.resources,
+                resources,
                 card,
                 new Set(),
                 {

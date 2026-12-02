@@ -32,7 +32,31 @@ export class PlayCardResourceCostEffect extends Effect {
     getCostPaymentTitle() {
         return this.title || `Pagar el coste de ${this.resourceCost.card.name}`;
     }
+    applyCostReduction(reduction) {
+        if (this.resourceCost.amount === RESOURCES_X ||
+            !Number.isSafeInteger(reduction) ||
+            reduction < 0) {
+            return 0;
+        }
+
+        const appliedReduction = Math.min(
+            this.resourceCost.amount,
+            reduction
+        );
+        this.resourceCost.amount -= appliedReduction;
+
+        return appliedReduction;
+    }
     async preparePayment(params, session) {
+        if (!this.resourceCost.requiresPayment) {
+            return {
+                generators: [],
+                hand: [],
+                resourceRequirements: [],
+                resources: [],
+            };
+        }
+
         return this.playCardEffect.payCost(
             params,
             session,

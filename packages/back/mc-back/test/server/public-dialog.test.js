@@ -20,6 +20,11 @@ describe('Public dialogs with a single responsible player', () => {
             players,
             initialPlayer: players[0],
             getPlayer: id => players.find(player => player.id === id),
+            activationsFactory: {
+                createActivation: () => ({
+                    async prepareTargetValidation() {},
+                }),
+            },
         };
         const socket = new DialogSocket({
             isMatchAvailable: () => true,

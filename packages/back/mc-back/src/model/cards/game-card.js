@@ -1,6 +1,24 @@
 import {
     ABILITY_ACTION,
     EFFECT_DISCARD_GAME,
+    KEYWORD_GUARD,
+    KEYWORD_HINDER,
+    KEYWORD_INCITE,
+    KEYWORD_OVERKILL,
+    KEYWORD_PATROL,
+    KEYWORD_PERIL,
+    KEYWORD_PERMANENT,
+    KEYWORD_PIERCING,
+    KEYWORD_QUICK_STRIKE,
+    KEYWORD_RANGED,
+    KEYWORD_RESTRICTED,
+    KEYWORD_RETALIATE,
+    KEYWORD_SETUP,
+    KEYWORD_SURGE,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_USES,
+    KEYWORD_VILLAINOUS,
+    KEYWORD_VICTORY,
     TARGET_PLAYER,
     TARGET_SIDE,
 } from 'mc-shared';
@@ -299,8 +317,9 @@ export class GameCard extends Engine {
         const printedValue = this.sides.length ?
             this.currentSide.getKeyword(name) :
             this.card[name] ?? this.card.keywords?.[name];
-        const defaultValue = name === 'retaliate' || name === 'victory' ? 0 :
-            name === 'uses' ? undefined : false;
+        const defaultValue = name === KEYWORD_RETALIATE ||
+            name === KEYWORD_VICTORY ? 0 :
+            name === KEYWORD_USES ? undefined : false;
 
         return (this.keywordModifiers || []).reduce((value, modifier) => {
             const isActive = modifier.lasting ?
@@ -527,7 +546,7 @@ export class GameCard extends Engine {
         return Boolean(
             this.isVillain ||
             this.isMainScheme ||
-            this.getKeyword('permanent')
+            this.getKeyword(KEYWORD_PERMANENT)
         );
     }
     get match() {
@@ -560,16 +579,16 @@ export class GameCard extends Engine {
         );
     }
     get quickStrike() {
-        return this.getKeyword('quickStrike');
+        return this.getKeyword(KEYWORD_QUICK_STRIKE);
     }
     get incite() {
-        return this.getKeyword('incite');
+        return this.getKeyword(KEYWORD_INCITE);
     }
     get retaliate() {
-        return this.getKeyword('retaliate');
+        return this.getKeyword(KEYWORD_RETALIATE);
     }
     get victory() {
-        return this.getKeyword('victory');
+        return this.getKeyword(KEYWORD_VICTORY);
     }
     get hasVictory() {
         const printedHasVictory = this.sides.length ?
@@ -579,28 +598,28 @@ export class GameCard extends Engine {
         return Boolean(printedHasVictory || this.victory);
     }
     get guard() {
-        return this.getKeyword('guard');
+        return this.getKeyword(KEYWORD_GUARD);
     }
     get patrol() {
-        return this.getKeyword('patrol');
+        return this.getKeyword(KEYWORD_PATROL);
     }
     get villainous() {
-        return this.getKeyword('villainous');
+        return this.getKeyword(KEYWORD_VILLAINOUS);
     }
     get overkill() {
-        return this.getKeyword('overkill');
+        return this.getKeyword(KEYWORD_OVERKILL);
     }
     get peril() {
-        return this.getKeyword('peril');
+        return this.getKeyword(KEYWORD_PERIL);
     }
     get piercing() {
-        return this.getKeyword('piercing');
+        return this.getKeyword(KEYWORD_PIERCING);
     }
     get ranged() {
-        return this.getKeyword('ranged');
+        return this.getKeyword(KEYWORD_RANGED);
     }
     get restricted() {
-        return this.getKeyword('restricted');
+        return this.getKeyword(KEYWORD_RESTRICTED);
     }
     get requirement() {
         return this.card.requirement;
@@ -630,19 +649,19 @@ export class GameCard extends Engine {
         return this.card.stage;
     }
     get surge() {
-        return this.getKeyword('surge');
+        return this.getKeyword(KEYWORD_SURGE);
     }
     get toughness() {
-        return this.getKeyword('toughness');
+        return this.getKeyword(KEYWORD_TOUGHNESS);
     }
     get permanent() {
-        return this.getKeyword('permanent');
+        return this.getKeyword(KEYWORD_PERMANENT);
     }
     get setupKeyword() {
-        return this.getKeyword('setup');
+        return this.getKeyword(KEYWORD_SETUP);
     }
     get hinder() {
-        return this.getKeyword('hinder');
+        return this.getKeyword(KEYWORD_HINDER);
     }
     get traits() {
         if (this.sides.length) {
@@ -673,7 +692,7 @@ export class GameCard extends Engine {
         return this.card.unique;
     }
     get uses() {
-        return this.getKeyword('uses');
+        return this.getKeyword(KEYWORD_USES);
     }
     addFaceDown(card, {isFutureBoost = false} = {}) {
         if (Array.isArray(card)) {
