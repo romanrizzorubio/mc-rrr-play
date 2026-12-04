@@ -1001,7 +1001,7 @@ describe('Hulk card tests', () => {
         effect.validTarget.openDialog = async ({dialogType, data}) => {
             assert.equal(dialogType, DIALOG_SELECT_TARGET);
             assert.equal(data.count, 3);
-            assert.equal(data.minCount, 0);
+            assert.equal(data.minCount, 1);
             assert.equal(data.upTo, true);
             assert.equal(data.multiSelect, true);
 

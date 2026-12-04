@@ -50,7 +50,6 @@ import {
     EFFECT_RETURN_FACEDOWN,
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SIMULTANEOUS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SPEND,
     EFFECT_STUN,
     EFFECT_TAKE_DAMAGE,
@@ -69,7 +68,6 @@ import {
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_SCHEME,
-    TARGET_SCENARIO,
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_TRIGGERED_CARD,
@@ -878,11 +876,8 @@ describe('Taskmaster', () => {
 
         const setupConfig = stage1A.params.abilities[0];
         assert.equal(setupConfig.type, ABILITY_SETUP);
-        const [
-            searchHydraPatrol,
-            shuffleEncounterDeck,
-        ] = setupConfig.params.effect.params.effects;
-        assert.equal(setupConfig.params.effect.params.effects.length, 2);
+        const [searchHydraPatrol] = setupConfig.params.effect.params.effects;
+        assert.equal(setupConfig.params.effect.params.effects.length, 1);
         assert.equal(searchHydraPatrol.type, EFFECT_SEARCH_CARD_REVEAL);
         assert.deepEqual(searchHydraPatrol.params.condition, {
             name: 'Patrulla de Hydra',
@@ -891,8 +886,6 @@ describe('Taskmaster', () => {
         assert.deepEqual(searchHydraPatrol.params.places, [
             PLACE_ENCOUNTER_DECK_CARDS,
         ]);
-        assert.equal(shuffleEncounterDeck.type, EFFECT_SHUFFLE_DECK);
-        assert.equal(shuffleEncounterDeck.params.target, TARGET_SCENARIO);
 
         const forcedResponseConfig = stage1B.params.abilities[0];
         assert.equal(forcedResponseConfig.type, ABILITY_FORCED_RESPONSE);

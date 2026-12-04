@@ -84,4 +84,36 @@ describe('McSelectTargetDialog target groups', () => {
         ]);
         assert.deepEqual(dialog._response.selected, [minion]);
     });
+
+    test('keeps the up-to confirmation disabled until one target is selected', () => {
+        const dialog = createDialog();
+        dialog.data = {
+            ...dialog.data,
+            cards: [{id: 'villain'}, {id: 'minion'}],
+            count: 2,
+            minCount: 1,
+            multiSelect: true,
+            upTo: true,
+        };
+        let responses = 0;
+        dialog.sendResponse = () => {
+            responses++;
+        };
+
+        const emptySelectionButton = dialog.renderButtonOk();
+        const disabledBinding = emptySelectionButton.strings.findIndex(part =>
+            part.includes('?disabled='));
+
+        assert.notEqual(disabledBinding, -1);
+        assert.equal(emptySelectionButton.values[disabledBinding], true);
+        dialog.handleOk();
+        assert.equal(responses, 0);
+
+        dialog._response = {selected: [dialog.data.cards[0]]};
+        const validSelectionButton = dialog.renderButtonOk();
+
+        assert.equal(validSelectionButton.values[disabledBinding], false);
+        dialog.handleOk();
+        assert.equal(responses, 1);
+    });
 });

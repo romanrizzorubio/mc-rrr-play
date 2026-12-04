@@ -41,7 +41,6 @@ import {
     EFFECT_PUT_PLAY,
     EFFECT_REVEAL_ENCOUNTER,
     EFFECT_SEARCH_CARD_REVEAL,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_STORE_BOOST,
@@ -859,21 +858,6 @@ const absorbingManStageTwoReveal = {
                                 PLACE_ENCOUNTER_DECK_CARDS,
                                 PLACE_ENCOUNTER_DISCARD,
                             ],
-                        },
-                    },
-                    {
-                        type: EFFECT_DO_IF,
-                        params: {
-                            condition: {
-                                'effects.0.location': PLACE_ENCOUNTER_DECK_CARDS,
-                            },
-                            effect: {
-                                type: EFFECT_SHUFFLE_DECK,
-                                params: {
-                                    target: TARGET_SCENARIO,
-                                },
-                            },
-                            target: TARGET_EFFECT,
                         },
                     },
                         ],

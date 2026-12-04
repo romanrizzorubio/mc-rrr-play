@@ -958,6 +958,7 @@ export class Player extends Engine {
         const revealEncounterEffect = new RevealEncounterEffect({
             selectedTarget: card,
             match: this.match,
+            fromEncounterDeck: true,
         });
 
         return revealEncounterEffect.runEffect({

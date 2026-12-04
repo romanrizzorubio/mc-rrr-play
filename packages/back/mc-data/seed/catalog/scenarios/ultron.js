@@ -41,7 +41,6 @@ import {
     EFFECT_REMOVE_THREAT,
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEVERAL_ATTACKS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_SURGE,
@@ -56,7 +55,6 @@ import {
     TARGET_ENGAGED,
     TARGET_INITIAL_PLAYER,
     TARGET_MAIN_SCHEME,
-    TARGET_SCENARIO,
     TARGET_THIS,
     TARGET_VILLAIN,
     TARGET_YOU,
@@ -322,12 +320,6 @@ const stageThreeWhenRevealed = {
                             ],
                         },
                     },
-                    {
-                        type: EFFECT_SHUFFLE_DECK,
-                        params: {
-                            target: TARGET_SCENARIO,
-                        },
-                    },
                 ],
             },
         },
@@ -482,12 +474,6 @@ export default {
                                                     places: [
                                                         PLACE_ENCOUNTER_DECK_CARDS,
                                                     ],
-                                                },
-                                            },
-                                            {
-                                                type: EFFECT_SHUFFLE_DECK,
-                                                params: {
-                                                    target: TARGET_SCENARIO,
                                                 },
                                             },
                                         ],

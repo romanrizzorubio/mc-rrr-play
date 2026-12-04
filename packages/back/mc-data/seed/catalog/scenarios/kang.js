@@ -55,7 +55,6 @@ import {
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SELECT_DISCARD_CARD,
     EFFECT_SEARCH_CARDS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_START_SCENARIO_SPLIT,
     EFFECT_SIMULTANEOUS,
     EFFECT_STUN,
@@ -612,10 +611,6 @@ const designsOfThePast = {
                                             },
                                         },
                                     },
-                                },
-                                {
-                                    type: EFFECT_SHUFFLE_DECK,
-                                    params: {target: TARGET_SCENARIO},
                                 },
                             ],
                         },

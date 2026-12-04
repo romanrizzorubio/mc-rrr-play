@@ -152,7 +152,7 @@ describe('Armarse de valor', () => {
         assert.equal(typeof ability.effect.canRun, 'function');
     });
 
-    test('selects up to the Villain stage, capped at three, and permits choosing fewer', async () => {
+    test('selects at least one target up to the Villain stage, capped at three', async () => {
         const {aspects} = await loadCatalog();
         const cardConfig = aspects.find(({_id}) =>
             _id === 'protection-armarse-de-valor').card;
@@ -160,8 +160,8 @@ describe('Armarse de valor', () => {
         for (const {stage, selectedCount, expectedMaximum} of [
             {stage: 1, selectedCount: 1, expectedMaximum: 1},
             {stage: 2, selectedCount: 1, expectedMaximum: 2},
+            {stage: 4, selectedCount: 1, expectedMaximum: 3},
             {stage: 4, selectedCount: 3, expectedMaximum: 3},
-            {stage: 2, selectedCount: 0, expectedMaximum: 2},
         ]) {
             const friends = Array.from({length: 4}, (_, index) =>
                 createCharacter(index + 1)
@@ -185,7 +185,7 @@ describe('Armarse de valor', () => {
 
             const [dialog] = match.dialogs;
             assert.equal(dialog.data.count, expectedMaximum);
-            assert.equal(dialog.data.minCount, 0);
+            assert.equal(dialog.data.minCount, 1);
             assert.equal(dialog.data.upTo, true);
             assert.equal(
                 friends.filter(({tough}) => tough > 0).length,
@@ -194,7 +194,7 @@ describe('Armarse de valor', () => {
         }
     });
 
-    test('resolves with zero targets when no friendly character can receive Tough', async () => {
+    test('cannot run when no friendly character can receive Tough', async () => {
         const {aspects} = await loadCatalog();
         const cardConfig = aspects.find(({_id}) =>
             _id === 'protection-armarse-de-valor').card;
@@ -208,8 +208,7 @@ describe('Armarse de valor', () => {
         const effect = ability.effect;
         const params = {card: gameCard, match, player};
 
-        assert.equal(await effect.canRun(params), true);
-        await effect.runEffect(params);
+        assert.equal(await effect.canRun(params), false);
 
         assert.equal(match.dialogs.length, 0);
         assert.equal(friends[0].tough, 1);

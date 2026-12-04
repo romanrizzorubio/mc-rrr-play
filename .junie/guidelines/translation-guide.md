@@ -110,6 +110,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **tough** | duro |
 | **trait** | rasgo |
 | **aerial (rasgo)** | Aéreo |
+| **accuser corps (rasgo)** | Cuerpo de acusadores |
 | **badoon (rasgo)** | Badoon |
 | **bounty hunter (rasgo)** | Cazarrecompensas |
 | **arrow (rasgo)** | Flecha |

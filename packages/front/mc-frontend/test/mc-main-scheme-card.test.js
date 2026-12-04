@@ -59,7 +59,10 @@ describe('main scheme card actions', () => {
         assert.equal(typeof handleMenuClick, 'function');
 
         handleMenuClick({
-            detail: {option: 'ability-1'},
+            detail: {
+                option: 'ability-1',
+                menuWasShown: true,
+            },
             stopPropagation() {
                 propagationStopped = true;
             },
@@ -71,6 +74,7 @@ describe('main scheme card actions', () => {
         assert.deepEqual(events[0].detail, {
             card,
             ability: 1,
+            menuWasShown: true,
         });
     });
 });

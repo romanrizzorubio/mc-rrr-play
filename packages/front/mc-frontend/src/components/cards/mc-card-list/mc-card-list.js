@@ -154,7 +154,7 @@ export class HandComponent extends LitElement {
         return e => {
             e.stopPropagation();
 
-            const {option} = e.detail;
+            const {option, menuWasShown} = e.detail;
             const {cards} = this;
 
             const abilityIndex = option.substring(ABILITY_ID.length, option.length);
@@ -165,6 +165,7 @@ export class HandComponent extends LitElement {
                     ability: parseInt(abilityIndex),
                     card: cards[index],
                     cardIndex: index,
+                    ...(menuWasShown ? {menuWasShown: true} : {}),
                 }
             }));
         };

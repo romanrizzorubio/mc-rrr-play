@@ -25,6 +25,26 @@ import {
 import {Engine} from '../../engine/engine.js';
 
 export const resolveNumericKeyword = (value, match) => {
+    if (value && typeof value === 'object' && !Array.isArray(value) &&
+        (Object.hasOwn(value, 'fixed') ||
+            Object.hasOwn(value, 'perPlayer'))) {
+        const {fixed, perPlayer} = value;
+        if (Object.keys(value).length !== 2 ||
+            !Number.isFinite(fixed) ||
+            !Number.isFinite(perPlayer)) {
+            throw new TypeError(
+                'Numeric keywords must use {fixed, perPlayer}.'
+            );
+        }
+        if (!Number.isFinite(match?.numPlayers)) {
+            throw new TypeError(
+                'Per-player numeric keywords require a match with a valid player count.'
+            );
+        }
+
+        return fixed + perPlayer * match.numPlayers;
+    }
+
     if (!Array.isArray(value)) {
         return value;
     }

@@ -16,6 +16,7 @@ import {ResolveBoostEffect} from './resolve-boost-effect.js';
 export class EnemyActivationEffect extends Effect {
     constructor({
         enemy,
+        enemyCondition,
         enemyType,
         giveBoost = true,
         player,
@@ -24,6 +25,7 @@ export class EnemyActivationEffect extends Effect {
 
         this.enemy = enemy;
         this.configuredEnemy = enemy;
+        this.enemyCondition = enemyCondition ?? this.condition;
         this.enemyType = enemyType;
         this.giveBoost = giveBoost;
         this.player = player;
@@ -234,7 +236,7 @@ export class EnemyActivationEffect extends Effect {
     async prepare(params) {
         this.resetForResolution();
         this.player = params.player;
-        const excludeAttacker = getConditionExcludePaths(this.condition)
+        const excludeAttacker = getConditionExcludePaths(this.enemyCondition)
             .includes('effect.enemy');
         if (excludeAttacker && !this.enemy) {
             await this.selectEnemy({...params, effect: this});
@@ -322,7 +324,7 @@ export class EnemyActivationEffect extends Effect {
 
         const filter = await this.getEnemyTargetFilter(params);
         const validTarget = new ValidTarget({
-            condition: this.condition,
+            condition: this.enemyCondition,
             effect: this,
             filter,
             match: this.match,

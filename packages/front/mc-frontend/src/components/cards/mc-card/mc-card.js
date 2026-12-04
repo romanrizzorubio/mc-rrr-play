@@ -476,7 +476,7 @@ export class CardComponent extends LitElement {
             },
         }));
     }
-    dispatchMenuOption(option) {
+    dispatchMenuOption(option, menuWasShown = false) {
         if (option.id === MENU_OPTION_VIEW_TUCKED_CARDS) {
             this.handleViewTuckedCards();
         } else if (option.basicActivation) {
@@ -494,9 +494,25 @@ export class CardComponent extends LitElement {
                 composed: true,
                 detail: {
                     option: option.id,
+                    ...(menuWasShown ? {menuWasShown: true} : {}),
                 },
             }));
         }
+    }
+    dispatchChangeMenu() {
+        this.dispatchEvent(new CustomEvent('change-menu', {
+            bubbles: true,
+            composed: true,
+            detail: {
+                card: this.card,
+                menuOptions: this.menuOptions,
+                callback: ({selected} = {}) => {
+                    if (selected) {
+                        this.dispatchMenuOption(selected, true);
+                    }
+                },
+            },
+        }));
     }
     clearPendingSingleClick() {
         if (this._pendingSingleClickTimeout !== undefined) {
@@ -556,14 +572,7 @@ export class CardComponent extends LitElement {
             if (availableOptions.length === 1) {
                 this.dispatchMenuOption(availableOptions[0]);
             } else {
-                this.dispatchEvent(new CustomEvent('change-menu', {
-                    bubbles: true,
-                    composed: true,
-                    detail: {
-                        card: this.card,
-                        menuOptions: this.menuOptions,
-                    }
-                }));
+                this.dispatchChangeMenu();
             }
         } else if (this.basicActivation) {
             this.dispatchEvent(new CustomEvent('basic-activation', {
@@ -577,14 +586,7 @@ export class CardComponent extends LitElement {
         } else if (this.tuckedCards?.length && !hasOtherAction) {
             this.handleViewTuckedCards();
         } else if (this.menuOptions.length) {
-            this.dispatchEvent(new CustomEvent('change-menu', {
-                bubbles: true,
-                composed: true,
-                detail: {
-                    card: this.card,
-                    menuOptions: this.menuOptions,
-                }
-            }));
+            this.dispatchChangeMenu();
         } else {
             this.dispatchCardClick();
         }
@@ -792,7 +794,8 @@ export class CardComponent extends LitElement {
             bubbles: true,
             composed: true,
             detail: {
-                option: e.target.id
+                option: e.target.id,
+                menuWasShown: true,
             }
         }));
 

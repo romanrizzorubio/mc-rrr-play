@@ -25,7 +25,6 @@ import {
     EFFECT_REMOVE_COUNTER,
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEVERAL_ATTACKS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SIMULTANEOUS,
     EFFECT_STORE_BOOST,
     EFFECT_SURGE,
@@ -38,7 +37,6 @@ import {
     TARGET_CARD,
     TARGET_ENVIRONMENT,
     TARGET_PLAYER_LOWEST_HERO_LIFE,
-    TARGET_SCENARIO,
     TARGET_SIDE,
     TARGET_VILLAIN,
     TARGET_YOU,
@@ -359,12 +357,6 @@ const scenarioSetup = {
                                 PLACE_ENCOUNTER_DECK_CARDS,
                                 PLACE_ENCOUNTER_DISCARD,
                             ],
-                        },
-                    },
-                    {
-                        type: EFFECT_SHUFFLE_DECK,
-                        params: {
-                            target: TARGET_SCENARIO,
                         },
                     },
                 ],

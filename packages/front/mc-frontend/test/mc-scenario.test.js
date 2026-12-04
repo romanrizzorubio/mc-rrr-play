@@ -42,6 +42,34 @@ const assertUnprintedStatsForwarded = (template, unprintedStats) => {
 };
 
 describe('Scenario component', () => {
+    test('forwards popup-menu context when selecting a scenario action', () => {
+        const card = {id: 'scenario-card'};
+        const events = [];
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            dispatchEvent: event => events.push(event),
+        });
+        let propagationStopped = false;
+
+        component.handleCardMenuClick({
+            detail: {
+                card,
+                ability: 0,
+                menuWasShown: true,
+            },
+            stopPropagation() {
+                propagationStopped = true;
+            },
+        });
+
+        assert.equal(propagationStopped, true);
+        assert.equal(events[0].type, 'ability');
+        assert.deepEqual(events[0].detail, {
+            card,
+            ability: 0,
+            menuWasShown: true,
+        });
+    });
+
     test('keeps the environment area inside the plans panel when occupied', () => {
         const zone = {cards: [{isEnvironment: true}]};
         const component = Object.assign(Object.create(McScenario.prototype), {

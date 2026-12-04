@@ -175,7 +175,7 @@ export class EnemyAttackEffect extends AttackEffect(EnemyActivationEffect) {
         const validTargets = await this.getValidTarget(params);
         const filter = await this.getEnemyTargetFilter(params);
         const enemyTarget = new ValidTarget({
-            condition: this.condition,
+            condition: this.enemyCondition,
             effect: this,
             filter,
             match: this.match,
@@ -190,7 +190,7 @@ export class EnemyAttackEffect extends AttackEffect(EnemyActivationEffect) {
                 source: this.source ?? params.source,
                 target: this.enemyType,
             });
-        if (getConditionExcludePaths(this.condition)
+        if (getConditionExcludePaths(this.enemyCondition)
             .includes('effect.enemy')) {
             if (this.enemyTargetEffect && !validTargets.length &&
                 !this.enemy && validEnemies.length) {

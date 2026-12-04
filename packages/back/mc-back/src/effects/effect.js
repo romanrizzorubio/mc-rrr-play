@@ -380,10 +380,14 @@ export class Effect extends Engine {
 
         const validTarget = await this.getValidTarget(params);
 
+        if (this.selectUpTo) {
+            return validTarget.length > 0 && this.selectCount !== 0;
+        }
+
         if (validTarget.length) {
             return true;
         }
-        if ((this.selectUpTo || this.selectCount === 0) &&
+        if (this.selectCount === 0 &&
             Array.isArray(this.selectedTarget)) {
             return true;
         }

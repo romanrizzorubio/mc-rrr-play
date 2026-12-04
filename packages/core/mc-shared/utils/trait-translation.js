@@ -1,5 +1,6 @@
 const TRAIT_LABELS = {
     aerial: 'Aéreo',
+    'accuser corps': 'Cuerpo de acusadores',
     ants: 'Hormigas',
     arrow: 'Flecha',
     asgard: 'Asgard',

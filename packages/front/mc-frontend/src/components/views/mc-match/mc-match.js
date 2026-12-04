@@ -207,7 +207,7 @@ export class MatchComponent extends LitElement {
             return;
         }
 
-        const {card, ability} = e.detail;
+        const {card, ability, menuWasShown} = e.detail;
 
         this.dispatchEvent(new CustomEvent('ability', {
             bubbles: true,
@@ -215,6 +215,7 @@ export class MatchComponent extends LitElement {
             detail: {
                 card,
                 ability,
+                ...(menuWasShown ? {menuWasShown: true} : {}),
                 playerId: this.getPlayerIdentifier(player),
             }
         }));
@@ -860,6 +861,8 @@ export class MatchComponent extends LitElement {
                     .dragResourcePayment="${this.dragResourcePayment}"
                     @ability="${event => this.handleAbility(event, player)}"
                     @attached-card-click="${event =>
+                        this.handleAbility(event, player)}"
+                    @game-zone-menu-click="${event =>
                         this.handleAbility(event, player)}"
                 ></mc-scenario>
             </div>

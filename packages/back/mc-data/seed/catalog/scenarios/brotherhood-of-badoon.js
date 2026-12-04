@@ -35,7 +35,6 @@ import {
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEARCH_CARDS,
     EFFECT_SHOW_CARDS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_STORE_BOOST,
@@ -260,10 +259,6 @@ const drangStageTwo = {
                                                     PLACE_ENCOUNTER_DISCARD,
                                                 ],
                                             },
-                                        },
-                                        {
-                                            type: EFFECT_SHUFFLE_DECK,
-                                            params: {target: TARGET_SCENARIO},
                                         },
                                     ],
                                 },

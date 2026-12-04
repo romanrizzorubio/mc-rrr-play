@@ -32,7 +32,6 @@ import {
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_PLACE_THREAT,
     EFFECT_SEARCH_CARD_REVEAL,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SPEND,
     EFFECT_SURGE,
     EFFECT_STUN,
@@ -50,7 +49,6 @@ import {
     TARGET_ENCOUNTER_DECK,
     TARGET_INITIAL_PLAYER,
     TARGET_MAIN_SCHEME,
-    TARGET_SCENARIO,
     TARGET_THIS,
     TARGET_ATTACHED,
     TARGET_VILLAIN,
@@ -154,12 +152,6 @@ const villainCards = [
                                             ],
                                         },
                                     },
-                                    {
-                                        'type': EFFECT_SHUFFLE_DECK,
-                                        'params': {
-                                            'target': TARGET_SCENARIO,
-                                        },
-                                    },
                                 ],
                             },
                         },
@@ -228,12 +220,6 @@ export default {
                                                         'places': [
                                                             PLACE_ENCOUNTER_DECK_CARDS,
                                                         ],
-                                                    },
-                                                },
-                                                {
-                                                    'type': EFFECT_SHUFFLE_DECK,
-                                                    'params': {
-                                                        'target': TARGET_SCENARIO,
                                                     },
                                                 },
                                             ],

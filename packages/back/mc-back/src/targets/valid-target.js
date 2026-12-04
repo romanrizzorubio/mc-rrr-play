@@ -477,7 +477,7 @@ export class ValidTarget extends Engine {
             const count = selectUpTo ?
                 Math.min(validTarget.length, selectCount ?? validTarget.length) :
                 selectCount;
-            const minCount = selectUpTo ? 0 : count;
+            const minCount = selectUpTo ? 1 : count;
             const targetDialogData = await this.getTargetDialogData(
                 validTarget,
                 params

@@ -44,6 +44,19 @@ describe('keywords', () => {
         assert.equal(keywords.uses, 3);
     });
 
+    test('numeric keyword values support fixed and per-player amounts', () => {
+        const match = {numPlayers: 2};
+        const keywords = new Keywords({
+            match,
+            [KEYWORD_USES]: {fixed: 1, perPlayer: 1},
+        });
+
+        assert.equal(keywords.uses, 3);
+
+        match.numPlayers = 1;
+        assert.equal(keywords.uses, 2);
+    });
+
     test('AddKeywordEffect resolves per-player values for numeric keyword modifiers', async () => {
         const match = {numPlayers: 3};
         const source = {isInPlay: true};

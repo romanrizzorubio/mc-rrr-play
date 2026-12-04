@@ -1,4 +1,5 @@
 export const TRAIT_AERIAL = 'aerial';
+export const TRAIT_ACCUSER_CORPS = 'accuser corps';
 export const TRAIT_ANTS = 'ants';
 export const TRAIT_ARROW = 'arrow';
 export const TRAIT_ASGARD = 'asgard';

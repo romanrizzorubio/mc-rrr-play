@@ -732,11 +732,16 @@ export class McMatchPage extends LitElement {
         });
     }
     async handleAbility(e) {
-        const {card, ability, playerId = this.player} = e.detail;
+        const {
+            card,
+            ability,
+            playerId = this.player,
+            menuWasShown = false,
+        } = e.detail;
 
         try {
             const abilityConfig = card?.abilities?.[Number(ability)];
-            if (abilityConfig?.requiresConfirmation) {
+            if (abilityConfig?.requiresConfirmation && !menuWasShown) {
                 if (!this.canInteractFor(playerId)) {
                     return;
                 }

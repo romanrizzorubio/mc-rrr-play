@@ -16,7 +16,7 @@ export class StunEffect extends Effect {
             {...params, match: this.match},
         );
 
-        return this.selectUpTo || super.canRun(params);
+        return super.canRun(params);
     }
     async resolveParams(params) {
         const resolvedParams = await super.resolveParams(params);
