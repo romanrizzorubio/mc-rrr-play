@@ -130,7 +130,7 @@ describe('EngageEffect', () => {
             assert.equal(scenario.deck.cards.includes(card), false);
             assert.equal(scenario.deck.discardPile.includes(card), false);
             assert.deepEqual(player.gameZone.minions, [card]);
-            assert.equal(card.controller, player);
+            assert.equal(card.controller, scenario);
             assert.equal(card.engaged, player);
             assert.equal(card.damage, 0);
             assert.deepEqual(dialogs, [{
@@ -202,14 +202,16 @@ describe('EngageEffect', () => {
 
     test('EngageEffect does not re-engage a minion with its current player', async () => {
         const player = createPlayer();
+        const scenario = {};
         const minion = {
+            controller: scenario,
             engaged: player,
             isInPlay: true,
             isMinion: true,
         };
         player.engage(minion);
         const triggerCalls = [];
-        const match = {};
+        const match = {scenario};
         const effect = new EngageEffect({
             cardSource: 'effects.0.selectedTarget',
             match,
@@ -234,21 +236,23 @@ describe('EngageEffect', () => {
             Array.isArray(triggerTypes) ? triggerTypes : [triggerTypes]);
         assert.equal(effect.resolved, false);
         assert.deepEqual(player.gameZone.minions, [minion]);
+        assert.equal(minion.controller, scenario);
         assert.equal(triggeredTypes.includes(TRIGGER_ENGAGE_HERO), false);
     });
 
     test('EngageEffect triggers engagement, but not enter-play, when changing players', async () => {
         const previousPlayer = createPlayer();
         const player = createPlayer();
+        const scenario = {};
         const minion = {
-            controller: previousPlayer,
+            controller: scenario,
             engaged: previousPlayer,
             isInPlay: true,
             isMinion: true,
         };
         previousPlayer.engage(minion);
         const triggerCalls = [];
-        const match = {};
+        const match = {scenario};
         const effect = new EngageEffect({
             cardSource: 'effects.0.selectedTarget',
             match,
@@ -273,7 +277,7 @@ describe('EngageEffect', () => {
             Array.isArray(triggerTypes) ? triggerTypes : [triggerTypes]);
         assert.deepEqual(previousPlayer.gameZone.minions, []);
         assert.deepEqual(player.gameZone.minions, [minion]);
-        assert.equal(minion.controller, player);
+        assert.equal(minion.controller, scenario);
         assert.equal(minion.engaged, player);
         assert.equal(triggeredTypes.includes(TRIGGER_ENGAGE_HERO), true);
         assert.equal(triggeredTypes.includes(TRIGGER_CARD_ENTER_PLAY), false);

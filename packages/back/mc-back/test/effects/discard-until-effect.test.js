@@ -233,7 +233,7 @@ describe('discard until and engage effects', () => {
         }]);
     });
 
-    test('EngageEffect assigns a minion to the player it engages', async () => {
+    test('EngageEffect keeps scenario control when engaging a minion to a player', async () => {
         const resolvingPlayer = {};
         const engagedMinions = [];
         const events = [];
@@ -268,9 +268,11 @@ describe('discard until and engage effects', () => {
                 this.discardPile.splice(this.discardPile.indexOf(card), 1);
             },
         };
-        minion.owner = {deck};
+        const scenario = {deck};
+        minion.owner = scenario;
 
         const match = {
+            scenario,
             async openDialog(dialog) {
                 assert.equal(minion.engaged, initialPlayer);
                 assert.deepEqual(engagedMinions, [minion]);
@@ -287,7 +289,7 @@ describe('discard until and engage effects', () => {
 
         await effect.execute({player: resolvingPlayer});
 
-        assert.equal(minion.controller, initialPlayer);
+        assert.equal(minion.controller, scenario);
         assert.equal(minion.engaged, initialPlayer);
         assert.deepEqual(engagedMinions, [minion]);
         assert.deepEqual(events, ['engage', 'refresh', 'dialog']);

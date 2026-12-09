@@ -29,6 +29,7 @@ describe('PutFacedownCardInPlayEffect', () => {
             assert.equal(drone.isFacedownCard, true);
             assert.equal(drone.isMinion, true);
             assert.equal(drone.engaged, player);
+            assert.strictEqual(drone.controller, context.scenario);
             assert.deepEqual(drone.faceDown, []);
             assert.deepEqual(drone.traits, [TRAIT_DRONE]);
             assert.equal(drone.attack, 1);
