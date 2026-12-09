@@ -1,5 +1,10 @@
-import {DIALOG_SELECT_PLACES} from 'mc-shared';
+import {
+    DIALOG_SELECT_PLACES,
+    PLACE_DECK,
+    PLACE_ENCOUNTER_DECK_CARDS,
+} from 'mc-shared';
 import {checkCondition, path} from '../engine/utils.js';
+import {EFFECT_RESOLUTION_CONTEXT} from '../utils/effect-resolution-context.js';
 import {ValidTarget} from '../targets/valid-target.js';
 import {
     removeFromPlace,
@@ -8,6 +13,7 @@ import {
 
 import {Effect} from './effect.js';
 import {RevealEncounterEffect} from './reveal-encounter-effect.js';
+import {ShuffleDeckEffect} from './shuffle-deck-effect.js';
 
 export class SearchCardAndRevealEffect extends Effect {
     constructor({
@@ -38,6 +44,7 @@ export class SearchCardAndRevealEffect extends Effect {
         this.hasEnteredGame = false;
         this.hasResolvedCard = false;
         this.location = undefined;
+        this.searchedDecks = new Map();
     }
     resetResolutionData() {
         super.resetResolutionData();
@@ -45,6 +52,7 @@ export class SearchCardAndRevealEffect extends Effect {
         this.hasEnteredGame = false;
         this.hasResolvedCard = false;
         this.location = undefined;
+        this.searchedDecks.clear();
     }
     getExcludedNames(params) {
         return new Set(this.excludeNames.flatMap(excludePath => {
@@ -85,6 +93,62 @@ export class SearchCardAndRevealEffect extends Effect {
             player,
         });
     }
+    trackSearchedDeck(place, player, params) {
+        if (place !== PLACE_DECK &&
+            place !== PLACE_ENCOUNTER_DECK_CARDS) {
+            return;
+        }
+
+        const match = params.match ?? this.match;
+        const target = place === PLACE_DECK ? player : match?.scenario;
+        if (!target) {
+            throw new TypeError(
+                'SearchCardAndRevealEffect requires match context to shuffle searched decks.'
+            );
+        }
+
+        const deck = target.deck;
+        if (!deck) {
+            throw new TypeError(
+                'SearchCardAndRevealEffect requires a deck for the searched location.'
+            );
+        }
+
+        this.searchedDecks.set(deck, target);
+    }
+    async shuffleSearchedDecks(params) {
+        const searchedDecks = [...this.searchedDecks];
+        for (const [deck] of searchedDecks) {
+            if (!deck || typeof deck.shuffle !== 'function' ||
+                typeof deck.refresh !== 'function') {
+                throw new TypeError(
+                    'SearchCardAndRevealEffect requires searched decks to support shuffling and refreshing.'
+                );
+            }
+        }
+
+        const resolutionContext = params[EFFECT_RESOLUTION_CONTEXT];
+        if (resolutionContext) {
+            for (const [deck, target] of searchedDecks) {
+                resolutionContext.afterResolution.set(deck, () =>
+                    this.shuffleSearchedDeck(deck, target, params));
+            }
+
+            return;
+        }
+
+        for (const [deck, target] of searchedDecks) {
+            await this.shuffleSearchedDeck(deck, target, params);
+        }
+    }
+    async shuffleSearchedDeck(deck, target, params) {
+        const shuffleEffect = new ShuffleDeckEffect({
+            match: params.match ?? this.match,
+            selectedTarget: target,
+        });
+        await shuffleEffect.execute(params);
+        await deck.refresh();
+    }
     isFullResolved() {
         return this.hasResolvedCard;
     }
@@ -92,6 +156,7 @@ export class SearchCardAndRevealEffect extends Effect {
         const revealEncounterEffect = new RevealEncounterEffect({
             selectedTarget: card,
             match: this.match,
+            fromEncounterDeck: place === PLACE_ENCOUNTER_DECK_CARDS,
         });
 
         await revealEncounterEffect.runEffect({
@@ -111,9 +176,11 @@ export class SearchCardAndRevealEffect extends Effect {
 
         this.hasEnteredGame = false;
         this.hasResolvedCard = false;
+        this.searchedDecks.clear();
         if (revealAll) {
             const cards = [];
             for (const place of places) {
+                this.trackSearchedDeck(place, player, params);
                 const searched = this.search(place, player, params);
 
                 await this.removeRevealed(place, searched, player);
@@ -123,10 +190,10 @@ export class SearchCardAndRevealEffect extends Effect {
             await this.promisesSequential(cards, async ({card, place}) => {
                 await this.reveal(card, params, place);
             });
-
         } else {
             const seenNames = new Set();
             const cardPlaces = places.reduce((ret, place) => {
+                this.trackSearchedDeck(place, player, params);
                 const cardsPlace = this.search(place, player, params);
                 const distinctNames = cardsPlace.filter(card => {
                     if (typeof card.name !== 'string' || !card.name) {
@@ -198,5 +265,7 @@ export class SearchCardAndRevealEffect extends Effect {
                 await this.reveal(card, params, place);
             }
         }
+
+        await this.shuffleSearchedDecks(params);
     }
 }

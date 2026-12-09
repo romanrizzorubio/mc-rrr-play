@@ -86,9 +86,16 @@ describe('enemy attack responses', () => {
                 return {name: this.name, attack: 1};
             },
         };
+        const match = {
+            activationsFactory: {
+                createActivation: () => ({
+                    async prepareTargetValidation() {},
+                }),
+            },
+        };
         const attack = new EnemyAttackEffect({
             enemy: scorpion,
-            match: {},
+            match,
             selectedTarget: hero,
         });
         let dialog;

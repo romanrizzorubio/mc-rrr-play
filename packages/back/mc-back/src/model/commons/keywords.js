@@ -1,6 +1,50 @@
+import {
+    KEYWORD_GUARD,
+    KEYWORD_HINT,
+    KEYWORD_HINDER,
+    KEYWORD_INCITE,
+    KEYWORD_OVERKILL,
+    KEYWORD_PATROL,
+    KEYWORD_PERIL,
+    KEYWORD_PERMANENT,
+    KEYWORD_PIERCING,
+    KEYWORD_QUICK_STRIKE,
+    KEYWORD_RANGED,
+    KEYWORD_RESTRICTED,
+    KEYWORD_RETALIATE,
+    KEYWORD_SETUP,
+    KEYWORD_STALWART,
+    KEYWORD_SURGE,
+    KEYWORD_TEAM_UP,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_USES,
+    KEYWORD_VILLAINOUS,
+    KEYWORD_VICTORY,
+} from 'mc-shared';
+
 import {Engine} from '../../engine/engine.js';
 
 export const resolveNumericKeyword = (value, match) => {
+    if (value && typeof value === 'object' && !Array.isArray(value) &&
+        (Object.hasOwn(value, 'fixed') ||
+            Object.hasOwn(value, 'perPlayer'))) {
+        const {fixed, perPlayer} = value;
+        if (Object.keys(value).length !== 2 ||
+            !Number.isFinite(fixed) ||
+            !Number.isFinite(perPlayer)) {
+            throw new TypeError(
+                'Numeric keywords must use {fixed, perPlayer}.'
+            );
+        }
+        if (!Number.isFinite(match?.numPlayers)) {
+            throw new TypeError(
+                'Per-player numeric keywords require a match with a valid player count.'
+            );
+        }
+
+        return fixed + perPlayer * match.numPlayers;
+    }
+
     if (!Array.isArray(value)) {
         return value;
     }
@@ -27,27 +71,27 @@ export const resolveNumericKeyword = (value, match) => {
 export class Keywords extends Engine {
     constructor(params = {}) {
         const {
-            guard = false,
-            patrol = false,
-            peril = false,
-            permanent = false,
-            setup = false,
-            toughness = false,
-            quickStrike = false,
-            surge = false,
-            stalwart = false,
-            villainous = false,
-            overkill = false,
-            piercing = false,
-            ranged = false,
-            restricted = false,
-            incite = 0,
-            hinder = 0,
-            retaliate = 0,
-            victory = 0,
-            teamUp,
-            uses,
-            hint,
+            [KEYWORD_GUARD]: guard = false,
+            [KEYWORD_PATROL]: patrol = false,
+            [KEYWORD_PERIL]: peril = false,
+            [KEYWORD_PERMANENT]: permanent = false,
+            [KEYWORD_SETUP]: setup = false,
+            [KEYWORD_TOUGHNESS]: toughness = false,
+            [KEYWORD_QUICK_STRIKE]: quickStrike = false,
+            [KEYWORD_SURGE]: surge = false,
+            [KEYWORD_STALWART]: stalwart = false,
+            [KEYWORD_VILLAINOUS]: villainous = false,
+            [KEYWORD_OVERKILL]: overkill = false,
+            [KEYWORD_PIERCING]: piercing = false,
+            [KEYWORD_RANGED]: ranged = false,
+            [KEYWORD_RESTRICTED]: restricted = false,
+            [KEYWORD_INCITE]: incite = 0,
+            [KEYWORD_HINDER]: hinder = 0,
+            [KEYWORD_RETALIATE]: retaliate = 0,
+            [KEYWORD_VICTORY]: victory = 0,
+            [KEYWORD_TEAM_UP]: teamUp,
+            [KEYWORD_USES]: uses,
+            [KEYWORD_HINT]: hint,
             match,
         } = params;
         super(params);
@@ -79,7 +123,7 @@ export class Keywords extends Engine {
         this._hinder = hinder;
         this._retaliate = retaliate;
         this._victory = victory;
-        this._hasVictory = Object.hasOwn(params, 'victory');
+        this._hasVictory = Object.hasOwn(params, KEYWORD_VICTORY);
         this.teamUp = teamUp ? [...teamUp] : undefined;
         this._uses = uses;
         this._hint = hint;

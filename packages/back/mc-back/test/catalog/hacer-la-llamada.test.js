@@ -4,9 +4,12 @@ import {describe, test} from 'node:test';
 import {
     ABILITY_ACTION,
     CARD_TYPE_ALLY,
+    CARD_TYPE_RESOURCE,
     DIALOG_SELECT_CARD,
+    DIALOG_PAY_COST,
     DIALOG_SELECT_TARGET,
     EFFECT_SEARCH_CARDS,
+    RESOURCE_PHYSICAL,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import {Deck} from '../../src/model/match/deck.js';
@@ -18,6 +21,7 @@ import {MatchFactory} from '../../src/factory/match-factory.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import leadershipEvents from '../../../mc-data/seed/catalog/aspects/leadership/events.js';
 import leadershipSupports from '../../../mc-data/seed/catalog/aspects/leadership/supports.js';
+import basicSupports from '../../../mc-data/seed/catalog/aspects/basic/supports.js';
 
 describe('Hacer la llamada', () => {
     test('allows cancelling the ally selection', () => {
@@ -185,5 +189,125 @@ describe('Hacer la llamada', () => {
         assert.ok(!player.allies.includes(alliesInPlay[0]));
         assert.ok(player.deck.discardPile.includes(alliesInPlay[0]));
         assert.ok(player.allies.includes(allyFromDiscard));
+    });
+
+    test('applies Helitransporte reduction to the ally paid for by the event', async () => {
+        const {heroes} = await loadCatalog();
+        const match = new Match({
+            mc: {mcSocket: {send() {}}},
+            name: 'hacer-la-llamada-helicarrier-test',
+        });
+        match.scenario = {gameZone: {cards: []}};
+
+        const matchFactory = new MatchFactory(match);
+        const player = match.createPlayer({
+            name: 'Test player',
+            superhero: matchFactory.createSuperhero(heroes[0].config),
+            initial: true,
+        });
+        player.gameZone = new PlayerZone({owner: player});
+        player.deck = new Deck({owner: player, isPlayerDeck: true});
+        player.deck.cards.push({id: 'remaining-deck-card'});
+        player.deck.refresh = async () => {};
+        player.gameZone.refresh = async () => {};
+        player.hand.refresh = async () => {};
+
+        const cardsFactory = matchFactory.cardsFactory;
+        const helicarrierConfig = basicSupports.find(({_id}) =>
+            _id === 'basic-helicarrier');
+        assert.ok(helicarrierConfig);
+        const helicarrier = cardsFactory.createGameCardFromConfig(
+            helicarrierConfig.card,
+            {index: 1, owner: player},
+        );
+        helicarrier.controller = player;
+        player.gameZone.addToGameZone(helicarrier);
+        await helicarrier.initTriggers({match, player});
+
+        const ally = cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Aliado de prueba',
+                cost: 2,
+                attack: 1,
+                thwart: 1,
+                hitPoints: 2,
+            },
+        }, {index: 2, owner: player});
+        player.deck.discardPile.push(ally);
+
+        const makeTheCall = leadershipEvents.find(({_id}) =>
+            _id === 'leadership-hacer-la-llamada');
+        assert.ok(makeTheCall);
+        const event = cardsFactory.createGameCardFromConfig({
+            ...makeTheCall.card,
+            params: {...makeTheCall.card.params},
+        }, {index: 3, owner: player});
+        const resource = cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_RESOURCE,
+            params: {
+                name: 'Recurso físico',
+                resources: [RESOURCE_PHYSICAL],
+            },
+        }, {index: 4, owner: player});
+        player.hand.cards.push(event, resource);
+
+        const dialogs = [];
+        match.openDialog = async dialog => {
+            dialogs.push(dialog);
+            if (dialog.dialogType === DIALOG_SELECT_TARGET) {
+                return {
+                    selected: dialog.data.cards.find(({id}) =>
+                        id === player.id),
+                };
+            }
+            if (dialog.dialogType === DIALOG_SELECT_CARD) {
+                return {selected: [{id: ally.id}]};
+            }
+            if (dialog.dialogType === DIALOG_PAY_COST) {
+                return {
+                    paid: {
+                        generators: [],
+                        hand: dialog.data.cards.hand.slice(0, dialog.data.cost),
+                    },
+                    resources: Array(dialog.data.cost).fill(RESOURCE_PHYSICAL),
+                };
+            }
+
+            throw new Error(`Unexpected dialog: ${dialog.dialogType}`);
+        };
+
+        const [helicarrierAbility] = helicarrier.abilities;
+        const activationParams = {
+            card: helicarrier,
+            match,
+            player,
+        };
+        const prepared = await helicarrierAbility.prepareToResolve(
+            activationParams
+        );
+        assert.equal(prepared.canRun, true);
+        await helicarrierAbility.resolveAbility({
+            ...activationParams,
+            preselectedTarget: prepared.preselectedTarget,
+        });
+
+        const playCardEffect = new PlayCardEffect({
+            abilityType: ABILITY_ACTION,
+            card: event,
+            match,
+        });
+        await playCardEffect.runEffect({card: event, match, player});
+
+        const paymentDialog = dialogs.find(({dialogType}) =>
+            dialogType === DIALOG_PAY_COST);
+        assert.ok(paymentDialog);
+        assert.equal(paymentDialog.data.cost, 1);
+        assert.equal(paymentDialog.data.card.name, ally.name);
+        assert.equal(playCardEffect.played, true);
+        assert.ok(player.allies.includes(ally));
+        assert.ok(!player.deck.discardPile.includes(ally));
+        assert.ok(!player.hand.cards.includes(resource));
+        assert.equal(match.lasting.length, 0);
     });
 });

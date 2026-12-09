@@ -31,7 +31,13 @@ import {SelectDiscardCardEffect} from '../../src/effects/select-discard-card-eff
 import {SelectDiscardToFindCardEffect} from '../../src/effects/select-discard-to-find-card-effect.js';
 import {SimultaneousEffect} from '../../src/effects/simultaneous-effect.js';
 import {SpendEffect} from '../../src/effects/spend-effect.js';
+import {CostPaymentSession} from '../../src/utils/cost-payment-session.js';
 import {Engine} from '../../src/engine/engine.js';
+import {Match} from '../../src/model/match/match.js';
+import {
+    restoreMatch,
+    serializeMatch,
+} from '../../src/utils/match-serialization.js';
 import {Trigger} from '../../src/triggers/base/trigger.js';
 
 class ResponseCostEffect extends Effect {
@@ -87,6 +93,46 @@ const createResourceGenerator = (
 });
 
 describe('Arrow cost payment', () => {
+    test('does not serialize a printed-cost effect payment session', () => {
+        const card = {cost: 2, name: 'Test ally'};
+        const match = new Match({mc: {}, name: 'cost-session-snapshot'});
+        const effect = new PayPrintedCostEffect({
+            match,
+            selectedTarget: card,
+        });
+        const costPaymentSession = new CostPaymentSession();
+
+        assert.deepEqual(
+            effect.getCostPaymentEffects({card, costPaymentSession}),
+            [effect]
+        );
+        effect.resourceCost.amount = 1;
+        match.pendingCostEffect = effect;
+
+        const snapshot = serializeMatch(match);
+        const effectNode = snapshot.nodes.find(({type}) =>
+            type === 'PayPrintedCostEffect');
+
+        assert.ok(effectNode);
+        assert.equal(
+            effectNode.properties.some(([name]) =>
+                name === 'resourceCostSession'),
+            false
+        );
+
+        const restoredMatch = restoreMatch(snapshot, {});
+        const restoredEffect = restoredMatch.pendingCostEffect;
+        const restoredCard = restoredEffect.selectedTarget;
+
+        assert.equal(restoredEffect.resourceCostSession, undefined);
+        assert.equal(restoredEffect.resourceCost.amount, 1);
+        restoredEffect.getCostPaymentEffects({
+            card: restoredCard,
+            costPaymentSession: new CostPaymentSession(),
+        });
+        assert.equal(restoredEffect.resourceCost.amount, restoredCard.cost);
+    });
+
     test('stages costs in the chosen order and resolves their responses after all costs', async () => {
         const commits = [];
         const paymentOrder = [];

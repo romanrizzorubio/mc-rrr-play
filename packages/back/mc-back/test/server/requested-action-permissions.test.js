@@ -26,7 +26,13 @@ describe('requested actions only grant Action abilities', () => {
             mc: {mcSocket: {send() {}}},
         });
         match.scenario = {
-            gameZone: {cards: [], currentScheme: undefined},
+            gameZone: {
+                cards: [],
+                currentScheme: undefined,
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
             getCard() {},
         };
         const factory = new MatchFactory(match);

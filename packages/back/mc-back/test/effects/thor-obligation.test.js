@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import {describe, test} from 'node:test';
 
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import {MatchFactory} from '../../src/factory/match-factory.js';
@@ -26,7 +26,10 @@ const createThorObligation = async () => {
     player.initPlayer();
     player.gameZone = new PlayerZone({owner: player});
     match.scenario = {
-        gameZone: {searchCards: () => []},
+        gameZone: {
+            inPlayCards: [],
+            searchCards: () => [],
+        },
         schemes: [],
         villain: {},
     };
@@ -60,6 +63,7 @@ const createThorObligation = async () => {
     };
 };
 
+describe('Thor obligation', () => {
 test('Thor obligation discards Mjolnir from play before stunning Thor', async () => {
     const {
         discardOption,
@@ -111,4 +115,5 @@ test('Thor obligation discards Mjolnir from hand before stunning Thor', async ()
     assert.equal(player.deck.discardPile.includes(mjolnir), true);
     assert.equal(superhero.isStunned, true);
     assert.equal(obligationDiscarded(), true);
+});
 });

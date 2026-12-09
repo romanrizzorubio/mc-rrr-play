@@ -1,5 +1,6 @@
 import {Calc} from '../engine/calc.js';
-import {STATUS_STALWART} from 'mc-shared';
+import {calculateKeywordForCards} from '../utils/keyword-utils.js';
+import {KEYWORD_STALWART, STATUS_STALWART} from 'mc-shared';
 import {Effect} from './effect.js';
 
 export class StunEffect extends Effect {
@@ -9,7 +10,13 @@ export class StunEffect extends Effect {
         this.targetCountCalc = params.targetCountCalc;
     }
     async canRun(params) {
-        return this.selectUpTo || super.canRun(params);
+        await calculateKeywordForCards(
+            this.match?.inPlayCards || [],
+            KEYWORD_STALWART,
+            {...params, match: this.match},
+        );
+
+        return super.canRun(params);
     }
     async resolveParams(params) {
         const resolvedParams = await super.resolveParams(params);

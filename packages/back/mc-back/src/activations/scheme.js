@@ -1,5 +1,6 @@
 
 import {
+    KEYWORD_STALWART,
     TRIGGER_THIS_SCHEME,
     TRIGGER_VILLAIN_ACTIVATES,
     TRIGGER_VILLAIN_SCHEMES,
@@ -8,8 +9,11 @@ import {
 import {Activation} from './activation.js';
 
 export class Scheme extends Activation {
-    checkStatus() {
+    async checkStatus(params = {}) {
         const {character} = this;
+        if (typeof character?.getKeywordValue === 'function') {
+            await character.getKeywordValue(KEYWORD_STALWART, params);
+        }
 
         return !character.isConfused;
     }

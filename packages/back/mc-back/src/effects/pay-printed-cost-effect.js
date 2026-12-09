@@ -15,6 +15,7 @@ export class PayPrintedCostEffect extends Effect {
         this.position = position;
         this.isPaid = false;
         this.resourceCost = undefined;
+        this.resourceCostSession = undefined;
     }
 
     isResolved() {
@@ -44,9 +45,31 @@ export class PayPrintedCostEffect extends Effect {
             return [];
         }
 
-        this.resourceCost = new ResourceCost({amount: card.cost});
+        if (this.resourceCostSession !== params.costPaymentSession) {
+            this.resourceCost = undefined;
+            this.resourceCostSession = params.costPaymentSession;
+        }
+        if (!this.resourceCost) {
+            this.resourceCost = new ResourceCost({amount: card.cost});
+        }
 
         return this.resourceCost.requiresPayment ? [this] : [];
+    }
+    applyCostReduction(reduction) {
+        if (!this.resourceCost ||
+            this.resourceCost.amount === RESOURCES_X ||
+            !Number.isSafeInteger(reduction) ||
+            reduction < 0) {
+            return 0;
+        }
+
+        const appliedReduction = Math.min(
+            this.resourceCost.amount,
+            reduction
+        );
+        this.resourceCost.amount -= appliedReduction;
+
+        return appliedReduction;
     }
     getCostPaymentTitle(params) {
         const card = this.getCard(params);
@@ -58,6 +81,15 @@ export class PayPrintedCostEffect extends Effect {
         const card = this.getCard(params);
         const cost = this.resourceCost ??
             new ResourceCost({amount: card.cost});
+        if (!cost.requiresPayment) {
+            return {
+                generators: [],
+                hand: [],
+                resourceRequirements: [],
+                resources: [],
+            };
+        }
+
         const excludedCardIds = session.getResourcePaymentExcludedCardIds();
         const resourceUsage = session.getRemainingResources();
         const payment = cost.amount === RESOURCES_X ?
@@ -103,6 +135,9 @@ export class PayPrintedCostEffect extends Effect {
         const resourceCost = this.resourceCost ??
             new ResourceCost({amount: card.cost});
         if (!resourceCost.requiresPayment) {
+            if (params.costPaymentSession?.hasPayment(this)) {
+                params.costPaymentSession.getPayment(this);
+            }
             this.isPaid = true;
             return;
         }

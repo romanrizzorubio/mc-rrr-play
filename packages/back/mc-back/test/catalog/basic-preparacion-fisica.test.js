@@ -70,6 +70,9 @@ describe('Preparación física', () => {
             gameZone: {
                 currentScheme: undefined,
                 cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
             },
         };
         const matchFactory = new MatchFactory(match);

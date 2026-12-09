@@ -1005,7 +1005,15 @@ describe('Veneno hero', () => {
     test('Starlord deals an encounter card when played and gains Ranged on attack', async () => {
         const {cardsFactory, match, player} = await createVenomFixture();
         const {aspects} = await loadCatalog();
-        match.scenario = {gameZone: {cards: []}, villain: undefined};
+        match.scenario = {
+            gameZone: {
+                cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
+            villain: undefined,
+        };
         match.openDialog = async ({data}) => ({
             selected: data?.cards?.[0],
         });

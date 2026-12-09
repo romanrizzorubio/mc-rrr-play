@@ -69,6 +69,7 @@ export class McListDialog extends McDialog {
         const text = typeof optionText === 'string' ?
             renderTextWithFormatting(optionText) :
             optionText;
+        const itemClass = option.image ? 'image-option' : '';
         const content = option.image ? html`
             <div class="option-content">
                 <img
@@ -82,7 +83,7 @@ export class McListDialog extends McDialog {
 
         if (option.triggers) {
             return html`
-                ${option.text ? html`<md-list-item>
+                ${option.text ? html`<md-list-item class="${itemClass}">
                     <div 
                         slot="headline" 
                         class="title-menu"
@@ -97,6 +98,7 @@ export class McListDialog extends McDialog {
                 <md-list-item
                     interactive
                     type="button"
+                    class="${itemClass}"
                     .disabled="${Boolean(option.disable)}"
                     @click="${this.handleClick(option)}"
                 >

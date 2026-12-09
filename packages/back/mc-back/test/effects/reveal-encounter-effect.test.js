@@ -76,6 +76,42 @@ test('RevealEncounterEffect only shows the supplied encounter card', async () =>
     assert.strictEqual(effect.selectedTarget, topCard);
 });
 
+test('reveal trigger context distinguishes encounter-deck origins', () => {
+    const encounterDeck = {};
+    const match = {scenario: {deck: encounterDeck}};
+    const card = createEncounterCard('deck-origin');
+    const explicitEffect = new RevealEncounterEffect({
+        fromEncounterDeck: true,
+        match,
+        selectedTarget: card,
+    });
+    const inferredEffect = new RevealEncounterEffect({
+        match,
+        selectedTarget: card,
+    });
+    const discardEffect = new RevealEncounterEffect({
+        match,
+        selectedTarget: card,
+    });
+
+    assert.equal(
+        explicitEffect.getTriggersParams({}).fromEncounterDeck,
+        true
+    );
+    assert.equal(
+        inferredEffect.getTriggersParams({
+            effects: [{selectedCardDeck: encounterDeck}],
+        }).fromEncounterDeck,
+        true
+    );
+    assert.equal(
+        discardEffect.getTriggersParams({
+            selectedCardDeck: {},
+        }).fromEncounterDeck,
+        false
+    );
+});
+
 test('first villain-phase treachery reveal is tracked separately for each player', async () => {
     const match = {
         phase: PHASE_VILLAIN,

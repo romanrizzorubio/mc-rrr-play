@@ -858,7 +858,9 @@ describe('Mutagen Formula', () => {
                 this.minions.push(minion);
             },
         };
+        const scenario = {};
         const match = {
+            scenario,
             isUniqueCard() {
                 return false;
             },
@@ -880,6 +882,7 @@ describe('Mutagen Formula', () => {
         });
 
         assert.deepEqual(player.minions, [card]);
+        assert.equal(card.controller, scenario);
         assert.equal(card.engaged, player);
     });
 

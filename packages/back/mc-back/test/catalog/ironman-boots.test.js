@@ -110,6 +110,9 @@ describe('Iron Man Boots', () => {
                 cards: [],
                 currentScheme: undefined,
                 currentVillain: undefined,
+                get inPlayCards() {
+                    return this.cards;
+                },
             },
         };
         const villain = factory.cardsFactory.createGameCardFromConfig({

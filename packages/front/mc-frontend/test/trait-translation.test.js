@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    TRAIT_ACCUSER_CORPS,
     TRAIT_AVENGER,
     TRAIT_ELDER_OF_THE_UNIVERSE,
     TRAIT_GENIUS,
@@ -15,6 +16,10 @@ import {
 import {translateTrait} from '../src/utils/traits.js';
 
 describe('trait translations', () => {
+    test('translates the Accuser Corps trait to Spanish', () => {
+        assert.equal(translateTrait(TRAIT_ACCUSER_CORPS), 'Cuerpo de acusadores');
+    });
+
     test('translates the Avenger trait to Spanish', () => {
         assert.equal(translateTrait(TRAIT_AVENGER), 'Vengador');
     });

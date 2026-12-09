@@ -18,6 +18,7 @@ import {LastingAbility} from '../abilities/misc/lasting-ability.js';
 import {Activation} from '../activations/activation.js';
 import {Delayed} from '../engine/delayed.js';
 import {Effect} from '../effects/effect.js';
+import {PayPrintedCostEffect} from '../effects/pay-printed-cost-effect.js';
 import {Calc} from '../engine/calc.js';
 import {Engine} from '../engine/engine.js';
 import {Lasting} from '../engine/lasting.js';
@@ -125,6 +126,10 @@ const modelTypes = [
 ];
 
 modelTypes.forEach(ModelType => registerSnapshotType(ModelType));
+
+registerSnapshotType(PayPrintedCostEffect, {
+    ignoredProperties: ['resourceCostSession'],
+});
 
 registerSnapshotType(Match, {
     ignoredProperties: [

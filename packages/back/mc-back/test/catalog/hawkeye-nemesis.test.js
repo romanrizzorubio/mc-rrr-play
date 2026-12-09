@@ -88,6 +88,9 @@ const createHawkeyeGame = async ({isHero = true} = {}) => {
         },
         gameZone: {
             cards: [],
+            get inPlayCards() {
+                return this.cards;
+            },
             addToGameZone(card) {
                 if (!this.cards.includes(card)) {
                     this.cards.push(card);

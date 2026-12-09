@@ -10,6 +10,7 @@ export * from './constants/damage-types.js';
 export * from './constants/dialogs.js';
 export * from './constants/effects.js';
 export * from './constants/effect-categories.js';
+export * from './constants/keywords.js';
 export * from './constants/labels.js';
 export * from './constants/match.js';
 export * from './constants/operators.js';

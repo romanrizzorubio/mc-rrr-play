@@ -433,6 +433,32 @@ describe('mc-match-page actions', () => {
         ]);
     });
 
+    test('does not ask for a second confirmation after selecting from a popup menu', async () => {
+        const {page, requests, events} = createTwoHeroPage();
+        const card = {
+            id: 'scenario-action',
+            abilities: [{
+                index: 0,
+                isAction: true,
+                name: 'Usar acción',
+                requiresConfirmation: true,
+            }],
+        };
+
+        await page.handleAbility({
+            detail: {
+                card,
+                ability: 0,
+                menuWasShown: true,
+            },
+        });
+
+        assert.deepEqual(requests, [
+            ['ability', 'seat-1', 'scenario-action', 0],
+        ]);
+        assert.equal(events.length, 0);
+    });
+
     test('uses the controller seat when two heroes have cards with the same printed ID', () => {
         const players = ['1', '2'].map(number => ({
             id: `seat-${number}`, userId: 'account', name: `Ana (${number})`,

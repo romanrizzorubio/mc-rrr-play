@@ -52,7 +52,6 @@ import {
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEARCH_CARDS,
     EFFECT_SIMULTANEOUS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SURGE,
     EFFECT_STUN,
     EFFECT_TOUGH,
@@ -81,6 +80,7 @@ import {
     TRAIT_MUTATED,
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_THIS_GET_ATTACK,
@@ -417,7 +417,14 @@ describe('Zola scenario', () => {
             params: {target: TARGET_ATTACHED, count: 2},
         });
         assert.equal(guardBonus.type, ABILITY_CONSTANT);
-        assert.equal(guardBonus.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(
+            guardBonus.params.trigger,
+            TRIGGER_CHARACTER_GET_KEYWORD,
+        );
+        assert.deepEqual(guardBonus.params.triggerParams, {
+            target: TARGET_ATTACHED,
+            keyword: 'guard',
+        });
         assert.deepEqual(guardBonus.params.effect, {
             type: EFFECT_ADD_KEYWORD,
             params: {
@@ -587,7 +594,7 @@ describe('Zola scenario', () => {
         assert.equal(prison.params.startingThreat, 1);
         assert.equal(prison.params.boost, 0);
         const [whenRevealed, whenDefeated] = prison.params.abilities;
-        const [searchEachPlayer, threatForAllies, shuffleEachDeck] =
+        const [searchEachPlayer, threatForAllies] =
             whenRevealed.params.effect.params.effects;
         const [search, moveToHand, faceDown] =
             searchEachPlayer.params.effect.params.effects;
@@ -618,13 +625,6 @@ describe('Zola scenario', () => {
             formula: CALC_SUM,
             property: 'card.cost',
         });
-        assert.equal(shuffleEachDeck.type, EFFECT_FOR_EACH);
-        assert.equal(shuffleEachDeck.params.target, TARGET_ALL_PLAYERS);
-        assert.equal(
-            shuffleEachDeck.params.effect.type,
-            EFFECT_SHUFFLE_DECK,
-        );
-
         const defeatEffects = whenDefeated.params.effect.params.effects;
         assert.equal(whenDefeated.type, ABILITY_WHEN_DEFEATED);
         assert.deepEqual(
@@ -1030,6 +1030,13 @@ describe('Zola scenario', () => {
             } else {
                 player.deck.discardPile.push(identityAlly);
             }
+            let shuffleCount = 0;
+            const shuffleDeck = player.deck.shuffle.bind(player.deck);
+            player.deck.shuffle = async (...args) => {
+                shuffleCount++;
+
+                return shuffleDeck(...args);
+            };
 
             const prison = matchFactory.cardsFactory.createGameCardFromConfig(
                 prisonConfig,
@@ -1040,7 +1047,7 @@ describe('Zola scenario', () => {
             scenario.gameZone.addToGameZone(prison);
 
             const whenRevealed = prison.abilities[0];
-            const [searchEachPlayer, placeThreat, shuffleEachDeck] =
+            const [searchEachPlayer, placeThreat] =
                 whenRevealed.effect.effects;
             await searchEachPlayer.runEffect({
                 ability: whenRevealed,
@@ -1048,6 +1055,7 @@ describe('Zola scenario', () => {
                 player,
             });
 
+            assert.equal(shuffleCount, 1);
             assert.ok(!player.deck.cards.includes(identityAlly));
             assert.deepEqual(player.deck.discardPile, []);
             assert.deepEqual(player.hand.cards, [aspectAlly]);
@@ -1068,12 +1076,6 @@ describe('Zola scenario', () => {
                 player,
             });
             assert.equal(prison.threat, identityAlly.cost);
-
-            await shuffleEachDeck.runEffect({
-                ability: whenRevealed,
-                match,
-                player,
-            });
 
             const whenDefeated = prison.abilities[1];
             await whenDefeated.effect.runEffect({
@@ -1230,6 +1232,25 @@ describe('Zola scenario', () => {
 
         assert.deepEqual(minion.attached, [attachment]);
         assert.equal(attachment.attachedTo, minion);
+        minion.keywordModifiers = [];
+        const heroSideIndex = player.superhero.sides.findIndex(side =>
+            side.isHero);
+        assert.notEqual(heroSideIndex, -1);
+        player.superhero.selectedSide = heroSideIndex;
+        const basicAttack = player.superhero.currentSide.abilities.find(
+            ability => ability.isBasic && ability.isAttack,
+        );
+        assert.ok(basicAttack);
+        const attackParams = {
+            match,
+            player,
+            card: player.superhero,
+        };
+        assert.equal(await basicAttack.canRun(attackParams), true);
+        const validAttackTargets = await basicAttack.effect
+            .getValidTarget(attackParams);
+        assert.ok(validAttackTargets.flat(Infinity).includes(minion));
+        assert.ok(!validAttackTargets.flat(Infinity).includes(match.villain));
         assert.equal(minion.guard, true);
         assert.equal(await minion.getHitPoints({player}), 6);
         assert.ok(!lowerEligible.attached.length);
@@ -1264,6 +1285,7 @@ describe('Zola scenario', () => {
         await attachment.discard();
 
         assert.deepEqual(minion.attached, []);
+        assert.equal(await minion.getKeywordValue('guard', {player}), false);
         assert.equal(minion.guard, false);
         assert.equal(await minion.getHitPoints({player}), 4);
     });
@@ -1458,33 +1480,27 @@ describe('Zola scenario', () => {
         const {scenarios} = await loadCatalog();
         const {config} = scenarios.find(({_id}) => _id === 'zola');
         const stageTwoAbility = config.villains[1].params.abilities[0];
-        const stageTwoEffects = stageTwoAbility.params.effect.params.effects;
         const stageThreeAbility = config.expertVillains[1].params.abilities[0];
-        const stageThreeEffects = stageThreeAbility.params.effect.params.effects;
-        const stageThreeReveal = stageThreeEffects[0].params.effect;
+        const stageThreeReveal = stageThreeAbility.params.effect.params.effect;
 
         assert.equal(stageTwoAbility.type, ABILITY_WHEN_REVEALED);
-        assert.equal(stageTwoAbility.params.effect.type, EFFECT_CHAINED);
-        assert.equal(stageTwoEffects[0].type, EFFECT_SEARCH_CARD_REVEAL);
-        assert.equal(stageTwoEffects[0].params.condition.name, 'Sujetos de prueba');
-        assert.equal(stageTwoEffects[0].params.firstMatch, undefined);
-        assert.deepEqual(stageTwoEffects[0].params.places, [
+        assert.equal(stageTwoAbility.params.effect.type, EFFECT_SEARCH_CARD_REVEAL);
+        assert.equal(stageTwoAbility.params.effect.params.condition.name, 'Sujetos de prueba');
+        assert.equal(stageTwoAbility.params.effect.params.firstMatch, undefined);
+        assert.deepEqual(stageTwoAbility.params.effect.params.places, [
             PLACE_ENCOUNTER_DECK_CARDS,
             PLACE_ENCOUNTER_DISCARD,
         ]);
-        assert.equal(stageTwoEffects[1].type, EFFECT_SHUFFLE_DECK);
-        assert.equal(stageTwoEffects[1].params.target, TARGET_SCENARIO);
 
         assert.equal(stageThreeAbility.type, ABILITY_WHEN_REVEALED);
-        assert.equal(stageThreeEffects[0].type, EFFECT_FOR_EACH);
-        assert.equal(stageThreeEffects[0].params.target, TARGET_ALL_PLAYERS);
+        assert.equal(stageThreeAbility.params.effect.type, EFFECT_FOR_EACH);
+        assert.equal(stageThreeAbility.params.effect.params.target, TARGET_ALL_PLAYERS);
         assert.equal(stageThreeReveal.type, EFFECT_SEARCH_CARD_REVEAL);
         assert.deepEqual(stageThreeReveal.params.condition, {isMinion: true});
         assert.deepEqual(stageThreeReveal.params.places, [
             PLACE_ENCOUNTER_DECK_CARDS,
             PLACE_ENCOUNTER_DISCARD,
         ]);
-        assert.equal(stageThreeEffects[1].type, EFFECT_SHUFFLE_DECK);
     });
 
     test('distinguishes putting a searched minion into play from revealing one', async () => {
@@ -1495,7 +1511,7 @@ describe('Zola scenario', () => {
         const setupEffects = setup.params.effect.params.effects;
         const playerSetup = setupEffects[1].params.effect.params.effects;
         const stageTwoAbility = stageTwoA.params.abilities[0];
-        const stageTwoEffects = stageTwoAbility.params.effect.params.effects;
+        const stageTwoEffect = stageTwoAbility.params.effect;
 
         assert.equal(setup.type, ABILITY_SETUP);
         assert.equal(setupEffects[0].type, EFFECT_SEARCH_CARD_REVEAL);
@@ -1523,21 +1539,20 @@ describe('Zola scenario', () => {
         assert.equal(setupEffects.length, 2);
 
         assert.equal(stageTwoAbility.type, ABILITY_WHEN_REVEALED);
-        assert.equal(stageTwoEffects[0].type, EFFECT_FOR_EACH);
-        assert.equal(stageTwoEffects[0].params.target, TARGET_ALL_PLAYERS);
-        assert.equal(stageTwoEffects[0].params.effect.type, EFFECT_SEARCH_CARD_REVEAL);
+        assert.equal(stageTwoEffect.type, EFFECT_FOR_EACH);
+        assert.equal(stageTwoEffect.params.target, TARGET_ALL_PLAYERS);
+        assert.equal(stageTwoEffect.params.effect.type, EFFECT_SEARCH_CARD_REVEAL);
         assert.equal(
-            stageTwoEffects[0].params.effect.params.title,
+            stageTwoEffect.params.effect.params.title,
             'Elige el Esbirro a mostrar',
         );
-        assert.deepEqual(stageTwoEffects[0].params.effect.params.condition, {
+        assert.deepEqual(stageTwoEffect.params.effect.params.condition, {
             isMinion: true,
         });
-        assert.deepEqual(stageTwoEffects[0].params.effect.params.places, [
+        assert.deepEqual(stageTwoEffect.params.effect.params.places, [
             PLACE_ENCOUNTER_DECK_CARDS,
             PLACE_ENCOUNTER_DISCARD,
         ]);
-        assert.equal(stageTwoEffects[1].type, EFFECT_SHUFFLE_DECK);
     });
 
     test('adds a test counter after villain step one and resolves at three', async () => {

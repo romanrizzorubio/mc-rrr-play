@@ -45,7 +45,6 @@ import {
     EFFECT_RETURN_FACEDOWN,
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SIMULTANEOUS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SPEND,
     EFFECT_STUN,
     EFFECT_TAKE_DAMAGE,
@@ -63,7 +62,6 @@ import {
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_SCHEME,
-    TARGET_SCENARIO,
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_TRIGGERED_CARD,
@@ -651,12 +649,6 @@ const mainSchemeSetup = () => ({
                                 type: CARD_TYPE_SIDE_SCHEME_SCENARIO,
                             },
                             places: [PLACE_ENCOUNTER_DECK_CARDS],
-                        },
-                    },
-                    {
-                        type: EFFECT_SHUFFLE_DECK,
-                        params: {
-                            target: TARGET_SCENARIO,
                         },
                     },
                 ],

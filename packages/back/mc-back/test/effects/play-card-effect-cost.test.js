@@ -25,6 +25,8 @@ import {PlayCardEffect} from '../../src/effects/play-card-effect.js';
 import {PayPrintedCostEffect} from '../../src/effects/pay-printed-cost-effect.js';
 import {SearchCardsEffect} from '../../src/effects/search-cards-effect.js';
 import {SimultaneousEffect} from '../../src/effects/simultaneous-effect.js';
+import {SpendEffect} from '../../src/effects/spend-effect.js';
+import {SpendXEffect} from '../../src/effects/spend-x-effect.js';
 import {BasicActivationCost} from '../../src/model/costs/basic-activation-cost.js';
 import {CostGroup} from '../../src/model/costs/cost-group.js';
 import {CostPaymentSession} from '../../src/utils/cost-payment-session.js';
@@ -109,6 +111,215 @@ function createPlayCardEffect({
 }
 
 describe('PlayCardEffect payment cost', () => {
+    test('keeps X arrow payments real and applies the reduction to the printed cost', async () => {
+        const card = {
+            cost: 1,
+            currentSide: {abilities: []},
+            id: 'test-event',
+            isEvent: true,
+            name: 'Test event',
+            requirement: [],
+            resourceType: RESOURCE_ANY,
+            toObj: () => ({id: 'test-event', name: 'Test event'}),
+        };
+        const player = {
+            isPlayer: true,
+            async getCardsToPay(_cardToPay, _resourceType, excluded = new Set()) {
+                return {
+                    generators: generators.filter(generator =>
+                        !excluded.has(generator.id)),
+                    hand: [],
+                };
+            },
+            getCard: cardToGet => cardToGet,
+            hand: {
+                getCard: cardToGet => cardToGet,
+            },
+            async spendResourcesX() {
+                return {
+                    generators: [generator],
+                    hand: [],
+                    resources: [RESOURCE_ENERGY],
+                };
+            },
+        };
+        const generator = {
+            abilities: [{
+                isResource: true,
+                resource: RESOURCE_ENERGY,
+            }],
+            id: 'energy-resource',
+            owner: player,
+            async resolveResourceAbility() {},
+            toObj() {
+                return {id: this.id};
+            },
+        };
+        const generators = [generator];
+        const match = {
+            refresh: async () => {},
+            triggerCards: {},
+        };
+        const playCardEffect = new PlayCardEffect({card, match});
+
+        playCardEffect.getCost = async () => card.cost;
+        playCardEffect.modifyCost = -1;
+        const resourceCost = await playCardEffect.getResourceCost(
+            {card, match, player},
+            {deferCostReduction: true}
+        );
+        const spendXEffect = new SpendXEffect({
+            match,
+            resourceType: RESOURCE_ENERGY,
+            selectedTarget: player,
+        });
+        const arrow = new Arrow({cost: spendXEffect, match});
+        const costGroup = new CostGroup({
+            costs: [resourceCost, arrow],
+            match,
+        });
+        const params = {card, match, player, playCardEffect};
+        const effect = await costGroup.getEffect(params);
+
+        effect.openDialog = async dialog => ({
+            selected: dialog.data.options[1],
+        });
+        const result = await costGroup.pay(params, params, effect);
+
+        assert.equal(result.resolved, true);
+        assert.deepEqual(spendXEffect.paid, [RESOURCE_ENERGY]);
+        assert.equal(resourceCost.amount, 0);
+        assert.equal(playCardEffect.costReductionRemaining, 0);
+    });
+
+    test('applies a cost reduction to the first resource cost chosen', async () => {
+        const runPayment = async payArrowFirst => {
+            const calls = {
+                costChoices: [],
+                printedCostAmounts: [],
+                spendRequirements: [],
+            };
+            const card = {
+                cost: 2,
+                id: 'test-event',
+                isEvent: true,
+                name: 'Test event',
+                requirement: [],
+                resourceType: RESOURCE_ANY,
+                currentSide: {abilities: []},
+                toObj: () => ({id: 'test-event', name: 'Test event'}),
+            };
+            const player = {
+                isPlayer: true,
+                async getCardsToPay(_cardToPay, _resourceType, excluded = new Set()) {
+                    return {
+                        generators: generators.filter(generator =>
+                            !excluded.has(generator.id)),
+                        hand: [],
+                    };
+                },
+                getCard: cardToGet => cardToGet,
+                hand: {
+                    getCard: cardToGet => cardToGet,
+                },
+                async spendResources(requirements, cardToPay, excluded) {
+                    calls.spendRequirements.push(requirements);
+                    const {generators: availableGenerators} =
+                        await this.getCardsToPay(
+                            cardToPay,
+                            RESOURCE_ANY,
+                            excluded
+                        );
+                    const paidGenerators =
+                        availableGenerators.slice(0, requirements.length);
+
+                    return {
+                        fullyPaid: true,
+                        generators: paidGenerators,
+                        hand: [],
+                        resources: paidGenerators.map(() => RESOURCE_PHYSICAL),
+                    };
+                },
+            };
+            const generators = Array.from({length: 3}, (_value, index) => ({
+                abilities: [{
+                    isResource: true,
+                    resource: RESOURCE_PHYSICAL,
+                }],
+                id: `resource-${index}`,
+                owner: player,
+                async resolveResourceAbility() {},
+                toObj() {
+                    return {id: this.id};
+                },
+            }));
+            const match = {
+                refresh: async () => {},
+                triggerCards: {},
+            };
+            const playCardEffect = new PlayCardEffect({card, match});
+
+            playCardEffect.getCost = async () => card.cost;
+            playCardEffect.modifyCost = -1;
+            playCardEffect.openDialog = async dialog => {
+                calls.printedCostAmounts.push(dialog.data.cost);
+                const paidGenerators =
+                    dialog.data.cards.generators.slice(0, dialog.data.cost);
+
+                return {
+                    paid: {
+                        generators: paidGenerators,
+                        hand: [],
+                    },
+                    resources: paidGenerators.map(() => RESOURCE_PHYSICAL),
+                };
+            };
+
+            const resourceCost = await playCardEffect.getResourceCost(
+                {card, match, player},
+                {deferCostReduction: true}
+            );
+            const arrow = new Arrow({
+                cost: new SpendEffect({
+                    match,
+                    resources: [RESOURCE_ANY],
+                    selectedTarget: player,
+                }),
+                match,
+            });
+            const costGroup = new CostGroup({
+                costs: [resourceCost, arrow],
+                match,
+            });
+            const params = {card, match, player, playCardEffect};
+            const effect = await costGroup.getEffect(params);
+
+            effect.openDialog = async dialog => {
+                calls.costChoices.push(dialog);
+
+                return {
+                    selected: dialog.data.options[payArrowFirst ? 1 : 0],
+                };
+            };
+
+            const result = await costGroup.pay(params, params, effect);
+
+            assert.equal(result.resolved, true);
+
+            return calls;
+        };
+
+        const printedCostFirst = await runPayment(false);
+        assert.deepEqual(printedCostFirst.printedCostAmounts, [1]);
+        assert.deepEqual(printedCostFirst.spendRequirements, [[RESOURCE_ANY]]);
+        assert.equal(printedCostFirst.costChoices.length, 1);
+
+        const arrowCostFirst = await runPayment(true);
+        assert.deepEqual(arrowCostFirst.printedCostAmounts, [2]);
+        assert.deepEqual(arrowCostFirst.spendRequirements, []);
+        assert.equal(arrowCostFirst.costChoices.length, 1);
+    });
+
     test('does not prompt to pay a card whose calculated cost is zero', async () => {
         const {calls, effect, player} = createPlayCardEffect({
             calculatedCost: 0,

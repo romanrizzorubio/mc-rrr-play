@@ -422,10 +422,12 @@ describe('multiplayer player boards', () => {
                 detail: {
                     card: {id: 'action-card'},
                     ability: {isAction: true},
+                    menuWasShown: true,
                 },
             }, players[1]);
             assert.equal(events[0].type, 'ability');
             assert.equal(events[0].detail.playerId, 'seat-2');
+            assert.equal(events[0].detail.menuWasShown, true);
 
             component.actionRequest = {
                 targetId: 'missing-seat',
@@ -982,6 +984,9 @@ describe('multiplayer player boards', () => {
 
         assert.equal(getBoundValue('removedCards'), removedCards);
         assert.equal(getBoundValue('setAsideCards'), setAsideCards);
+        assert.ok(template.strings.some(part =>
+            part.includes('@game-zone-menu-click=')
+        ));
     });
 
     test('never shows turn labels or highlights in the board or player list', () => {

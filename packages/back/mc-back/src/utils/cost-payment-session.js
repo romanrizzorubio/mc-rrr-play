@@ -466,6 +466,31 @@ export class CostPaymentSession {
                 return {blocked: false, cancelled: true, resolved: false};
             }
 
+            const playCardEffect = effectParams.playCardEffect;
+            const remainingCostReduction =
+                playCardEffect?.costReductionRemaining ?? 0;
+            if (playCardEffect?.costReductionRemaining !== undefined) {
+                if (!Number.isSafeInteger(remainingCostReduction) ||
+                    remainingCostReduction < 0) {
+                    throw new Error('La reducción de coste restante no es válida.');
+                }
+            }
+
+            if (remainingCostReduction > 0 &&
+                typeof paymentEffect.applyCostReduction === 'function') {
+                const appliedReduction =
+                    await paymentEffect.applyCostReduction(
+                        remainingCostReduction
+                    );
+                if (!Number.isSafeInteger(appliedReduction) ||
+                    appliedReduction < 0 ||
+                    appliedReduction > remainingCostReduction) {
+                    throw new Error('El efecto de pago aplicó una reducción de coste no válida.');
+                }
+                playCardEffect.costReductionRemaining =
+                    remainingCostReduction - appliedReduction;
+            }
+
             const payment = await paymentEffect.preparePayment(effectParams, this);
             if (!payment) {
                 this.discardDeferredPayments();

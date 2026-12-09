@@ -92,9 +92,17 @@ export class ExhaustEffect extends Effect {
         const isControlledByPlayer = card.isPlayer ?
             card === params.player :
             card.controller === params.player;
+        const conditions = Array.isArray(this.condition) ?
+            this.condition :
+            [this.condition];
+        const hasNamedCondition = conditions.length > 0 &&
+            conditions.every(condition => condition &&
+                typeof condition === 'object' &&
+                (Object.hasOwn(condition, 'name') ||
+                    Object.hasOwn(condition, 'card.name')));
 
         return !card.exhausted &&
-            (!this.isCost || isControlledByPlayer) &&
+            (!this.isCost || hasNamedCondition || isControlledByPlayer) &&
             super.filterTarget.apply(this, arguments);
     }
     async execute() {

@@ -881,6 +881,9 @@ export class Player extends Engine {
                 card,
                 match: this.match,
             };
+            await ability.effect.activation?.prepareTargetValidation?.(
+                abilityParams
+            );
             const validTargets = await ability.effect.getValidTarget(abilityParams);
             const selectedTarget = validTargets.find(target =>
                 target.id === targetId || target.parentId === targetId);
@@ -955,6 +958,7 @@ export class Player extends Engine {
         const revealEncounterEffect = new RevealEncounterEffect({
             selectedTarget: card,
             match: this.match,
+            fromEncounterDeck: true,
         });
 
         return revealEncounterEffect.runEffect({

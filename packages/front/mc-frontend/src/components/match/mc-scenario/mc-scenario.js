@@ -61,13 +61,14 @@ export class McScenario extends LitElement {
     handleCardMenuClick(e) {
         e.stopPropagation();
 
-        const {card, ability} = e.detail;
+        const {card, ability, menuWasShown} = e.detail;
         this.dispatchEvent(new CustomEvent('ability', {
             bubbles: true,
             composed: true,
             detail: {
                 card,
                 ability,
+                ...(menuWasShown ? {menuWasShown: true} : {}),
             },
         }));
     }

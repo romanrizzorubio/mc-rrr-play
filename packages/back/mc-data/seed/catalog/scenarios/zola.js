@@ -44,10 +44,11 @@ import {
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEARCH_CARDS,
     EFFECT_SIMULTANEOUS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SURGE,
     EFFECT_STUN,
     EFFECT_TOUGH,
+    KEYWORD_GUARD,
+    KEYWORD_RETALIATE,
     PLACE_DECK,
     PLACE_DISCARD_PILE,
     PLACE_ENCOUNTER_DECK_CARDS,
@@ -74,6 +75,7 @@ import {
     TRAIT_TECH,
     TRIGGER_CARD_ENTER_PLAY,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_VILLAIN_PHASE_STEP,
@@ -86,13 +88,6 @@ const encounterPlaces = [
     PLACE_ENCOUNTER_DECK_CARDS,
     PLACE_ENCOUNTER_DISCARD,
 ];
-
-const shuffleEncounterDeck = {
-    type: EFFECT_SHUFFLE_DECK,
-    params: {
-        target: TARGET_SCENARIO,
-    },
-};
 
 const searchForTestSubjects = {
     type: EFFECT_SEARCH_CARD_REVEAL,
@@ -203,19 +198,6 @@ const placeThreatForIdentitySpecificAllies = {
             target: 'effect.ability.card.faceDown',
             formula: CALC_SUM,
             property: 'card.cost',
-        },
-    },
-};
-
-const shuffleEachPlayerDeck = {
-    type: EFFECT_FOR_EACH,
-    params: {
-        target: TARGET_ALL_PLAYERS,
-        effect: {
-            type: EFFECT_SHUFFLE_DECK,
-            params: {
-                target: TARGET_YOU,
-            },
         },
     },
 };
@@ -415,12 +397,16 @@ const defensiveProgramming = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
+                    triggerParams: {
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_GUARD,
+                    },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
                             target: TARGET_ATTACHED,
-                            keyword: {guard: true},
+                            keyword: {[KEYWORD_GUARD]: true},
                         },
                     },
                 },
@@ -470,7 +456,7 @@ const painInhibitors = {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
                             target: TARGET_ATTACHED,
-                            keyword: {retaliate: 1},
+                            keyword: {[KEYWORD_RETALIATE]: 1},
                         },
                     },
                 },
@@ -678,7 +664,6 @@ const hydraPrison = {
                             effects: [
                                 searchAndStoreIdentitySpecificAlly,
                                 placeThreatForIdentitySpecificAllies,
-                                shuffleEachPlayerDeck,
                             ],
                         },
                     },
@@ -908,16 +893,9 @@ const villain = (stage, image, scheme, attack, hitPoints, abilities = []) => ({
         attack,
         hitPoints: [hitPoints, true],
         keywords: {
-            retaliate: 1,
+            [KEYWORD_RETALIATE]: 1,
         },
         ...(abilities.length ? {abilities} : {}),
-    },
-});
-
-const searchAndShuffle = effect => ({
-    type: EFFECT_CHAINED,
-    params: {
-        effects: [effect, shuffleEncounterDeck],
     },
 });
 
@@ -927,7 +905,7 @@ const villainCards = [
         {
             type: ABILITY_WHEN_REVEALED,
             params: {
-                effect: searchAndShuffle(searchForTestSubjects),
+                effect: searchForTestSubjects,
             },
         },
     ]),
@@ -935,15 +913,7 @@ const villainCards = [
         {
             type: ABILITY_WHEN_REVEALED,
             params: {
-                effect: {
-                    type: EFFECT_CHAINED,
-                    params: {
-                        effects: [
-                            searchAndRevealMinionForEachPlayer,
-                            shuffleEncounterDeck,
-                        ],
-                    },
-                },
+                effect: searchAndRevealMinionForEachPlayer,
             },
         },
     ]),
@@ -982,15 +952,7 @@ export default {
                     {
                         type: ABILITY_WHEN_REVEALED,
                         params: {
-                            effect: {
-                                type: EFFECT_CHAINED,
-                                params: {
-                                    effects: [
-                                        searchAndRevealMinionForEachPlayer,
-                                        shuffleEncounterDeck,
-                                    ],
-                                },
-                            },
+                            effect: searchAndRevealMinionForEachPlayer,
                         },
                     },
                 ],
