@@ -6,7 +6,7 @@ import {DoIfTargetEffect} from '../../src/effects/do-if-target-effect.js';
 import {DoIfCardGameEffect} from '../../src/effects/do-if-card-game-effect.js';
 
 describe('conditional effects', () => {
-    test('passes its condition to candidate target resolution', () => {
+    test('passes its condition to candidate target resolution', async () => {
         const cards = [
             {name: 'Mjolnir'},
             {name: 'Thor'},
@@ -25,7 +25,7 @@ describe('conditional effects', () => {
             match,
         });
 
-        assert.deepEqual(effect.getMatchingTargets({}), [cards[0]]);
+        assert.deepEqual(await effect.getMatchingTargets({}), [cards[0]]);
         assert.deepEqual(searchCondition, {name: 'Mjolnir'});
     });
 

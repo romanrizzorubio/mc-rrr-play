@@ -380,6 +380,13 @@ export class Effect extends Engine {
 
         const validTarget = await this.getValidTarget(params);
 
+        if (this.selectCount !== undefined &&
+            !this.selectUpTo &&
+            !this.targetCountCalc &&
+            validTarget.flat(Infinity).length < this.selectCount) {
+            return false;
+        }
+
         if (this.selectUpTo) {
             return validTarget.length > 0 && this.selectCount !== 0;
         }
@@ -480,11 +487,11 @@ export class Effect extends Engine {
     }
     getTriggersParams(params) {
         const {activation} = this;
-
         let newParams = {
             ...params,
             effect: this,
         };
+        delete newParams.deferredTriggerCallbacks;
 
         if (activation) {
             newParams = {
@@ -511,6 +518,13 @@ export class Effect extends Engine {
             source: this.source ?? params.source,
             target,
         };
+        if (this.validTarget.sharedTraitsWith !== undefined) {
+            return this.getValidTargetWithSharedTraits(
+                params,
+                targetParams
+            );
+        }
+
         const usesReferentialTargets = hasReferentialTargetCondition(
             this.validTarget.condition ?? this.condition,
             this.referenceCard ?? targetParams.ability?.card
@@ -567,6 +581,52 @@ export class Effect extends Engine {
 
         return this.validTarget.getValidTarget(targetParams);
     }
+    async getValidTargetWithSharedTraits(params, targetParams) {
+        const {selectedTarget} = this;
+        const selectedTargets = Array.isArray(selectedTarget) ?
+            selectedTarget :
+            [selectedTarget];
+        const isPreselected = params.fixedPreselectedTarget ||
+            params.preselectedEffectTargets?.has(this);
+
+        if (isPreselected && selectedTarget) {
+            const validTargets = await this.validTarget.resolveSelectedTargets(
+                selectedTarget,
+                targetParams
+            );
+
+            return validTargets.every(Boolean) &&
+                validTargets.length === selectedTargets.length ?
+                [Array.isArray(selectedTarget) ?
+                    validTargets :
+                    validTargets[0]] :
+                [];
+        }
+        if (!this.refreshTarget && Array.isArray(selectedTarget)) {
+            const validTargets = (
+                await this.validTarget.resolveSelectedTargets(
+                    selectedTarget,
+                    targetParams
+                )
+            ).filter(Boolean);
+            if (validTargets.length !== selectedTarget.length) {
+                this.selectedTarget = validTargets;
+            }
+
+            return validTargets.length ? [validTargets] : [];
+        }
+        if (!this.refreshTarget && selectedTarget) {
+            const [validTarget] =
+                await this.validTarget.resolveSelectedTargets(
+                    selectedTarget,
+                    targetParams
+                );
+
+            return validTarget ? [validTarget] : [];
+        }
+
+        return this.validTarget.getValidTarget(targetParams);
+    }
     isResolved() {
         return true;
     }
@@ -590,6 +650,10 @@ export class Effect extends Engine {
         }
     }
     selectTarget(params) {
+        if (this.validTarget.sharedTraitsWith !== undefined) {
+            return this.selectTargetWithSharedTraits(params);
+        }
+
         const {target, selectedTarget, ability} = this;
 
         if ((params.fixedPreselectedTarget ||
@@ -616,6 +680,43 @@ export class Effect extends Engine {
             ...(params.dialogTitle || this.dialogTitle ? {
                 dialogTitle: params.dialogTitle || this.dialogTitle,
             } : {}),
+        });
+    }
+    async selectTargetWithSharedTraits(params) {
+        const {target, selectedTarget, ability} = this;
+        if ((params.fixedPreselectedTarget ||
+            params.preselectedEffectTargets?.has(this)) &&
+            selectedTarget) {
+            return (await this.getValidTarget(params)).length ?
+                selectedTarget :
+                null;
+        }
+
+        if (selectedTarget && !this.refreshTarget) {
+            return (await this.getValidTarget(params)).length ?
+                selectedTarget :
+                null;
+        }
+
+        const targetCandidates = (
+            await this.getValidTarget(params)
+        ).flat(Infinity);
+
+        return this.validTarget.selectTarget({
+            ...params,
+            ability,
+            source: this.source ?? params.source,
+            target,
+            selectCount: params.selectCount ?? this.selectCount,
+            selectUpTo: this.selectUpTo,
+            showCancel: params.showCancel ?? this.showCancel,
+            showSingleTargetDialog:
+                params.showSingleTargetDialog ??
+                this.showSingleTargetDialog,
+            ...(params.dialogTitle || this.dialogTitle ? {
+                dialogTitle: params.dialogTitle || this.dialogTitle,
+            } : {}),
+            targetCandidates,
         });
     }
     async refreshTargetSelection(previousTarget, params) {

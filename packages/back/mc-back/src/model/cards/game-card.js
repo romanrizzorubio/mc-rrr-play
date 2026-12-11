@@ -19,7 +19,6 @@ import {
     KEYWORD_USES,
     KEYWORD_VILLAINOUS,
     KEYWORD_VICTORY,
-    TARGET_PLAYER,
     TARGET_SIDE,
 } from 'mc-shared';
 import {DiscardFromGameEffect} from '../../effects/discard-from-game-effect.js';
@@ -30,6 +29,7 @@ import {FaceDown} from '../match/facedown.js';
 import {getAbilitiesWithAvailability} from '../../utils/ability-availability.js';
 import {canPlayCardDuringTurn} from '../../utils/player-turn-permissions.js';
 import {getPlayerCardPlayFromLocation} from '../../utils/player-card-play-from.js';
+import {canPlayCardWithMaximum} from '../../utils/maximum-utils.js';
 import {REFRESH_EVENTS} from 'mc-endpoints';
 
 export class GameCard extends Engine {
@@ -444,6 +444,16 @@ export class GameCard extends Engine {
                 zone?.cards?.includes(this)) ||
             this.match.villain === this;
     }
+    get form() {
+        if (this.sides.length) {
+            return this.sides.find(side => side.form)?.form;
+        }
+
+        return this.card.form;
+    }
+    get isForm() {
+        return Boolean(this.form);
+    }
     get isHero() {
         if (this.sides.length) {
             return this.currentSide.isHero;
@@ -724,15 +734,13 @@ export class GameCard extends Engine {
             return false;
         }
 
-        const {maximum} = this.card;
-        if (maximum?.target === TARGET_PLAYER) {
-            if (this.card.controllerTarget &&
-                !this.match.players.some(player =>
-                    !player.getPrintedCard(this.card.id))) {
-                return false;
-            }
-            if (!this.card.controllerTarget &&
-                this.owner.getPrintedCard(this.card.id)) {
+        if (this.card.isPlayerCard) {
+            const players = this.card.controllerTarget ?
+                this.match.players :
+                [params.player ?? this.owner];
+            const available = await Promise.all(players.map(player =>
+                canPlayCardWithMaximum(this, player)));
+            if (!available.some(Boolean)) {
                 return false;
             }
         }
@@ -1316,6 +1324,7 @@ export class GameCard extends Engine {
 
             return {
                 ...this.currentSide.toObj(arguments[0]),
+                permanent: this.permanent,
                 attached: this.getAttachedCards().map(card =>
                     card.toObj(arguments[0])),
                 counters: this.currentSide.counters ?? this.counters,
@@ -1369,6 +1378,7 @@ export class GameCard extends Engine {
             isSideScheme,
             isSupport,
             isUpgrade,
+            permanent: this.permanent,
             printedTextBlank,
             attached: this.getAttachedCards().map(attached =>
                 attached.toObj(arguments[0])),

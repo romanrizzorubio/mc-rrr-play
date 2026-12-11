@@ -1,21 +1,18 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
+import {CARD_TYPE_UPGRADE} from 'mc-shared';
 
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import {Hand} from '../../src/model/match/hand.js';
+import {PlayerZone} from '../../src/model/match/player-zone.js';
 import leadershipUpgrades from '../../../mc-data/seed/catalog/aspects/leadership/upgrades.js';
 
 function createPlayer(match) {
     const player = {
         allies: [],
-        gameZone: {
-            cards: [],
-            getPrintedCard(cardId) {
-                return this.cards.find(card => card.card.id === cardId);
-            },
-        },
         match,
     };
+    player.gameZone = new PlayerZone({owner: player});
     player.getPrintedCard = cardId => player.gameZone.getPrintedCard(cardId);
     player.hand = new Hand(player);
     match.players.push(player);
@@ -77,13 +74,42 @@ describe('card maximum playability', () => {
         };
         const player = createPlayer(match);
         const cardsFactory = new CardsFactory({match});
+        const multiSidedCard = cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_UPGRADE,
+            params: {
+                sides: [
+                    {
+                        type: CARD_TYPE_UPGRADE,
+                        params: {
+                            id: 'maximum-test-card-back',
+                            name: 'Maximum test card back',
+                            set: 'Maximum test',
+                        },
+                    },
+                    {
+                        type: CARD_TYPE_UPGRADE,
+                        params: {
+                            id: 'maximum-test-card-front',
+                            name: 'Maximum test card front',
+                            set: 'Maximum test',
+                        },
+                    },
+                ],
+            },
+        }, {owner: player});
         const makeCard = index => cardsFactory.createGameCardFromConfig(
             structuredClone(maxOneUpgrade.card),
             {index, owner: player},
         );
 
+        player.gameZone.cards.push(multiSidedCard);
         player.gameZone.cards.push(makeCard(0));
         player.hand.cards.push(makeCard(1));
+
+        assert.strictEqual(
+            player.getPrintedCard('maximum-test-card-front'),
+            multiSidedCard
+        );
 
         const [playability] = await player.hand.toObjWithPlayability();
 

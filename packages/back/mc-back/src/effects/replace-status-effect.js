@@ -60,10 +60,12 @@ export class ReplaceStatusEffect extends Effect {
             this.getAvailableStatuses(this.selectedTarget)
                 .some(([status]) =>
                     this.hasReplacement(this.selectedTarget, status)) :
-            this.getValidTarget(params).length > 0;
+            (await this.getValidTarget(params)).length > 0;
     }
     async selectTarget(params) {
-        const validTargets = this.getValidTarget(params).flat(Infinity);
+        const validTargets = (
+            await this.getValidTarget(params)
+        ).flat(Infinity);
         if (!validTargets.length) {
             return null;
         }

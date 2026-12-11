@@ -9,8 +9,9 @@ import {
     CARD_TYPE_SUPPORT,
     EFFECT_CHAINED,
     EFFECT_DISCARD_GAME,
-    EFFECT_PREVENT_DEFEAT,
     EFFECT_MODIFY_ATTACK_VALUE,
+    EFFECT_MODIFY_THWART_VALUE,
+    EFFECT_PREVENT_DEFEAT,
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_MODIFY_MAX_ALLIES,
     EFFECT_PLACE_COUNTERS,
@@ -34,11 +35,14 @@ import {
     TRAIT_SHIELD,
     TRAIT_SKILL,
     TRAIT_AVENGER,
+    TRAIT_GROUP,
     TRAIT_TACTIC,
     TRAIT_VEHICLE,
     TRAIT_WEAPON,
     TRIGGER_CHARACTER_WOULD_BE_DEFEATED,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_ATTACK,
+    TRIGGER_CHARACTER_GET_THWART,
     TRIGGER_PLAYER_TURN_START,
     TRIGGER_ROUND_ENDS,
     TRIGGER_YOU_ALLY_ATTACK,
@@ -316,6 +320,77 @@ export default [
                                 type: EFFECT_DISCARD_GAME,
                                 params: {
                                     target: TARGET_THIS,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'leadership-poderosos-vengadores',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21015,
+        card: {
+            type: CARD_TYPE_SUPPORT,
+            params: {
+                name: 'Poderosos Vengadores',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/supports/21015.png',
+                traits: [TRAIT_GROUP],
+                cost: 3,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_LEADERSHIP,
+                controllerTarget: TARGET_ANY_PLAYER,
+                maximum: {
+                    count: 1,
+                    target: TARGET_PLAYER,
+                    condition: {
+                        traits: TRAIT_GROUP,
+                    },
+                },
+                abilities: [
+                    {
+                        type: ABILITY_CONSTANT,
+                        params: {
+                            hideDialog: true,
+                            trigger: TRIGGER_CHARACTER_GET_ATTACK,
+                            triggerParams: {
+                                target: TARGET_ALL_ALLIES_YOU_CONTROL,
+                            },
+                            condition: {
+                                'player.friends': {
+                                    every: {traits: TRAIT_AVENGER},
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_MODIFY_ATTACK_VALUE,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    count: 1,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_CONSTANT,
+                        params: {
+                            hideDialog: true,
+                            trigger: TRIGGER_CHARACTER_GET_THWART,
+                            triggerParams: {
+                                target: TARGET_ALL_ALLIES_YOU_CONTROL,
+                            },
+                            condition: {
+                                'player.friends': {
+                                    every: {traits: TRAIT_AVENGER},
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_MODIFY_THWART_VALUE,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    count: 1,
                                 },
                             },
                         },

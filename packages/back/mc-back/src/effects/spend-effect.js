@@ -17,11 +17,17 @@ export class SpendEffect extends Effect {
         sameType = false,
         allowPartial = false,
         minResources = 0,
+        excludeGenerators = false,
     }) {
         super(arguments[0]);
 
         if (!Array.isArray(resources)) {
             throw new TypeError('SpendEffect resources must be an array.');
+        }
+        if (typeof excludeGenerators !== 'boolean') {
+            throw new TypeError(
+                'SpendEffect excludeGenerators must be a boolean.'
+            );
         }
         if (!Number.isSafeInteger(minResources) ||
             minResources < 0 ||
@@ -41,6 +47,7 @@ export class SpendEffect extends Effect {
         this.sameType = sameType;
         this.allowPartial = allowPartial;
         this.minResources = minResources;
+        this.excludeGenerators = excludeGenerators;
         this.paymentResources = undefined;
 
         this.isPaid = false;
@@ -88,7 +95,8 @@ export class SpendEffect extends Effect {
                         params.card,
                         resourceType,
                         excludedCardIds,
-                        resourceUsage
+                        resourceUsage,
+                        {excludeGenerators: this.excludeGenerators}
                     );
 
                     if (generators.length || hand.length) {
@@ -163,6 +171,7 @@ export class SpendEffect extends Effect {
                 ...params.resourcePayment,
                 cardToPay: params.card,
                 excludedCardIds: session.getResourcePaymentExcludedCardIds(),
+                excludeGenerators: this.excludeGenerators,
                 resourceUsage: session.getRemainingResources(),
             });
             if (payment && this.sameType &&
@@ -188,6 +197,7 @@ export class SpendEffect extends Effect {
                 showCancel: this.showCancel ||
                     !this.allowPartialPayment(params),
                 sameType: this.sameType,
+                excludeGenerators: this.excludeGenerators,
                 resourceUsage: session.getRemainingResources(),
             }
         );
@@ -229,6 +239,7 @@ export class SpendEffect extends Effect {
                     differentTypes: this.differentTypes,
                     isCost: this.isCost || params.isCost,
                     sameType: this.sameType,
+                    excludeGenerators: this.excludeGenerators,
                 }
             );
 

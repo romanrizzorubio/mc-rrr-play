@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 import {
+    KEYWORD_FORM,
     KEYWORD_HINT,
     KEYWORD_INCITE,
     KEYWORD_RETALIATE,
@@ -11,6 +12,24 @@ import {AddKeywordEffect} from '../../src/effects/add-keyword-effect.js';
 import {Keywords} from '../../src/model/commons/keywords.js';
 
 describe('keywords', () => {
+    test('form keyword requires a non-empty identity name string', () => {
+        const keywords = new Keywords({
+            [KEYWORD_FORM]: 'energy',
+        });
+
+        assert.equal(keywords.form, 'energy');
+        assert.equal(new Keywords().form, undefined);
+        assert.throws(() => new Keywords({
+            [KEYWORD_FORM]: true,
+        }), /non-empty identity name string/);
+        assert.throws(() => new Keywords({
+            [KEYWORD_FORM]: false,
+        }), /non-empty identity name string/);
+        assert.throws(() => new Keywords({
+            [KEYWORD_FORM]: '  ',
+        }), /non-empty identity name string/);
+    });
+
     test('numeric keyword values support per-player scaling consistently', () => {
         const match = {numPlayers: 3};
         const keywords = new Keywords({

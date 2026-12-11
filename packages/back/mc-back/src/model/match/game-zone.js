@@ -82,7 +82,9 @@ export class GameZone extends Engine {
         return this.cards.find(card => card.id === cardId);
     }
     getPrintedCard(cardId) {
-        return this.cards.find(card => card.card.id === cardId);
+        return this.cards.find(card =>
+            card.card?.id === cardId ||
+            card.sides?.some(side => side.card?.id === cardId));
     }
     readyCards() {
         return this.promisesSequential(this.cards, async card => {

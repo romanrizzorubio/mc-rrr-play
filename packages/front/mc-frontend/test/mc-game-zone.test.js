@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
+import {BACK_CARD_PLAYER} from '../src/misc/cards.js';
 import playerStyles from '../src/components/match/mc-player/mc-player.css.js';
 import cardListStyles from '../src/components/cards/mc-card-list/mc-card-list.css.js';
 import styles from '../src/components/panels/mc-game-zone/mc-game-zone.css.js';
@@ -102,6 +103,54 @@ describe('game zone', () => {
         assert.equal(upgradesAndSupports.values[0], 'upgrades-supports');
         assert.deepEqual(upgradesAndSupports.values[1], [upgrade, support]);
         assert.match(cardListStyles.cssText, /flex-wrap:\s*wrap;/u);
+    });
+
+    test('renders player permanents before other upgrades and supports', () => {
+        const facedownPermanent = {
+            id: 'permanent-facedown',
+            image: BACK_CARD_PLAYER,
+            isUpgrade: true,
+            permanent: true,
+        };
+        const faceupPermanent = {
+            id: 'permanent-faceup',
+            isUpgrade: true,
+            permanent: true,
+        };
+        const permanentSupport = {
+            id: 'permanent-support',
+            isSupport: true,
+            permanent: true,
+        };
+        const upgrade = {id: 'upgrade', isUpgrade: true};
+        const support = {id: 'support', isSupport: true};
+        const zone = Object.assign(
+            Object.create(McGameZone.prototype),
+            {
+                cards: [
+                    support,
+                    permanentSupport,
+                    upgrade,
+                    facedownPermanent,
+                    faceupPermanent,
+                ],
+                attachedUpgrades: [],
+                player: {},
+                dragActivation: null,
+                dragPlayCard: null,
+                dragResourcePayment: null,
+            }
+        );
+
+        const displayedCards = zone.renderUpgradesAndSupports().values[1];
+
+        assert.deepEqual(displayedCards, [
+            facedownPermanent,
+            faceupPermanent,
+            permanentSupport,
+            upgrade,
+            support,
+        ]);
     });
 
     test('renders obligations before minions in their shared row', () => {

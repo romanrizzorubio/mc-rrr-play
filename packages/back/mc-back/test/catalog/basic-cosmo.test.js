@@ -124,7 +124,7 @@ describe('Cosmo card configuration', () => {
         assert.equal(chooseTypeEffect.selectedTarget, playerDeck);
         assert.equal(discardEffect.selectedTarget, playerDeck);
 
-        const effectParams = effect.getEffectParams(params);
+        const effectParams = await effect.getEffectParams(params);
         assert.equal(await chooseTypeEffect.canRun(effectParams), true);
         assert.equal(await discardEffect.canRun(effectParams), true);
         await chooseTypeEffect.execute(effectParams);

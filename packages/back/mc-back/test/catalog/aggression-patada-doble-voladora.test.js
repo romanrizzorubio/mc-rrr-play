@@ -187,7 +187,7 @@ describe('Patada doble voladora', () => {
 
         assert.equal(prepared.canRun, true);
 
-        const effectParams = ability.effect.getEffectParams({
+        const effectParams = await ability.effect.getEffectParams({
             card,
             player,
             playCardEffect,

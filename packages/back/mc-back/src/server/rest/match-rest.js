@@ -14,7 +14,9 @@ const hasCreationConfig = creationConfig =>
     creationConfig.players.every(player => player.name && player.config) &&
     creationConfig.scenario &&
     Array.isArray(creationConfig.scenario.villains) &&
+    creationConfig.scenario.villains.length > 0 &&
     Array.isArray(creationConfig.scenario.mainSchemes) &&
+    creationConfig.scenario.mainSchemes.length > 0 &&
     Array.isArray(creationConfig.scenario.cards);
 
 export class MatchRest {
@@ -82,6 +84,45 @@ export class MatchRest {
         match.addScenario(scenario);
 
         return match;
+    }
+    async rebuildMatchForInitialization(match, params, initializing = false) {
+        let rebuiltMatch;
+        if (hasCreationConfig(match.creationConfig)) {
+            rebuiltMatch = await this.createMatchFromCreationConfig(
+                match,
+                match.creationConfig
+            );
+        } else if (match.creationSnapshot) {
+            rebuiltMatch = restoreMatch(match.creationSnapshot, this.mc);
+        } else {
+            const error = new Error(
+                `La partida "${match.name}" tiene una inicialización incompleta y no conserva una configuración inicial válida.`
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        if (this.mc.getMatch(match.name) !== match) {
+            const error = new Error(
+                `La partida "${match.name}" cambió mientras se restablecía su inicialización.`
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        match.playing = false;
+        this.mc.mcSocket.dialogSocket.clearPending(match.name);
+        this.mc.mcSocket.dispatch(
+            match.name,
+            EVENTS.TURN.END,
+            {reset: true}
+        );
+        rebuiltMatch.initializing = initializing;
+        this.mc.setMatch(rebuiltMatch);
+        params.match = rebuiltMatch;
+        match.initializing = false;
+
+        return rebuiltMatch;
     }
     createEndpoints() {
         this.rest.get(
@@ -474,7 +515,7 @@ export class MatchRest {
         return {name};
     }
     async initMatch(params) {
-        const {match} = params;
+        let {match} = params;
 
         if (match.initializing) {
             throw new Error(`La partida "${match.name}" ya se está inicializando.`);
@@ -485,6 +526,10 @@ export class MatchRest {
             const lobby = match.lobbyId ?
                 await this.getStartingLobby(match, params.cookie) :
                 null;
+            if (match.initialized) {
+                return await match.toObjWithPlayableHands();
+            }
+
             match.expert = lobby?.expert ?? params.expert ?? false;
             match.autoSave = lobby?.autoSave ?? match.autoSave ?? true;
             match.creationConfig ??= {
@@ -492,7 +537,34 @@ export class MatchRest {
             };
             match.creationConfig.expert = match.expert;
             match.creationConfig.autoSave = match.autoSave !== false;
-            await match.initMatch(match.expert);
+            if (match.scenario?.gameZone) {
+                match = await this.rebuildMatchForInitialization(
+                    match,
+                    params,
+                    true
+                );
+            }
+            match.initializing = true;
+
+            try {
+                await match.initMatch(match.expert);
+            } catch (initializationError) {
+                if (match.initialized) {
+                    throw initializationError;
+                }
+
+                try {
+                    await this.rebuildMatchForInitialization(match, params);
+                } catch (recoveryError) {
+                    throw new AggregateError(
+                        [initializationError, recoveryError],
+                        `Falló la inicialización de la partida "${match.name}" y no se pudo restaurar su estado: ${recoveryError.message}`,
+                        {cause: initializationError}
+                    );
+                }
+
+                throw initializationError;
+            }
 
             return await match.toObjWithPlayableHands();
         } finally {

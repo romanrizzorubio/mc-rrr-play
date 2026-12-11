@@ -126,22 +126,27 @@ export class MoveCountersEffect extends Effect {
         }
 
         if (!this.selectedTarget || !this.selectedDestination) {
-            const sources = this.validTarget.getValidTarget({
+            const sources = await this.validTarget.getValidTarget({
                 ...params,
                 ability: this.ability,
                 effect: this,
                 match: this.match,
                 target: this.fromTarget,
             });
-            return sources.some(source =>
-                source.counters >= counters &&
-                this.getValidDestination(params, source).length > 0
-            );
+            for (const source of sources) {
+                if (source.counters >= counters &&
+                    (await this.getValidDestination(params, source)).length) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         const source = this.getCounterSource(this.selectedTarget, params);
         return source?.counters >= counters &&
-            this.getValidDestination(params).includes(this.selectedDestination);
+            (await this.getValidDestination(params))
+                .includes(this.selectedDestination);
     }
     async prepare(params) {
         await this.resolveCounters(params);

@@ -218,9 +218,12 @@ export class McGameZone extends LitElement {
         const supports = cards
             .filter(card => card.isSupport)
             .sort((a, b) => a.id > b.id ? 1 : -1);
+        const cardsToDisplay = [...upgrades, ...supports];
+        const permanentCards = cardsToDisplay.filter(card => card.permanent);
+        const otherCards = cardsToDisplay.filter(card => !card.permanent);
 
         return this.renderCards({
-            cards: [...upgrades, ...supports],
+            cards: [...permanentCards, ...otherCards],
             type: 'upgrades-supports',
             dragActivation: this.dragActivation,
             dragPlayCard: this.dragPlayCard,

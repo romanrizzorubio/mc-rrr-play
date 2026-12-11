@@ -5,11 +5,13 @@ import {Match} from '../../src/model/match/match.js';
 import {MatchRest} from '../../src/server/rest/match-rest.js';
 import {AuthServiceClient} from '../../src/utils/auth-service-client.js';
 import {Mc} from '../../src/server/mc.js';
+import {EVENTS} from 'mc-endpoints';
 import {
     restoreMatch,
     serializeMatch,
 } from '../../src/utils/match-serialization.js';
 import rhino from '../../../mc-data/seed/catalog/scenarios/rhino.js';
+import spiderman from '../../../mc-data/seed/catalog/heroes/spiderman.js';
 import {MongoDataStore} from '../../../mc-data/index.js';
 
 describe('MatchRest', () => {
@@ -22,6 +24,153 @@ describe('MatchRest', () => {
             AuthServiceClient.authenticate = authenticate;
         }
     };
+
+    test('returns an initialized match instead of running setup again', async () => {
+        const match = new Match({name: 'already-initialized'});
+        match.initialized = true;
+        match.initMatch = () => {
+            throw new Error('An initialized match must not run setup again.');
+        };
+        match.toObjWithPlayableHands = async () => ({name: match.name});
+
+        assert.deepEqual(
+            await new MatchRest({mc: {}}).initMatch({match}),
+            {name: match.name}
+        );
+    });
+
+    test('rebuilds a partial scenario before retrying initialization', async () => {
+        const name = 'partial-initialization';
+        const creationConfig = {
+            players: [{
+                name: 'Peter',
+                initial: true,
+                config: structuredClone(spiderman.config),
+            }],
+            scenario: structuredClone(rhino.config),
+            expert: false,
+            autoSave: true,
+        };
+        const matches = {};
+        const clearedPending = [];
+        const dispatched = [];
+        const mc = {
+            data: {
+                async getSetConfig(setId) {
+                    return {
+                        name: setId,
+                        standard: setId === 'standard',
+                        cards: [],
+                    };
+                },
+            },
+            getMatch: matchName => matches[matchName],
+            setMatch: match => { matches[match.name] = match; },
+            mcSocket: {
+                dialogSocket: {
+                    clearPending: matchName => clearedPending.push(matchName),
+                },
+                dispatch: (...params) => dispatched.push(params),
+            },
+        };
+        const originalMatch = new Match({mc, name});
+        originalMatch.creationConfig = structuredClone(creationConfig);
+        originalMatch.scenario = {gameZone: {}, mainSchemes: []};
+        originalMatch.initMatch = () => {
+            throw new Error('The partial match must not be initialized again.');
+        };
+        matches[name] = originalMatch;
+        const rest = new MatchRest({mc});
+        const params = {match: originalMatch};
+        const originalInitMatch = Match.prototype.initMatch;
+        const originalToObjWithPlayableHands = Match.prototype.toObjWithPlayableHands;
+        Match.prototype.initMatch = async function() {
+            assert.equal(this.initializing, true);
+            assert.equal(this.scenario.name, 'rhino');
+            assert.equal(this.scenario.mainSchemes[0].name, '¡Allanamiento!');
+            this.initialized = true;
+        };
+        Match.prototype.toObjWithPlayableHands = async function() {
+            return {
+                name: this.name,
+                initialScheme: this.scenario.mainSchemes[0].name,
+            };
+        };
+
+        try {
+            assert.deepEqual(await rest.initMatch(params), {
+                name,
+                initialScheme: '¡Allanamiento!',
+            });
+        } finally {
+            Match.prototype.initMatch = originalInitMatch;
+            Match.prototype.toObjWithPlayableHands = originalToObjWithPlayableHands;
+        }
+
+        const rebuiltMatch = matches[name];
+        assert.notEqual(rebuiltMatch, originalMatch);
+        assert.equal(params.match, rebuiltMatch);
+        assert.equal(originalMatch.initializing, false);
+        assert.equal(rebuiltMatch.initializing, false);
+        assert.deepEqual(clearedPending, [name]);
+        assert.deepEqual(dispatched, [[name, EVENTS.TURN.END, {reset: true}]]);
+    });
+
+    test('restores a clean match after setup fails so a retry can succeed', async () => {
+        const name = 'failed-initialization';
+        const creationConfig = {
+            players: [{name: 'Player', config: {sides: []}}],
+            scenario: {
+                name: 'rhino',
+                villains: [{}],
+                mainSchemes: [[{}]],
+                cards: [],
+            },
+            expert: false,
+            autoSave: true,
+        };
+        const originalMatch = new Match({name});
+        originalMatch.creationConfig = structuredClone(creationConfig);
+        originalMatch.scenario = {mainSchemes: [{}]};
+        const initializationError = new Error('Setup failed.');
+        originalMatch.initMatch = async () => {
+            originalMatch.scenario.gameZone = {};
+            originalMatch.scenario.mainSchemes.shift();
+            throw initializationError;
+        };
+        const matches = {[name]: originalMatch};
+        const mc = {
+            getMatch: matchName => matches[matchName],
+            setMatch: match => { matches[match.name] = match; },
+            mcSocket: {
+                dialogSocket: {clearPending() {}},
+                dispatch() {},
+            },
+        };
+        const rest = new MatchRest({mc});
+        const rebuiltMatch = new Match({mc, name});
+        rebuiltMatch.creationConfig = structuredClone(creationConfig);
+        rebuiltMatch.scenario = {mainSchemes: [{}]};
+        rebuiltMatch.initMatch = async function() {
+            this.initialized = true;
+        };
+        rebuiltMatch.toObjWithPlayableHands = async () => ({name});
+        rest.createMatchFromCreationConfig = async () => rebuiltMatch;
+        const params = {match: originalMatch};
+
+        await assert.rejects(
+            rest.initMatch(params),
+            error => error === initializationError
+        );
+        assert.equal(matches[name], rebuiltMatch);
+        assert.equal(params.match, rebuiltMatch);
+        assert.equal(originalMatch.scenario.mainSchemes.length, 0);
+        assert.equal(rebuiltMatch.scenario.mainSchemes.length, 1);
+
+        assert.deepEqual(await rest.initMatch(params), {name});
+        assert.equal(rebuiltMatch.initialized, true);
+        assert.equal(rebuiltMatch.initializing, false);
+    });
 
     test('requires an authenticated user to list matches', async () => {
         const matchRest = new MatchRest({mc: {matches: {}}});

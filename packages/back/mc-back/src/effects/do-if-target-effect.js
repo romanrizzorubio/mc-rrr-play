@@ -1,4 +1,5 @@
 import {checkCondition} from '../engine/utils.js';
+import {splitTargetCondition} from '../utils/target-condition-utils.js';
 import {DoIfEffect} from './do-if-effect.js';
 
 export class DoIfTargetEffect extends DoIfEffect {
@@ -14,18 +15,21 @@ export class DoIfTargetEffect extends DoIfEffect {
         this.candidateTarget = candidateTarget;
         this.validTarget.condition = condition;
     }
-    getMatchingTargets(params) {
-        return this.validTarget.getValidTarget({
+    async getMatchingTargets(params) {
+        const {condition} = splitTargetCondition(this.condition);
+        const targets = await this.validTarget.getValidTarget({
             ...params,
             ability: this.ability,
             condition: this.condition,
             effect: this,
             match: this.match,
             target: this.candidateTarget,
-        }).filter(target => checkCondition(target, this.condition));
+        });
+
+        return targets.filter(target => checkCondition(target, condition));
     }
     async canRun(params) {
-        const targets = this.getMatchingTargets(params);
+        const targets = await this.getMatchingTargets(params);
         const effect = targets.length ? this.effect : this.effectNot;
 
         return effect ? effect.canRun(params) : true;
@@ -34,7 +38,7 @@ export class DoIfTargetEffect extends DoIfEffect {
         this.selectedTarget = undefined;
     }
     async execute(params) {
-        const targets = this.getMatchingTargets(params);
+        const targets = await this.getMatchingTargets(params);
         const effect = targets.length ? this.effect : this.effectNot;
 
         if (effect) {

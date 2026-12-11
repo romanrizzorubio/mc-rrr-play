@@ -1011,5 +1011,55 @@ export default [
             }
         }
     },
-
+    {
+        '_id': 'leadership-ataque-masivo',
+        'aspect': CLASSIFICATION_LEADERSHIP,
+        'order': 21016,
+        'card': {
+            'type': CARD_TYPE_EVENT,
+            'params': {
+                'name': 'Ataque masivo',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/events/21016.png',
+                'traits': [TRAIT_ATTACK],
+                'cost': 3,
+                'resources': [RESOURCE_PHYSICAL],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'labels': [LABEL_ATTACK],
+                            'arrow': {
+                                'type': EFFECT_EXHAUST,
+                                'params': {
+                                    'target': TARGET_ALL_ALLIES_YOU_CONTROL,
+                                    'condition': {
+                                        'sharedTraitsWith': TARGET_YOUR_HERO,
+                                    },
+                                    'multipleTarget': true,
+                                    'selectCount': 3,
+                                },
+                            },
+                            'effect': {
+                                'type': EFFECT_DEAL_DAMAGE,
+                                'params': {
+                                    'target': TARGET_ENEMY,
+                                    'damage': 0,
+                                    'paramsCalc': {
+                                        'target': 'effect.ability.arrow.cost.selectedTarget',
+                                        'formula': CALC_ATTACK,
+                                    },
+                                    'additionalDamageCalc': {
+                                        'target': 'player.superhero',
+                                        'formula': CALC_ATTACK,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
 ];

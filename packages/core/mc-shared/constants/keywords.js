@@ -2,6 +2,7 @@ export const KEYWORD_GUARD = 'guard';
 export const KEYWORD_PATROL = 'patrol';
 export const KEYWORD_PERIL = 'peril';
 export const KEYWORD_PERMANENT = 'permanent';
+export const KEYWORD_FORM = 'form';
 export const KEYWORD_SETUP = 'setup';
 export const KEYWORD_TOUGHNESS = 'toughness';
 export const KEYWORD_QUICK_STRIKE = 'quickStrike';

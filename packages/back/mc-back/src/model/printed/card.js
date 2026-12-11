@@ -15,6 +15,7 @@ export class Card extends Engine {
         traits = [],
         abilities = [],
         unique = false,
+        showInTargetDialog = false,
         triggerInstant = false,
         icons = {},
         keywords = {},
@@ -34,6 +35,7 @@ export class Card extends Engine {
         this.type = type;
         this.traits = traits;
         this.unique = unique;
+        this.showInTargetDialog = showInTargetDialog;
         this.abilities = abilities;
         this.maximum = maximum;
         this.match = match;
@@ -89,6 +91,12 @@ export class Card extends Engine {
     }
     get hasVictory() {
         return this.keywords.hasVictory;
+    }
+    get form() {
+        return this.keywords.form;
+    }
+    get isForm() {
+        return Boolean(this.form);
     }
     toObj() {
         const {id, name, image} = this;

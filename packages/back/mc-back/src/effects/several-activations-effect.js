@@ -26,9 +26,9 @@ export class SeveralActivationsEffect extends Effect {
     async prepare(params) {
         await super.prepare(params);
 
-        this.enemies = this.getEnemies(params);
+        this.enemies = await this.getEnemies(params);
     }
-    getEnemies(params) {
+    async getEnemies(params) {
         let enemies = this.enemies || [];
         if (this.enemiesFromTarget) {
             const {enemiesType} = this;
@@ -39,7 +39,7 @@ export class SeveralActivationsEffect extends Effect {
                 match: this.match,
                 condition: this.condition,
             });
-            enemies = validTarget.getValidTarget({
+            enemies = await validTarget.getValidTarget({
                 ...params,
                 ability: this.ability,
                 target: enemiesType,
@@ -71,12 +71,16 @@ export class SeveralActivationsEffect extends Effect {
         const activatedEnemies = new Set();
 
         while (!this.match.gameOverReason && !params.player?.defeated) {
-            const availableEnemies = this.getEnemies(selectionParams).filter(enemy =>
-                ![...activatedEnemies].some(activatedEnemy =>
-                    SeveralActivationsEffect.isSameEnemy(enemy, activatedEnemy)) &&
-                enemy.isInPlay !== false &&
-                this.validTarget.filter(enemy, selectionParams)
-            );
+            const availableEnemies = (await this.getEnemies(selectionParams))
+                .filter(enemy =>
+                    ![...activatedEnemies].some(activatedEnemy =>
+                        SeveralActivationsEffect.isSameEnemy(
+                            enemy,
+                            activatedEnemy
+                        )) &&
+                    enemy.isInPlay !== false &&
+                    this.validTarget.filter(enemy, selectionParams)
+                );
             if (!availableEnemies.length) {
                 return;
             }

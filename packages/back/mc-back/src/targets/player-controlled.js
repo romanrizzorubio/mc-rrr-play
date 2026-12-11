@@ -31,13 +31,14 @@ const isLinkedToYourSuperhero = (upgrade, superhero) => {
 export const playerControlledTargets = {
     [TARGET_ALL_ALLIES_YOU_CONTROL]: ({ability, player, condition}) => {
         const controller = ability?.card?.controller;
+        const allies = (controller?.isPlayer ? controller : player)?.allies;
 
         // The trigger's player can differ from the controller of a persistent card.
         return filterTargetsByCondition(
-            (controller?.isPlayer ? controller : player).allies, condition);
+            allies ?? [], condition);
     },
     [TARGET_ALL_CHARACTERS_YOU_CONTROL]: ({player, condition}) => {
-        return filterTargetsByCondition(player.friends, condition);
+        return filterTargetsByCondition(player?.friends ?? [], condition);
     },
     [TARGET_ALLY]: params =>
         playerControlledTargets[TARGET_ALL_ALLIES_YOU_CONTROL](params),
@@ -54,14 +55,14 @@ export const playerControlledTargets = {
             selectedTargetPlayer :
             player;
 
-        return filterTargetsByCondition(selectedPlayer.minions, condition);
+        return filterTargetsByCondition(selectedPlayer?.minions ?? [], condition);
     },
     [TARGET_ALL_UPGRADES_YOU_CONTROL]: ({player, condition}) =>
-        filterTargetsByCondition(player.upgrades, condition),
+        filterTargetsByCondition(player?.upgrades ?? [], condition),
     [TARGET_ANY_CHARACTER_YOU_CONTROL]: ({condition, player}) =>
-        filterTargetsByCondition(player.friends, condition),
+        filterTargetsByCondition(player?.friends ?? [], condition),
     [TARGET_SUPPORT_YOU_CONTROL]: ({player, condition}) =>
-        filterTargetsByCondition(player.supports, condition),
+        filterTargetsByCondition(player?.supports ?? [], condition),
     [TARGET_UPGRADE_ATTACHED_TO_YOUR_SUPERHERO]: ({condition, player}) => {
         const superhero = player?.superhero;
         if (!superhero) {
@@ -74,7 +75,7 @@ export const playerControlledTargets = {
         });
     },
     [TARGET_UPGRADE_YOU_CONTROL]: ({player, condition}) => {
-        const upgrades = player.upgrades;
+        const upgrades = player?.upgrades ?? [];
 
         return condition ?
             upgrades.filter(upgrade => checkCondition(upgrade, condition)) :

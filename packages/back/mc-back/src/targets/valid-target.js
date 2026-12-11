@@ -34,6 +34,7 @@ import {
     isExcludedTarget,
     splitTargetCondition,
 } from '../utils/target-condition-utils.js';
+import {getCardEffectiveTraits} from '../utils/has-effective-traits.js';
 import {targetMap} from './index.js';
 
 const findSelectedTarget = (targets, selected) => {
@@ -87,6 +88,9 @@ export class ValidTarget extends Engine {
         this.getValidationParams = getValidationParams;
 
         getConditionExcludePaths(condition);
+    }
+    get sharedTraitsWith() {
+        return splitTargetCondition(this.condition).sharedTraitsWith;
     }
     filter(card, params) {
         if (!card) {
@@ -241,12 +245,53 @@ export class ValidTarget extends Engine {
                 isReferentialNameTarget(candidate, condition);
         });
     }
+    async filterBySharedTraits(targets, sharedTraitsWith, params) {
+        if ((typeof sharedTraitsWith !== 'string' &&
+            !Array.isArray(sharedTraitsWith)) ||
+            (Array.isArray(sharedTraitsWith) &&
+                !sharedTraitsWith.every(target =>
+                    typeof target === 'string'))) {
+            throw new TypeError(
+                'condition sharedTraitsWith must be a target selector or a list of target selectors.'
+            );
+        }
+
+        const referenceTargets = this.getTargetCandidates(
+            {
+                ...params,
+                target: sharedTraitsWith,
+            },
+            sharedTraitsWith
+        ).flat(Infinity);
+        const referenceTraits = new Set();
+        for (const reference of referenceTargets) {
+            const traits = await getCardEffectiveTraits(
+                reference,
+                params.player
+            );
+            traits?.forEach(trait => referenceTraits.add(trait));
+        }
+        if (!referenceTraits.size) {
+            return [];
+        }
+
+        const matches = await Promise.all(targets.map(async target => {
+            const traits = await getCardEffectiveTraits(
+                target,
+                params.player
+            );
+
+            return traits?.some(trait => referenceTraits.has(trait)) ?? false;
+        }));
+
+        return targets.filter((_target, index) => matches[index]);
+    }
     getValidTarget(params) {
         const excludedTargets = getExcludedTargets(
             getConditionExcludePaths(this.condition),
             params
         );
-        const {condition, selectionConditions} =
+        const {condition, selectionConditions, sharedTraitsWith} =
             splitTargetCondition(this.condition);
         const referenceCard = this.effect?.referenceCard ??
             params.ability?.card ??
@@ -267,26 +312,39 @@ export class ValidTarget extends Engine {
         const validTargets = targets.filter(target =>
             !isExcludedTarget(target, excludedTargets) &&
                 this.filter(target, params));
-        const referentialTargets = filterReferentialTargets(
-            validTargets,
-            condition,
-            referenceCard,
-            this.match || params.match
-        );
+        const filterSelections = candidates => {
+            const referentialTargets = filterReferentialTargets(
+                candidates,
+                condition,
+                referenceCard,
+                this.match || params.match
+            );
 
-        return filterTargetCandidates(
-            referentialTargets,
-            selectionConditions
-        );
+            return filterTargetCandidates(
+                referentialTargets,
+                selectionConditions
+            );
+        };
+
+        return sharedTraitsWith === undefined ?
+            filterSelections(validTargets) :
+            this.filterBySharedTraits(
+                validTargets,
+                sharedTraitsWith,
+                params
+            ).then(filterSelections);
     }
     resolveSelectedTargets(selectedTarget, params) {
         const validTargets = this.getValidTarget(params);
         const selectedTargets = Array.isArray(selectedTarget) ?
             selectedTarget :
             [selectedTarget];
+        const resolve = targets => selectedTargets.map(selected =>
+            findSelectedTarget(targets, selected));
 
-        return selectedTargets.map(selected =>
-            findSelectedTarget(validTargets, selected));
+        return validTargets && typeof validTargets.then === 'function' ?
+            validTargets.then(resolve) :
+            resolve(validTargets);
     }
     isAllTarget(params) {
         const {target} = params;
@@ -337,9 +395,20 @@ export class ValidTarget extends Engine {
 
         return owner?.name ?? 'Propietario desconocido';
     }
+    static getConfiguredTargetDialogCard(target) {
+        const card = target?.parent?.sides?.includes(target) ?
+            target.parent :
+            target;
+
+        return card?.sides?.find(side => side.card?.showInTargetDialog);
+    }
     async getTargetDialogData(targets, params) {
+        const effect = this.effect || params.effect;
         const cards = await Promise.all(targets.map(async target => {
-            const card = targetToObj(target, params);
+            const displayTarget = ValidTarget.getConfiguredTargetDialogCard(target) ??
+                effect?.getTargetDialogCard?.(target, params) ??
+                target;
+            const card = targetToObj(displayTarget, params);
             const character = target.isPlayer ? target.superhero : target;
 
             if (typeof character?.getEffectiveStats !== 'function') {
@@ -436,12 +505,19 @@ export class ValidTarget extends Engine {
     async selectFrom(candidates, params) {
         const validTargets = candidates.filter(card =>
             this.filter(card, params));
+        const selectedTargets = this.sharedTraitsWith === undefined ?
+            validTargets :
+            await this.filterBySharedTraits(
+                validTargets,
+                this.sharedTraitsWith,
+                params
+            );
         const referenceCard = this.effect?.referenceCard ??
             params.ability?.card ??
             params.effect?.ability?.card ??
             this.effect?.ability?.card;
         const referentialTargets = filterReferentialTargets(
-            validTargets,
+            selectedTargets,
             this.condition,
             referenceCard,
             this.match || params.match
@@ -451,7 +527,7 @@ export class ValidTarget extends Engine {
     }
     async selectTarget(params) {
         const validTarget = params.targetCandidates ??
-            this.getValidTarget(params);
+            await this.getValidTarget(params);
         const {
             selectCount,
             selectUpTo,

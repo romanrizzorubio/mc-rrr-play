@@ -10,6 +10,23 @@ import {AttackEffect} from './attack-effect.js';
 import {Calc} from '../engine/calc.js';
 
 export class DealDamageEffect extends AttackEffect(Effect) {
+    static #hasUnresolvedArrowCostDependency(params, paramsCalc, effect) {
+        const target = paramsCalc?.target;
+
+        if (params.arrowPaid ||
+            typeof target !== 'string' ||
+            !target.startsWith('effect.ability.arrow.cost.')) {
+            return false;
+        }
+
+        const targetSource = new Calc(paramsCalc).getTargetSource({
+            ...params,
+            effect,
+        });
+
+        return targetSource === undefined ||
+            (Array.isArray(targetSource) && targetSource.length === 0);
+    }
     constructor(params) {
         super(params);
         const {
@@ -111,7 +128,12 @@ export class DealDamageEffect extends AttackEffect(Effect) {
         }
 
         if (!this.paramsCalc ||
-            this.getLastStepParam('damage', resolvedParams) !== undefined) {
+            this.getLastStepParam('damage', resolvedParams) !== undefined ||
+            DealDamageEffect.#hasUnresolvedArrowCostDependency(
+                params,
+                this.paramsCalc,
+                this
+            )) {
             return resolvedParams;
         }
 
@@ -131,13 +153,14 @@ export class DealDamageEffect extends AttackEffect(Effect) {
         const damage = lastStepDamage !== undefined ?
             lastStepDamage :
             resolvedParams.damage;
-        const paramsCalcTarget = this.paramsCalc?.target;
-        const dependsOnUnpaidArrowCost =
-            !params.arrowPaid &&
-            typeof paramsCalcTarget === 'string' &&
-            paramsCalcTarget.startsWith('effect.ability.arrow.cost.');
+        const hasUnresolvedArrowCostDependency =
+            DealDamageEffect.#hasUnresolvedArrowCostDependency(
+                params,
+                this.paramsCalc,
+                this
+            );
         if (this.paramsCalc && !(damage > 0) &&
-            !dependsOnUnpaidArrowCost) {
+            !hasUnresolvedArrowCostDependency) {
             return false;
         }
 

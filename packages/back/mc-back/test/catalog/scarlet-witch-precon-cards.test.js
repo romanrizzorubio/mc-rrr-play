@@ -644,7 +644,7 @@ describe('Bruja Escarlata - cartas añadidas al precon', () => {
         };
         chain.selectedTarget = null;
         firstRemoval.selectedTarget = firstScheme;
-        const params = chain.getEffectParams({
+        const params = await chain.getEffectParams({
             match,
             player,
             playCardEffect: {

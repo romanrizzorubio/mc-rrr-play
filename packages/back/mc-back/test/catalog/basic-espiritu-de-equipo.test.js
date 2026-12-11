@@ -55,7 +55,9 @@ describe('Espíritu de equipo', () => {
                             params: {
                                 target: TARGET_SOURCE,
                                 source: 'player.hand.cards',
-                                sharedTraitsWith: TARGET_YOUR_HERO,
+                                condition: {
+                                    sharedTraitsWith: TARGET_YOUR_HERO,
+                                },
                                 costReduction: 1,
                             },
                         },

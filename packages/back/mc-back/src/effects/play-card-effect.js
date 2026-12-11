@@ -20,6 +20,7 @@ import {
     TRIGGER_YOU_PLAY_CARD,
     TRIGGER_YOU_PLAY_CARD_COST,
     TRIGGER_YOU_END_PLAY_CARD,
+    TARGET_PLAYER,
 } from 'mc-shared';
 
 import {Effect} from './effect.js';
@@ -41,6 +42,7 @@ import {
     showInsufficientResourceCostDialog,
 } from '../utils/resource-payment-availability.js';
 import {toResourcePaymentCard} from '../utils/resource-requirements.js';
+import {canPlayCardWithMaximum} from '../utils/maximum-utils.js';
 
 const matchesTargetId = (target, targetId) =>
     target?.id === targetId ||
@@ -215,10 +217,14 @@ export class PlayCardEffect extends Effect {
         if (super.filterTarget.apply(this, arguments)) {
             const {card} = this;
 
+            if (card.card?.maximum?.target === TARGET_PLAYER &&
+                !card.card.maximum.condition &&
+                target?.getPrintedCard?.(card.card.id)) {
+                return false;
+            }
+
             if (card.card?.controllerTarget) {
-                return target?.isPlayer &&
-                    (!card.card.maximum ||
-                        !target.getPrintedCard(card.card.id));
+                return target?.isPlayer;
             }
 
             if (card.isUpgrade) {
@@ -233,25 +239,25 @@ export class PlayCardEffect extends Effect {
 
         return false;
     }
-    getValidTarget(params) {
-        if (!PlayCardEffect.getTraitConditionAttachConfig(this.card)) {
-            return super.getValidTarget(params);
-        }
+    async getValidTarget(params) {
+        const getTargets = async () => {
+            if (!PlayCardEffect.getTraitConditionAttachConfig(this.card)) {
+                return super.getValidTarget(params);
+            }
 
-        const attachEffect = this.card.card.createAttachEffect(this.card);
-        attachEffect.selectedTarget = this.selectedTarget;
-        attachEffect.refreshTarget = this.refreshTarget;
-        const attachParams = {
-            ...params,
-            ...(params.preselectedEffectTargets?.has(this) ? {
-                fixedPreselectedTarget: true,
-            } : {}),
-            card: this.card,
-            match: this.match,
-            playCardEffect: this,
-        };
-
-        return attachEffect.getValidTarget(attachParams).then(targets => {
+            const attachEffect = this.card.card.createAttachEffect(this.card);
+            attachEffect.selectedTarget = this.selectedTarget;
+            attachEffect.refreshTarget = this.refreshTarget;
+            const attachParams = {
+                ...params,
+                ...(params.preselectedEffectTargets?.has(this) ? {
+                    fixedPreselectedTarget: true,
+                } : {}),
+                card: this.card,
+                match: this.match,
+                playCardEffect: this,
+            };
+            const targets = await attachEffect.getValidTarget(attachParams);
             const targetParams = {
                 ...attachParams,
                 ability: this.ability,
@@ -269,7 +275,19 @@ export class PlayCardEffect extends Effect {
                 super.filterTarget(target, targetParams) &&
                 !this.validTarget.isInvalidTarget(target, targetParams)
             );
-        });
+        };
+        const targets = await getTargets();
+        const maximumTarget = this.card.card?.maximum?.target === TARGET_PLAYER;
+        if (!this.card.card?.controllerTarget && !maximumTarget) {
+            return targets;
+        }
+
+        const candidates = targets.flat(Infinity);
+        const allowed = await Promise.all(candidates.map(async target =>
+            !target?.isPlayer ||
+                await canPlayCardWithMaximum(this.card, target)));
+
+        return candidates.filter((_target, index) => allowed[index]);
     }
     getTriggersInit() {
         return super.getTriggersInit()

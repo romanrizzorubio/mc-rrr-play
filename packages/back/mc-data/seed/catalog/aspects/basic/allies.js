@@ -21,6 +21,7 @@ import {
     EFFECT_DO_IF,
     EFFECT_DEAL_ENCOUNTER,
     EFFECT_HEAL,
+    EFFECT_SPEND,
     EFFECT_MOVE_TO_HAND,
     EFFECT_DISCARD_GAME,
     EFFECT_DRAW_CARD,
@@ -50,6 +51,7 @@ import {
     TIME_PHASE,
     TIME_ROUND,
     TRAIT_AVENGER,
+    TRAIT_VAMPIRE,
     TRAIT_CHAMPION,
     TRAIT_SHIELD,
     TRAIT_ASGARD,
@@ -787,6 +789,56 @@ export default [
                         },
                     },
                 ],
+            },
+        },
+    },
+    {
+        _id: 'basic-blade',
+        classification: CLASSIFICATION_BASIC,
+        order: 21019,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Blade',
+                subtitle: 'Eric Brooks',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/allies/21019.png',
+                traits: [TRAIT_AVENGER, TRAIT_VAMPIRE],
+                unique: true,
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_BASIC,
+                hitPoints: 3,
+                attack: 2,
+                thwart: 1,
+                abilities: [TRIGGER_THIS_ATTACK, TRIGGER_THIS_THWARTS].map(trigger => ({
+                    type: ABILITY_FORCED_RESPONSE,
+                    params: {
+                        trigger,
+                        effect: {
+                            type: EFFECT_CHOOSE,
+                            params: {
+                                options: [
+                                    {
+                                        type: EFFECT_SPEND,
+                                        params: {
+                                            resources: [RESOURCE_PHYSICAL],
+                                            excludeGenerators: true,
+                                            title: 'Gasta un recurso [p] de tu mano',
+                                        },
+                                    },
+                                    {
+                                        type: EFFECT_DISCARD_GAME,
+                                        params: {
+                                            target: TARGET_THIS,
+                                            title: 'Descarta a Blade',
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    },
+                })),
             },
         },
     },

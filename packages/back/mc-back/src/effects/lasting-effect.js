@@ -49,7 +49,7 @@ export class LastingEffect extends Effect {
 
         let lastingTriggerCard = ability.card;
         if (triggerTarget) {
-            const triggerCards = this.validTarget.getValidTarget({
+            const triggerCards = await this.validTarget.getValidTarget({
                 ...params,
                 ability,
                 effect: this,

@@ -6,10 +6,13 @@ import {
     ABILITY_OPTION,
     ABILITY_RESPONSE,
     CARD_TYPE_ALLY,
+    CARD_TYPE_EVENT,
     CARD_TYPE_TREACHERY,
     CALC_COUNT,
     CALC_COUNTERS,
     CALC_PRINTED_RESOURCES,
+    CALC_STAGE,
+    CALC_TRAITS_COUNT,
     EFFECT_ADD_ADDITIONAL_COST,
     EFFECT_CHAINED,
     EFFECT_CHOOSE,
@@ -22,6 +25,7 @@ import {
     EFFECT_EXHAUST,
     EFFECT_HEAL,
     EFFECT_LASTING,
+    EFFECT_MOVE_TO_HAND,
     EFFECT_MODIFY_ATTACK,
     EFFECT_MODIFY_ATTACK_VALUE,
     EFFECT_MODIFY_COST,
@@ -30,6 +34,7 @@ import {
     EFFECT_PLACE_COUNTERS,
     EFFECT_REMOVE_THREAT,
     EFFECT_REMOVE_COUNTER,
+    EFFECT_SEARCH_CARDS,
     EFFECT_SELECT_DISCARD_CARD,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
@@ -38,6 +43,8 @@ import {
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     RESOURCE_WILD,
+    KEYWORD_TOUGHNESS,
+    PLACE_DECK,
     TARGET_ALL_ENEMIES,
     TARGET_ALL_PLAYERS,
     TARGET_ENCOUNTER_DECK,
@@ -45,11 +52,14 @@ import {
     TARGET_EFFECT,
     TARGET_HERO,
     TARGET_MAIN_SCHEME,
+    TARGET_PARENT,
     TARGET_PHASE,
     TARGET_TRIGGERED_CARD,
     TARGET_THIS,
+    TARGET_SOURCE,
     TARGET_SCHEME,
     TARGET_YOU,
+    TARGET_VILLAIN,
     TIME_PHASE,
     TARGET_ROUND,
     TRAIT_AERIAL,
@@ -69,6 +79,8 @@ import {
     TRIGGER_THIS_ATTACK,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_THIS_GET_THWART,
+    TRIGGER_THIS_END_PLAY_CARD,
+    TRIGGER_THIS_PLAY_CARD,
 } from 'mc-shared';
 
 export default [
@@ -420,6 +432,9 @@ export default [
                 'thwart': 2,
                 'thwartConsequential': 1,
                 'hitPoints': 4,
+                'keywords': {
+                    [KEYWORD_TOUGHNESS]: true,
+                },
                 'abilities': [
                     {
                         'type': ABILITY_ACTION,
@@ -1116,6 +1131,231 @@ export default [
                                             'ranged': true,
                                         },
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'leadership-capitan-america',
+        'aspect': 'leadership',
+        'order': 21011,
+        'card': {
+            'type': CARD_TYPE_ALLY,
+            'params': {
+                'name': 'Capitán América',
+                'subtitle': 'Steve Rogers',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/allies/21011.png',
+                'traits': [TRAIT_AVENGER],
+                'unique': true,
+                'cost': 6,
+                'resources': [RESOURCE_PHYSICAL],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'attack': 2,
+                'attackConsequential': 1,
+                'thwart': 2,
+                'thwartConsequential': 1,
+                'hitPoints': 4,
+                'keywords': {
+                    [KEYWORD_TOUGHNESS]: true,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_CONSTANT,
+                        'params': {
+                            'workInHand': true,
+                            'trigger': TRIGGER_THIS_PLAY_CARD,
+                            'effect': {
+                                'type': EFFECT_MODIFY_COST,
+                                'params': {
+                                    'target': TARGET_EFFECT,
+                                    'count': 0,
+                                    'paramsCalc': {
+                                        'target': 'player.friends',
+                                        'formula': CALC_TRAITS_COUNT,
+                                        'trait': TRAIT_AVENGER,
+                                        'multiply': -1,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'leadership-power-man',
+        'aspect': 'leadership',
+        'order': 21012,
+        'card': {
+            'type': CARD_TYPE_ALLY,
+            'params': {
+                'name': 'Power Man',
+                'subtitle': 'Víctor Álvarez',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/allies/21012.png',
+                'traits': [TRAIT_AVENGER],
+                'unique': true,
+                'cost': 3,
+                'resources': [RESOURCE_MENTAL],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'attack': 0,
+                'attackConsequential': 2,
+                'thwart': 1,
+                'thwartConsequential': 1,
+                'hitPoints': 3,
+                'abilities': [
+                    {
+                        'type': ABILITY_CONSTANT,
+                        'params': {
+                            'trigger': TRIGGER_CARD_ENTER_PLAY,
+                            'effect': {
+                                'type': EFFECT_PLACE_COUNTERS,
+                                'params': {
+                                    'target': TARGET_THIS,
+                                    'counters': 2,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        'type': ABILITY_ACTION,
+                        'params': {
+                            'name': 'Chi',
+                            'arrow': {
+                                'type': EFFECT_REMOVE_COUNTER,
+                                'params': {
+                                    'target': TARGET_THIS,
+                                    'upTo': true,
+                                    'paramsCalc': {
+                                        'target': 'ability.card',
+                                        'formula': CALC_COUNTERS,
+                                    },
+                                },
+                            },
+                            'effect': {
+                                'type': EFFECT_LASTING,
+                                'params': {
+                                    'target': TARGET_THIS,
+                                    'until': TIME_PHASE,
+                                    'effect': {
+                                        'type': EFFECT_MODIFY_ATTACK_VALUE,
+                                        'params': {
+                                            'target': TARGET_PARENT,
+                                            'paramsCalc': {
+                                                'target': 'effect.ability.arrow.cost.removedCounters',
+                                                'multiply': 2,
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'leadership-tigre-blanco',
+        'aspect': 'leadership',
+        'order': 21013,
+        'card': {
+            'type': CARD_TYPE_ALLY,
+            'params': {
+                'name': 'Tigre Blanco',
+                'subtitle': 'Ava Ayala',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/allies/21013.png',
+                'traits': [TRAIT_AVENGER],
+                'unique': true,
+                'cost': 3,
+                'resources': [RESOURCE_ENERGY],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'attack': 2,
+                'attackConsequential': 1,
+                'thwart': 2,
+                'thwartConsequential': 1,
+                'hitPoints': 2,
+                'abilities': [
+                    {
+                        'type': ABILITY_RESPONSE,
+                        'params': {
+                            'trigger': TRIGGER_THIS_END_PLAY_CARD,
+                            'condition': {'effect.playedFromHand': true},
+                            'effect': {
+                                'type': EFFECT_DRAW_CARD,
+                                'params': {
+                                    'target': TARGET_YOU,
+                                    'count': 0,
+                                    'paramsCalc': {
+                                        'target': TARGET_VILLAIN,
+                                        'formula': CALC_STAGE,
+                                        'defaultValue': 1,
+                                        'max': 3,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'leadership-kaluu',
+        'aspect': 'leadership',
+        'order': 21014,
+        'card': {
+            'type': CARD_TYPE_ALLY,
+            'params': {
+                'name': 'Kaluu',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/allies/21014.png',
+                'traits': [TRAIT_AVENGER, TRAIT_MYSTIC],
+                'cost': 2,
+                'resources': [RESOURCE_ENERGY],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'attack': 1,
+                'attackConsequential': 1,
+                'thwart': 1,
+                'thwartConsequential': 1,
+                'hitPoints': 2,
+                'abilities': [
+                    {
+                        'type': ABILITY_RESPONSE,
+                        'params': {
+                            'trigger': TRIGGER_CARD_ENTER_PLAY,
+                            'effect': {
+                                'type': EFFECT_CHAINED,
+                                'params': {
+                                    'effects': [
+                                        {
+                                            'type': EFFECT_SEARCH_CARDS,
+                                            'params': {
+                                                'locations': [PLACE_DECK],
+                                                'topCount': 5,
+                                                'count': 1,
+                                                'filter': {
+                                                    'type': CARD_TYPE_EVENT,
+                                                },
+                                                'title': 'Busca un Evento entre las 5 primeras cartas de tu mazo',
+                                                'showCancel': false,
+                                            },
+                                        },
+                                        {
+                                            'type': EFFECT_MOVE_TO_HAND,
+                                            'params': {
+                                                'target': TARGET_SOURCE,
+                                                'source': 'selectedCards',
+                                            },
+                                        },
+                                    ],
                                 },
                             },
                         },
