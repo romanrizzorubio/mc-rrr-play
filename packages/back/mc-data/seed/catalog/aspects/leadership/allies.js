@@ -1318,6 +1318,7 @@ export default [
                 'set': CLASSIFICATION_LEADERSHIP,
                 'image': 'aspect/leadership/allies/21014.png',
                 'traits': [TRAIT_AVENGER, TRAIT_MYSTIC],
+                'unique': true,
                 'cost': 2,
                 'resources': [RESOURCE_ENERGY],
                 'classification': CLASSIFICATION_LEADERSHIP,

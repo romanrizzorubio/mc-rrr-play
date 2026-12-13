@@ -10,6 +10,7 @@ export const TRAIT_ATTORNEY = 'attorney';
 export const TRAIT_AVENGER = 'avenger';
 export const TRAIT_BADOON = 'badoon';
 export const TRAIT_BOUNTY_HUNTER = 'bounty hunter';
+export const TRAIT_BLACK_ORDER = 'black order';
 export const TRAIT_BLACK_PANTHER = 'black panther';
 export const TRAIT_BROTHERHOOD_OF_MUTANTS = 'brotherhood of mutants';
 export const TRAIT_BRUTE = 'brute';
