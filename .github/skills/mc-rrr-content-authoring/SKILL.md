@@ -164,6 +164,27 @@ For repository-wide workflow and architectural requirements, also follow `.githu
 ## Ability and effect composition
 
 - Consult `.junie/guidelines/translation-guide.md`, `.junie/guidelines/effects-guide.md`, `.junie/guidelines/targets-guide.md`, and `docs/02-06-ABILITIES-EFFECTS.md` when mapping or changing card abilities.
+
+### Repeated effects within one card config
+
+- When the same effect configuration is used in multiple ability slots on one card (for example, both a Minion's When Revealed ability and its Boost ability), prefer a local function in that card's seed config file that returns a fresh effect object, then call it for each slot. This keeps the effect definition in one place without sharing mutable configuration objects.
+- Use this pattern for repetition within one config file; put a helper in `catalog/utils/` only when it is genuinely reused across config files. This guidance applies to card seed configuration, not runtime ability, effect, or factory implementation files.
+
+```js
+const cardEffect = () => ({
+    type: EFFECT_TOUGH,
+    params: {target: TARGET_VILLAIN},
+});
+
+const abilities = [
+    {type: ABILITY_WHEN_REVEALED, params: {effect: cardEffect()}},
+];
+const boostAbility = {
+    type: ABILITY_BOOST,
+    params: {effect: cardEffect()},
+};
+```
+
 - For an Alter Ego Action on a player Support that says to exhaust that Support as its cost, use `ABILITY_ALTEREGO_ACTION` and put `EFFECT_EXHAUST` targeting `TARGET_THIS` in `arrow`. Compose independent results joined by "and" with `EFFECT_SIMULTANEOUS`.
 - For “any character,” use the singular `TARGET_CHARACTER` selector. For one friendly character across players, use `TARGET_FRIENDLY_CHARACTER`; use `TARGET_ANY_CHARACTER_YOU_CONTROL` only when the text limits the choice to the current player's superhero and allies. Do not use `TARGET_ANY` as `params.target`; it has no target resolver.
 - For an effect on every player's superhero in either identity, use `TARGET_ALL_SUPERHEROES`; unlike `TARGET_ALL_HEROES`, it includes Alter Ego form, and unlike `TARGET_ALL_FRIENDLY_CHARACTERS`, it excludes Allies.

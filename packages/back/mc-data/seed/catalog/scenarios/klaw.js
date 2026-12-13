@@ -534,7 +534,7 @@ export default {
                                                 {
                                                     'type': EFFECT_SPEND,
                                                     'params': {
-                                                        'title': 'Gasta un recurso de cada tipo (Energía, Mental y Físico)',
+                                                        'title': 'Gasta un recurso de cada tipo ([e][m][p])',
                                                         'resources': [
                                                             RESOURCE_ENERGY,
                                                             RESOURCE_MENTAL,
