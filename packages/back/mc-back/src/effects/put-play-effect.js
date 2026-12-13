@@ -354,7 +354,8 @@ export class PutPlayEffect extends Effect {
         }
     }
     async attachCard(card, controller, selectedTarget, params) {
-        if (!card.isAttachable || card.card.attach === TARGET_YOU) {
+        const printedCard = card.currentSide?.card ?? card.card;
+        if (!card.isAttachable || printedCard?.attach === TARGET_YOU) {
             return;
         }
 
@@ -369,7 +370,7 @@ export class PutPlayEffect extends Effect {
                 player: controller,
                 match: this.match,
             }) :
-            card.card.createAttachEffect(card);
+            printedCard.createAttachEffect(card);
         await attachEffect.runEffect(params);
     }
     async enforceRestrictedCardLimit(card, controller) {

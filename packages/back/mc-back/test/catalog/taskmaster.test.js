@@ -186,6 +186,7 @@ const createPlayer = ({initial = false} = {}) => {
         get isHero() {
             return this.currentSide.isHero;
         },
+        isSuperhero: true,
     };
     const player = {
         damage: 0,

@@ -2,6 +2,7 @@ import {DIALOG_DISCARD_HAND} from 'mc-shared';
 
 import {DiscardFromHandEffect} from './discard-from-hand-effect.js';
 import {Effect} from './effect.js';
+import {createEffectInstance} from '../utils/create-effect-instance.js';
 import {checkCondition} from '../engine/utils.js';
 import {
     filterTargetCandidates,
@@ -9,6 +10,49 @@ import {
 } from '../utils/target-condition-utils.js';
 
 export class SelectDiscardCardEffect extends Effect {
+    static #getEffectAtPath(effect, effectPath) {
+        return effectPath.reduce(
+            (current, property) => current?.[property],
+            effect
+        );
+    }
+    static #hasCostOutputDependency(effect, costEffectPath) {
+        if (!effect || !Array.isArray(costEffectPath)) {
+            return false;
+        }
+
+        const costCardsPath = `effect.ability.arrow.cost${
+            costEffectPath.length ? `.${costEffectPath.join('.')}` : ''
+        }.cards`;
+        const visited = new Set();
+        const hasDependency = current => {
+            if (!current || visited.has(current)) {
+                return false;
+            }
+            visited.add(current);
+
+            const referencesCostOutput = Object.entries(current).some(
+                ([key, value]) =>
+                    key.endsWith('Calc') &&
+                    typeof value?.target === 'string' &&
+                    (value.target === costCardsPath ||
+                        value.target.startsWith(`${costCardsPath}.`))
+            );
+            if (referencesCostOutput) {
+                return true;
+            }
+
+            for (const child of current.getResolutionChildEffects()) {
+                if (hasDependency(child)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        return hasDependency(effect);
+    }
     static getTargetParams(effect, params) {
         return {
             ...params,
@@ -18,12 +62,12 @@ export class SelectDiscardCardEffect extends Effect {
             target: effect.target,
         };
     }
-    static getTargetCandidates(effect, params) {
+    static async getTargetCandidates(effect, params) {
         return effect.validTarget.getValidTarget(
             SelectDiscardCardEffect.getTargetParams(effect, params)
         );
     }
-    static resetInvalidSelectedTarget(effect, params) {
+    static async resetInvalidSelectedTarget(effect, params) {
         const {selectedTarget} = effect;
         if (!selectedTarget) {
             return true;
@@ -32,7 +76,7 @@ export class SelectDiscardCardEffect extends Effect {
         const selectedTargets = Array.isArray(selectedTarget) ?
             selectedTarget :
             [selectedTarget];
-        const validTargets = effect.validTarget.resolveSelectedTargets(
+        const validTargets = await effect.validTarget.resolveSelectedTargets(
             selectedTarget,
             SelectDiscardCardEffect.getTargetParams(effect, params)
         );
@@ -73,7 +117,10 @@ export class SelectDiscardCardEffect extends Effect {
         this.cards = [];
     }
     async prepare(params) {
-        if (!SelectDiscardCardEffect.resetInvalidSelectedTarget(this, params)) {
+        if (!await SelectDiscardCardEffect.resetInvalidSelectedTarget(
+            this,
+            params
+        )) {
             return;
         }
 
@@ -82,13 +129,84 @@ export class SelectDiscardCardEffect extends Effect {
             selectCount: this.selectCount,
         });
     }
-    getEligibleCards(player) {
+    async #canRunWithDiscardedCard(card, params) {
+        const ability = params.ability ?? this.ability;
+        const abilityEffect = params.abilityEffect ?? ability?.effect;
+        const arrowCost = ability?.arrow?.cost;
+        if (!ability || !abilityEffect || !arrowCost) {
+            return true;
+        }
+
+        const simulatedAbility = Object.create(ability);
+        const simulatedArrow = Object.create(ability.arrow);
+        simulatedAbility.arrow = simulatedArrow;
+
+        const simulatedCost = createEffectInstance(arrowCost, {
+            ability: simulatedAbility,
+        }).effect;
+        if (!simulatedCost) {
+            throw new TypeError(
+                'SelectDiscardCardEffect could not copy the ability arrow cost.'
+            );
+        }
+        simulatedArrow.cost = simulatedCost;
+
+        const simulatedCostEffect =
+            SelectDiscardCardEffect.#getEffectAtPath(
+                simulatedCost,
+                this._costEffectPath
+            );
+        if (!(simulatedCostEffect instanceof SelectDiscardCardEffect)) {
+            throw new TypeError(
+                'SelectDiscardCardEffect could not locate its copied cost.'
+            );
+        }
+        simulatedCostEffect.cards = [card];
+
+        const simulatedAbilityEffect = createEffectInstance(abilityEffect, {
+            ability: simulatedAbility,
+            preserveNestedSelectedTargets: true,
+            preserveSelectedTarget: true,
+            selectedTarget: abilityEffect.selectedTarget,
+        }).effect;
+        simulatedAbility.effect = simulatedAbilityEffect;
+
+        return simulatedAbilityEffect.canRun({
+            ...params,
+            ability: simulatedAbility,
+            abilityEffect: simulatedAbilityEffect,
+            arrowPaid: true,
+            costPaymentSession: undefined,
+        });
+    }
+    async getEligibleCards(player, params = {}) {
         const {condition, selectionConditions} =
             splitTargetCondition(this.cardFilter);
         const cards = player.hand.cards.filter(card =>
             checkCondition(card, condition));
+        const eligibleCards = filterTargetCandidates(
+            cards,
+            selectionConditions
+        );
+        const ability = params.ability ?? this.ability;
+        const abilityEffect = params.abilityEffect ?? ability?.effect;
+        if (!this.isCost ||
+            params.arrowPaid ||
+            !SelectDiscardCardEffect.#hasCostOutputDependency(
+                abilityEffect,
+                this._costEffectPath
+            )) {
+            return eligibleCards;
+        }
 
-        return filterTargetCandidates(cards, selectionConditions);
+        const validCards = [];
+        for (const card of eligibleCards) {
+            if (await this.#canRunWithDiscardedCard(card, params)) {
+                validCards.push(card);
+            }
+        }
+
+        return validCards;
     }
     async resolveParams(params) {
         const resolvedParams = await super.resolveParams(params);
@@ -108,7 +226,7 @@ export class SelectDiscardCardEffect extends Effect {
     }
     async canRun(params) {
         const resolvedParams = await this.resolveParams(params);
-        if (!SelectDiscardCardEffect.resetInvalidSelectedTarget(
+        if (!await SelectDiscardCardEffect.resetInvalidSelectedTarget(
             this,
             resolvedParams
         )) {
@@ -123,11 +241,17 @@ export class SelectDiscardCardEffect extends Effect {
             (Array.isArray(this.selectedTarget) ?
                 this.selectedTarget :
                 [this.selectedTarget]) :
-            SelectDiscardCardEffect.getTargetCandidates(this, resolvedParams);
+            await SelectDiscardCardEffect.getTargetCandidates(
+                this,
+                resolvedParams
+            );
 
         return this.upTo || this.countFromHand ||
-            targets.some(target =>
-                count <= this.getEligibleCards(target).length);
+            this.promisesSequentialSome(targets, async target =>
+                count <= (await this.getEligibleCards(
+                    target,
+                    resolvedParams
+                )).length);
     }
     getCostPaymentEffects(params) {
         return this.shouldPromptForPayment(params) ? [this] : [];
@@ -141,8 +265,10 @@ export class SelectDiscardCardEffect extends Effect {
     async preparePayment(params, session) {
         const {selectedTarget} = this;
         const excludedCardIds = session.getExcludedCardIds();
-        const cards = this.getEligibleCards(selectedTarget).filter(card =>
-            !excludedCardIds.has(card.id));
+        const cards = (await this.getEligibleCards(
+            selectedTarget,
+            params
+        )).filter(card => !excludedCardIds.has(card.id));
         const countFromHand = this.countFromHand ? cards.length : undefined;
         const preparedParams = session.getPreparedEffect(this).effectParams;
         const count = countFromHand ??
@@ -198,7 +324,10 @@ export class SelectDiscardCardEffect extends Effect {
             this.cards = params.costPaymentSession.getPayment(this).cards;
         } else {
             const count = params.selectCount ?? this.count;
-            const eligibleCards = this.getEligibleCards(selectedTarget);
+            const eligibleCards = await this.getEligibleCards(
+                selectedTarget,
+                params
+            );
             const dialogCount = this.countFromHand ?
                 eligibleCards.length :
                 count;

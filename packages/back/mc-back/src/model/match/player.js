@@ -444,18 +444,18 @@ export class Player extends Engine {
         resourceUsage,
         {
             costOnlyResourceUsage,
-            includeGenerators = true,
+            excludeGenerators = false,
             printedResources = false,
         } = {}
     ) {
         return {
-            generators: includeGenerators ?
+            generators: excludeGenerators ?
+                [] :
                 await this.getResourceGenerators(
                     cardToPlay,
                     resourceType,
                     excludedCardIds
-                ) :
-                [],
+                ),
             hand: this.hand.getCardsToPay(
                 cardToPlay,
                 resourceType,
@@ -484,6 +484,7 @@ export class Player extends Engine {
         resourceUsage,
         resourceType,
         source,
+        excludeGenerators = false,
     } = {}) {
         if (!cardId ||
             (source !== 'hand' && source !== 'generators')) {
@@ -494,7 +495,8 @@ export class Player extends Engine {
             cardToPay,
             resourceType,
             excludedCardIds,
-            resourceUsage
+            resourceUsage,
+            {excludeGenerators}
         );
         const candidates = source === 'hand' ? cards.hand : cards.generators;
         const selected = candidates.find(card => card.id === cardId);
@@ -1030,6 +1032,7 @@ export class Player extends Engine {
             minResources = 0,
             sameType = false,
             resourceUsage,
+            excludeGenerators = false,
         } = {}
     ) {
         if (!Number.isSafeInteger(minResources) ||
@@ -1044,7 +1047,8 @@ export class Player extends Engine {
             cardToPay,
             resources,
             excludedCardIds,
-            resourceUsage
+            resourceUsage,
+            {excludeGenerators}
         );
         if (isCost &&
             !allowPartial &&

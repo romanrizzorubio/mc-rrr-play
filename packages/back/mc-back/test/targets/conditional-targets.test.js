@@ -2,10 +2,16 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    TARGET_ALL_ALLIES_YOU_CONTROL,
     TARGET_ALL_CHARACTERS,
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
+    TARGET_ALL_ENGAGED_MINIONS,
     TARGET_ALL_FRIENDLY_CHARACTERS,
+    TARGET_ALL_UPGRADES_YOU_CONTROL,
+    TARGET_ALLY,
+    TARGET_ANY_CHARACTER_YOU_CONTROL,
     TARGET_SOURCE,
+    TARGET_SUPPORT_YOU_CONTROL,
     TARGET_UPGRADE_ATTACHED_TO_YOUR_SUPERHERO,
     TARGET_UPGRADE_YOU_CONTROL,
     TRAIT_AVENGER,
@@ -48,6 +54,21 @@ test('character targets apply trait conditions', () => {
         }),
         [avenger]
     );
+});
+
+test('player-controlled targets return no candidates without player context', () => {
+    for (const target of [
+        TARGET_ALL_ALLIES_YOU_CONTROL,
+        TARGET_ALL_CHARACTERS_YOU_CONTROL,
+        TARGET_ALL_ENGAGED_MINIONS,
+        TARGET_ALL_UPGRADES_YOU_CONTROL,
+        TARGET_ALLY,
+        TARGET_ANY_CHARACTER_YOU_CONTROL,
+        TARGET_SUPPORT_YOU_CONTROL,
+        TARGET_UPGRADE_YOU_CONTROL,
+    ]) {
+        assert.deepEqual(playerControlledTargets[target]({}), []);
+    }
 });
 
 test('source targets apply configured conditions', () => {

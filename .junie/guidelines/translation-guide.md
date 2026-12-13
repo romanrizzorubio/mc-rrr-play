@@ -225,6 +225,7 @@ En el texto de reglas de cartas, **«mostrar»/«muestra» corresponde a reveal*
     - **Imagen/img**: Ruta o nombre del archivo de imagen (ej. `heroes/she-hulk/01020.webp` o `img: 01021.png`).
     - **Tipo de carta**: Aliado, Evento, Mejora, Apoyo, Identidad de héroe, Identidad de alter ego, etc.
     - **Rasgos**: Lista de rasgos separados por puntos (ej. Vengador. Espía.).
+    - **Identidad adicional**: «Identidad de energía» es la palabra clave `KEYWORD_FORM` con el nombre de identidad `FORM_TYPE_ENERGY` como valor de cadena no vacío, no un rasgo ni un booleano. Las cartas con esta palabra clave conceden identidades adicionales; sus cambios de lado activan los triggers de cambio de identidad, respetan las restricciones de cambio y no consumen el cambio de Héroe/Alter ego de una vez por turno.
     - **Coste / Salud / Atributos**: Valores numéricos. El daño derivado se marca con `[d]`. El ataque se traduce como Attack/ATQ y la intervención como Thwart/INT.
     - **Recursos**: Iconos entre corchetes (ej. `[w]` para universal).
     - **Capacidades**: Texto descriptivo precedido por el tipo (Acción, Respuesta, Interrupción, etc.) y opcionalmente el límite de uso.

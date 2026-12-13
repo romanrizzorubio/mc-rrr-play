@@ -72,6 +72,8 @@ import {
     EFFECT_FILL_HAND,
     EFFECT_FLIP,
     EFFECT_GENERATE_RESOURCES_FROM_CARD,
+    EFFECT_GENERATE_RESOURCES_FROM_CALC,
+    EFFECT_SWITCH_FACEUP_CARD,
     EFFECT_GET_ENCOUNTER_CARD,
     EFFECT_GET_TOP_CARD,
     EFFECT_HEAL,
@@ -232,6 +234,8 @@ import {ConvertFacedownCardEffect} from '../../effects/convert-facedown-card-eff
 import {FillHandEffect} from '../../effects/fill-hand-effect.js';
 import {FlipEffect} from '../../effects/flip-effect.js';
 import {GenerateResourcesFromCardEffect} from '../../effects/generate-resources-from-card-effect.js';
+import {GenerateResourcesFromCalcEffect} from '../../effects/generate-resources-from-calc-effect.js';
+import {SwitchFaceupCardEffect} from '../../effects/switch-faceup-card-effect.js';
 import {GetEncounterCardEffect} from '../../effects/get-encounter-card-effect.js';
 import {GetTopCardEffect} from '../../effects/get-top-card-effect.js';
 import {HealEffect} from '../../effects/heal-effect.js';
@@ -392,6 +396,7 @@ export const EFFECT_MAP = {
     [EFFECT_PUT_FACEDOWN_CARD_IN_PLAY]: PutFacedownCardInPlayEffect,
     [EFFECT_CONVERT_FACEDOWN_CARD]: ConvertFacedownCardEffect,
     [EFFECT_FLIP]: FlipEffect,
+    [EFFECT_SWITCH_FACEUP_CARD]: SwitchFaceupCardEffect,
     [EFFECT_GET_ENCOUNTER_CARD]: GetEncounterCardEffect,
     [EFFECT_GET_TOP_CARD]: GetTopCardEffect,
     [EFFECT_HEAL]: HealEffect,
@@ -458,6 +463,7 @@ export const EFFECT_MAP = {
     [EFFECT_PLAY_CARD]: PlayCardActionEffect,
     [EFFECT_FILL_HAND]: FillHandEffect,
     [EFFECT_GENERATE_RESOURCES_FROM_CARD]: GenerateResourcesFromCardEffect,
+    [EFFECT_GENERATE_RESOURCES_FROM_CALC]: GenerateResourcesFromCalcEffect,
     [EFFECT_SEARCH_CARD_REVEAL]: SearchCardAndRevealEffect,
     [EFFECT_SELECT_DISCARD_CARD]: SelectDiscardCardEffect,
     [EFFECT_SELECT_DISCARD_TO_FIND_CARD]: SelectDiscardToFindCardEffect,

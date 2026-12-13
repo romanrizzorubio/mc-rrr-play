@@ -51,6 +51,7 @@ export class Ability extends Engine {
         abilityType,
         match,
         hideDialog = false,
+        hideDialogIfSoleTrigger = false,
         workInHand = false,
         workBeforeEnterPlay = false,
         globalScope = false,
@@ -68,6 +69,7 @@ export class Ability extends Engine {
         this.card = card;
         this.abilityType = abilityType;
         this.hideDialog = hideDialog;
+        this.hideDialogIfSoleTrigger = hideDialogIfSoleTrigger;
         this.workInHand = workInHand;
         this.workBeforeEnterPlay = workBeforeEnterPlay;
         this.globalScope = globalScope;

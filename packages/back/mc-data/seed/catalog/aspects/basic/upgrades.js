@@ -75,6 +75,7 @@ import {
     TRIGGER_GET_HAND_SIZE,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
     TRIGGER_SURGE,
+    TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED,
     TRIGGER_YOU_PLAY_CARD,
@@ -989,6 +990,44 @@ export default [
                                     'target': TARGET_ENEMY,
                                     'damage': 1,
                                 },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'basic-en-pie-de-guerra',
+        classification: CLASSIFICATION_BASIC,
+        order: 21022,
+        card: {
+            type: CARD_TYPE_UPGRADE,
+            params: {
+                name: 'En pie de guerra',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/resources/21022.png',
+                traits: [TRAIT_CONDITION],
+                cost: 1,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_BASIC,
+                controllerTarget: TARGET_ANY_PLAYER,
+                maximum: {
+                    count: 1,
+                    target: TARGET_PLAYER,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_YOUR_SUPERHERO_FLIPS,
+                            arrow: {
+                                type: EFFECT_DISCARD_GAME,
+                                params: {target: TARGET_THIS},
+                            },
+                            effect: {
+                                type: EFFECT_READY,
+                                params: {target: TARGET_YOUR_HERO},
                             },
                         },
                     },

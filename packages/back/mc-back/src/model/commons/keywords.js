@@ -2,6 +2,7 @@ import {
     KEYWORD_GUARD,
     KEYWORD_HINT,
     KEYWORD_HINDER,
+    KEYWORD_FORM,
     KEYWORD_INCITE,
     KEYWORD_OVERKILL,
     KEYWORD_PATROL,
@@ -75,6 +76,7 @@ export class Keywords extends Engine {
             [KEYWORD_PATROL]: patrol = false,
             [KEYWORD_PERIL]: peril = false,
             [KEYWORD_PERMANENT]: permanent = false,
+            [KEYWORD_FORM]: form,
             [KEYWORD_SETUP]: setup = false,
             [KEYWORD_TOUGHNESS]: toughness = false,
             [KEYWORD_QUICK_STRIKE]: quickStrike = false,
@@ -103,12 +105,19 @@ export class Keywords extends Engine {
                     typeof name !== 'string' || !name.trim()))) {
             throw new TypeError('Team-Up keyword must name exactly two characters.');
         }
+        if (form !== undefined &&
+            (typeof form !== 'string' || !form.trim())) {
+            throw new TypeError(
+                'Form keyword must be a non-empty identity name string.'
+            );
+        }
 
         this.match = match;
         this.guard = guard;
         this.patrol = patrol;
         this.peril = peril;
         this.permanent = permanent;
+        this.form = form;
         this.setup = setup;
         this.toughness = toughness;
         this.quickStrike = quickStrike;

@@ -831,6 +831,13 @@ export class Match extends Engine {
     }
     async resolveSetupDecks() {
         await this.promisesSequential(this.players, async player => {
+            const permanentCards = player.deck.cards.filter(card =>
+                card.permanent);
+            permanentCards.forEach(card => {
+                player.deck.removeCardFromDeck(card);
+                this.scenario.addApart(card);
+            });
+
             const setupCards = player.deck.cards.filter(card =>
                 card.setupKeyword ||
                 card.currentSide.abilities.some(ability => ability.isSetup));

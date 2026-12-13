@@ -172,8 +172,18 @@ const CALCULATION_MAP = {
     [CALC_IF]: (source, {ifTrue, ifFalse}) => source ? ifTrue : ifFalse,
     [CALC_MULTIPLY_2]: source => source * 2,
     [CALC_THREAT]: source => source.threat,
-    [CALC_STAGE]: (source, {target}) => {
+    [CALC_STAGE]: (source, {target, defaultValue}) => {
         if (!Number.isFinite(source?.stage)) {
+            if (defaultValue !== undefined) {
+                if (!Number.isFinite(defaultValue)) {
+                    throw new TypeError(
+                        'CALC_STAGE defaultValue must be a finite number.'
+                    );
+                }
+
+                return defaultValue;
+            }
+
             throw new Error(`CALC_STAGE requiere una etapa numérica en "${target}".`);
         }
 
@@ -200,6 +210,27 @@ const CALCULATION_MAP = {
         return source;
     },
     [CALC_ATTACK]: (source, {target}, params) => {
+        if (Array.isArray(source)) {
+            return Promise.all(source.map(async character => {
+                if (!character ||
+                    typeof character.getAttackValue !== 'function') {
+                    throw new Error(
+                        `CALC_ATTACK requiere personajes con ATQ calculable en "${target}".`
+                    );
+                }
+
+                const attack = await character.getAttackValue(params);
+                if (!Number.isFinite(attack)) {
+                    throw new TypeError(
+                        `CALC_ATTACK requiere valores de ATQ numéricos en "${target}".`
+                    );
+                }
+
+                return attack;
+            })).then(attacks =>
+                attacks.reduce((total, attack) => total + attack, 0));
+        }
+
         if (!source || typeof source.getAttackValue !== 'function') {
             throw new Error(`No se encontró un personaje con ATQ calculable en "${target}".`);
         }
@@ -241,6 +272,7 @@ export class Calc {
         ifFalse,
         plus,
         multiply,
+        defaultValue,
         invert = false,
     }) {
         this.target = target;
@@ -255,6 +287,7 @@ export class Calc {
         this.ifFalse = ifFalse;
         this.plus = plus;
         this.multiply = multiply;
+        this.defaultValue = defaultValue;
         this.invert = invert;
     }
     differentResourceType(source) {

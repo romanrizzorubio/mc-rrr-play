@@ -81,14 +81,20 @@ export const splitTargetCondition = condition => {
         return {
             condition,
             selectionConditions: [],
+            sharedTraitsWith: undefined,
         };
     }
 
     const targetCondition = {};
     const selectionConditions = [];
+    let sharedTraitsWith;
 
     Object.entries(condition).forEach(([property, value]) => {
         if (property === 'exclude') {
+            return;
+        }
+        if (property === 'sharedTraitsWith') {
+            sharedTraitsWith = value;
             return;
         }
 
@@ -103,6 +109,7 @@ export const splitTargetCondition = condition => {
     return {
         condition: targetCondition,
         selectionConditions,
+        sharedTraitsWith,
     };
 };
 

@@ -11,9 +11,22 @@ export class PlayCardActionEffect extends Effect {
         costReduction = 0,
         ignoreResourceCost = false,
         requiresSharedTrait = true,
-        sharedTraitsWith = TARGET_YOUR_HERO,
     }) {
-        super(arguments[0]);
+        const params = arguments[0];
+        const requiresHeroTrait = requiresSharedTrait && !ignoreResourceCost;
+        const defaultCondition = requiresHeroTrait ?
+            {sharedTraitsWith: TARGET_YOUR_HERO} :
+            undefined;
+        const condition = params.condition === undefined ?
+            defaultCondition :
+            requiresHeroTrait && !Array.isArray(params.condition) ?
+                {
+                    ...params.condition,
+                    sharedTraitsWith: params.condition.sharedTraitsWith ??
+                        TARGET_YOUR_HERO,
+                } :
+                params.condition;
+        super({...params, condition});
 
         if (!Number.isFinite(costReduction) || costReduction < 0) {
             throw new TypeError('PlayCardActionEffect costReduction must be a non-negative number.');
@@ -28,20 +41,7 @@ export class PlayCardActionEffect extends Effect {
         this.costReduction = costReduction;
         this.ignoreResourceCost = ignoreResourceCost;
         this.requiresSharedTrait = requiresSharedTrait;
-        this.sharedTraitsWith = sharedTraitsWith;
         this.playCardEffect = undefined;
-    }
-    getSharedTraits(params) {
-        const targets = this.validTarget.getTargetCandidates(
-            {
-                ...params,
-                effect: this,
-            },
-            this.sharedTraitsWith,
-        );
-
-        return new Set(targets.flat(Infinity)
-            .flatMap(target => target?.traits ?? []));
     }
     filterTarget(card, params) {
         if (card === this.ability?.card ||
@@ -51,13 +51,7 @@ export class PlayCardActionEffect extends Effect {
             return false;
         }
 
-        if (this.ignoreResourceCost || !this.requiresSharedTrait) {
-            return true;
-        }
-
-        const sharedTraits = this.getSharedTraits(params);
-
-        return card.traits?.some(trait => sharedTraits.has(trait)) ?? false;
+        return true;
     }
     async getPlayableTargets(params) {
         const candidates = (await super.getValidTarget(params)).flat(Infinity);

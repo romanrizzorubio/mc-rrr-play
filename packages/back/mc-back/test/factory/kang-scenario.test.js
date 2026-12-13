@@ -835,7 +835,7 @@ describe('Kang scenario', () => {
             {resources: RESOURCE_PHYSICAL}
         );
         assert.deepEqual(
-            alteregoAction.arrow.cost.getEligibleCards(players[0]),
+            await alteregoAction.arrow.cost.getEligibleCards(players[0]),
             [physicalEvent]
         );
         assert.equal(alteregoAction.effect.effectType, EFFECT_DISCARD_GAME);
@@ -884,7 +884,7 @@ describe('Kang scenario', () => {
             {resources: RESOURCE_MENTAL}
         );
         assert.deepEqual(
-            stolenMemoriesAction.arrow.cost.getEligibleCards(players[0]),
+            await stolenMemoriesAction.arrow.cost.getEligibleCards(players[0]),
             [mentalResource]
         );
         assert.equal(stolenMemoriesAction.effect.effectType, EFFECT_DISCARD_GAME);

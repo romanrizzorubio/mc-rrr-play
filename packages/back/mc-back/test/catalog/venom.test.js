@@ -769,18 +769,21 @@ describe('Veneno hero', () => {
         });
         assert.equal(sonicRifle.exhausted, true);
         assert.equal(sonicRifle.counters, 1);
+        const sonicParams = await sonicEffect.getEffectParams({match, player});
         assert.deepEqual(
-            sonicEffect.getEffectParams({match, player}).parentTargets,
+            sonicParams.parentTargets,
             [alreadyConfusedTarget],
         );
-        const sonicParams = sonicEffect.getEffectParams({match, player});
-        assert.equal(sonicCondition.getMatchingTargets(sonicParams).length, 1);
+        const sonicTargets = await sonicCondition.getMatchingTargets(
+            sonicParams
+        );
+        assert.equal(sonicTargets.length, 1);
         assert.equal(
-            sonicCondition.getMatchingTargets(sonicParams).length,
+            sonicTargets.length,
             1,
         );
         assert.strictEqual(
-            sonicCondition.getMatchingTargets(sonicParams)[0],
+            sonicTargets[0],
             alreadyConfusedTarget,
         );
         await sonicEffect.runEffect({
@@ -820,13 +823,13 @@ describe('Veneno hero', () => {
         });
         assert.equal(secondSonicRifle.exhausted, true);
         assert.equal(secondSonicRifle.counters, 1);
-        const secondSonicParams = secondSonicEffect.getEffectParams({
+        const secondSonicParams = await secondSonicEffect.getEffectParams({
             match,
             player,
         });
-        assert.equal(secondSonicCondition.getMatchingTargets(
+        assert.equal((await secondSonicCondition.getMatchingTargets(
             secondSonicParams
-        ).length, 0);
+        )).length, 0);
         assert.equal(secondSonicCondition.effectNot.effectType, EFFECT_CONFUSE);
         await secondSonicEffect.runEffect({
             match,

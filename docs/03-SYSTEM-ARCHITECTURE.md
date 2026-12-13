@@ -331,6 +331,8 @@ Las respuestas de sala (incluidas las listas) tienen la forma `{id,name,status,m
 
 `/match-lobbies/:id/start` crea el match, sus jugadores en orden de registro y el escenario, y persiste la sala en estado `starting`; no llama a `/init-match`. Devuelve `{lobby,matchId,matchName,expert}`. El cliente carga el match, se une primero a Socket.IO con `join-match`, y luego llama al `/init-match` existente para que los diálogos interactivos del setup sean accionables. Si la preparación se reintenta, devuelve la identidad/configuración persistidas del mismo match. La sala no permite join, leave ni delete mientras está en `starting`; una inicialización completada cambia el estado a `started`.
 
+Si `/init-match` falla durante el setup y existe una configuración inicial válida, `mc-back` reconstruye la partida desde esa configuración antes de devolver el error. Un nuevo intento parte así de un escenario limpio, sin reutilizar el Plan principal consumido por el intento anterior.
+
 #### McSocket
 - Gestiona los eventos Socket.IO definidos en `packages/core/mc-endpoints/events.js`.
 - Une cada socket a una sala `mc-match:<nombre>` mediante `join-match` y enruta las actualizaciones a esa partida.

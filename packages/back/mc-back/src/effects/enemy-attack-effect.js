@@ -184,7 +184,7 @@ export class EnemyAttackEffect extends AttackEffect(EnemyActivationEffect) {
             (!filter || filter(this.enemy, params) ?
                 [this.enemy] :
                 []) :
-            enemyTarget.getValidTarget({
+            await enemyTarget.getValidTarget({
                 ...params,
                 ability: this.ability,
                 source: this.source ?? params.source,
