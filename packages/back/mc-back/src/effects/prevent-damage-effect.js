@@ -38,10 +38,12 @@ export class PreventDamageEffect extends Effect {
         this.prePlayConfirmation = prePlayConfirmation;
         this.outputParams = ['preventedDamage'];
         this.preventedDamage = 0;
+        this.preventedDamageTriggerEffect = undefined;
     }
     resetResolutionData() {
         super.resetResolutionData();
         this.preventedDamage = 0;
+        this.preventedDamageTriggerEffect = undefined;
     }
     async getPreventionDamage(params) {
         const damage = this.getLastStepParam('damage', params) ??
@@ -175,6 +177,7 @@ export class PreventDamageEffect extends Effect {
             damage
         );
         this.preventedDamage = 0;
+        this.preventedDamageTriggerEffect = effect?.activation?.effect ?? effect;
 
         if (effect?.isAttack &&
             effect.damage === undefined &&

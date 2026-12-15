@@ -122,7 +122,12 @@ export const groupTargets = {
     },
     [TARGET_ALL_MINIONS]: ({match, player, condition}) =>
         filterTargetsByCondition(getMinionsFor(match, player), condition),
-    [TARGET_SELECTED_PLAYER_CHARACTERS]: ({match, params, player}) => {
+    [TARGET_SELECTED_PLAYER_CHARACTERS]: ({
+        condition,
+        match,
+        params,
+        player,
+    }) => {
         const {targetPlayer} = params;
 
         if (!targetPlayer ||
@@ -130,12 +135,18 @@ export const groupTargets = {
             return [];
         }
 
-        return targetPlayer.friends.map(character => character.currentSide);
+        return filterTargetsByCondition(
+            targetPlayer.friends.map(character => character.currentSide),
+            condition
+        );
     },
     [TARGET_ALL_PLAYERS]: ({match, player, condition}) =>
         filterTargetsByCondition(getPlayersFor(match, player), condition),
-    [TARGET_PLAYER_LOWEST_HERO_LIFE]: ({match, player}) => {
-        const heroes = getHeroesFor(match, player);
+    [TARGET_PLAYER_LOWEST_HERO_LIFE]: ({condition, match, player}) => {
+        const heroes = filterTargetsByCondition(
+            getHeroesFor(match, player),
+            condition
+        );
         if (!heroes.length) {
             return [];
         }
@@ -146,8 +157,11 @@ export const groupTargets = {
         return heroes.filter(zonePlayer =>
             zonePlayer.superhero.life === lowestLife);
     },
-    [TARGET_PLAYER_FEWEST_MINIONS]: ({match, player}) => {
-        const players = getPlayersFor(match, player)
+    [TARGET_PLAYER_FEWEST_MINIONS]: ({condition, match, player}) => {
+        const players = filterTargetsByCondition(
+            getPlayersFor(match, player),
+            condition
+        )
             .filter(targetPlayer => !targetPlayer.defeated);
         if (!players.length) {
             return [];
@@ -186,10 +200,16 @@ export const groupTargets = {
     },
     [TARGET_MINION]: ({match, player, condition}) =>
         filterTargetsByCondition(getMinionsFor(match, player), condition),
-    [TARGET_VILLAIN]: ({match, player}) => {
+    [TARGET_VILLAIN]: ({condition, match, player}) => {
         const villain = getVillainFor(match, player);
-        return villain ? [villain] : [];
+        return filterTargetsByCondition(
+            villain ? [villain] : [],
+            condition
+        );
     },
-    [TARGET_YOUR_HERO]: ({player}) =>
-        player.isHero ? [player.superhero.currentSide] : [],
+    [TARGET_YOUR_HERO]: ({condition, player}) =>
+        filterTargetsByCondition(
+            player?.isHero ? [player.superhero.currentSide] : [],
+            condition
+        ),
 };

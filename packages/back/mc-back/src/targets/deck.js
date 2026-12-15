@@ -34,14 +34,19 @@ export const deckAndDeckTargets = {
     [TARGET_ANY_DECK]: params =>
         deckAndDeckTargets[TARGET_ALL_DECKS](params),
     [TARGET_ENCOUNTER_DECK]: ({match}) => [match.scenario.deck],
-    [TARGET_ENCOUNTER_DECK_CARDS]: ({match}) => match.scenario.deck.cards,
-    [TARGET_ENCOUNTER_DISCARD]: ({match}) => match.scenario.deck.discardPile,
-    [TARGET_PLAYER_DISCARD]: ({player}) => {
+    [TARGET_ENCOUNTER_DECK_CARDS]: ({condition, match}) =>
+        filterTargetsByCondition(match.scenario.deck.cards, condition),
+    [TARGET_ENCOUNTER_DISCARD]: ({condition, match}) =>
+        filterTargetsByCondition(match.scenario.deck.discardPile, condition),
+    [TARGET_PLAYER_DISCARD]: ({condition, player}) => {
         if (!player || !player.deck) {
             return [];
         }
 
-        return player.deck.discardPile;
+        return filterTargetsByCondition(
+            player.deck.discardPile,
+            condition
+        );
     },
     [TARGET_PLAYER_DECK]: ({player}) =>
         player?.deck ? [player.deck] : [],
@@ -50,15 +55,21 @@ export const deckAndDeckTargets = {
         const target = params.targetEffect || params.effect;
 
         if (target?.position === TARGET_TOP_CARD) {
-            return deck?.cards?.length ? [deck.cards[0]] : [];
+            return filterTargetsByCondition(
+                deck?.cards?.length ? [deck.cards[0]] : [],
+                params.condition
+            );
         }
 
-        return deck ? [deck] : [];
+        return filterTargetsByCondition(deck ? [deck] : [], params.condition);
     },
     [TARGET_PLAYER_EXTRA_DECK_DISCARD]: params => {
         const deck = getPlayerExtraDeck(params);
 
-        return deck?.discardPile || [];
+        return filterTargetsByCondition(
+            deck?.discardPile || [],
+            params.condition
+        );
     },
     [TARGET_ANY_PLAYER]: ({match, player, condition}) =>
         filterTargetsByCondition(getPlayersFor(match, player), condition),

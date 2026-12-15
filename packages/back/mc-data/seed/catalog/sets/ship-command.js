@@ -29,7 +29,7 @@ import {
     RESOURCE_PHYSICAL,
     RESOURCE_WILD,
     TARGET_ALL_SUPERHEROES,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_SUPPORTS,
     TARGET_MAIN_SCHEME,
     TARGET_INITIAL_PLAYER,
     TARGET_INITIAL_PLAYER_SUPERHERO,
@@ -41,15 +41,16 @@ import {
 } from 'mc-shared';
 
 const SET = 'ship-command';
+const MILANO_NAME = 'Milano';
 const MILANO_CONDITION = {
-    'card.name': 'Milano',
+    'card.name': MILANO_NAME,
 };
 
 const exhaustMilano = title => ({
     type: EFFECT_EXHAUST,
     params: {
         ...(title ? {title} : {}),
-        target: TARGET_CONDITION_CARD,
+        target: TARGET_ALL_SUPPORTS,
         condition: MILANO_CONDITION,
     },
 });
@@ -64,7 +65,7 @@ const discardHostileShip = {
 const milanoCard = {
     type: CARD_TYPE_SUPPORT,
     params: {
-        name: 'Milano',
+        name: MILANO_NAME,
         set: SET,
         image: 'sets/ship-command/16142.png',
         cost: 0,

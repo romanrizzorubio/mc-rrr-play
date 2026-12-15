@@ -17,7 +17,7 @@ import {
     RESOURCE_ANY,
     RESOURCE_PHYSICAL,
     TARGET_ACTIVATION,
-    TARGET_CONDITION_CARD,
+    TARGET_ENEMY,
     TARGET_EFFECT,
     TARGET_THIS,
     TRAIT_ARMOR,
@@ -200,9 +200,8 @@ describe('Militantes Kree modular encounter set', () => {
         assert.deepEqual(armor.params.traits, [TRAIT_ARMOR]);
         assert.equal(armor.params.boost, 2);
         assert.deepEqual(armor.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
-                isEnemy: true,
                 attack: {operator: OPERATOR_MAX},
             },
         });

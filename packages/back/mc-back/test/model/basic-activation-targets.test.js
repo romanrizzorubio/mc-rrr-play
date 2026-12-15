@@ -206,6 +206,9 @@ describe('Basic activation targets', () => {
                 filter(candidate) {
                     return candidate === target;
                 },
+                getReferentialCondition() {
+                    return undefined;
+                },
                 selectTarget() {
                     selectionOpened = true;
                     return null;

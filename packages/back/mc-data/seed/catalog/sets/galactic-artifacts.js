@@ -20,11 +20,13 @@ import {
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_TAKE_DAMAGE,
+    OPERATOR_MAX,
+    OPERATOR_MIN,
     RESOURCE_ANY,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
-    TARGET_CONDITION_CARD,
+    TARGET_ENEMY,
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_SOURCE,
@@ -57,10 +59,9 @@ const herculesCloak = {
         traits: [TRAIT_ARTIFACT],
         attack: 3,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
-                isEnemy: true,
-                attack: {operator: 'min'},
+                attack: {operator: OPERATOR_MIN},
             },
         },
         boost: 2,
@@ -177,10 +178,9 @@ const almightyJacket = {
         unique: true,
         traits: [TRAIT_ARTIFACT],
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
-                isEnemy: true,
-                scheme: {operator: 'max'},
+                scheme: {operator: OPERATOR_MAX},
             },
         },
         icons: {amplification: 1},
@@ -277,10 +277,9 @@ const vandarianEnergyWand = {
         unique: true,
         traits: [TRAIT_ARTIFACT],
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
-                isEnemy: true,
-                scheme: {operator: 'min'},
+                scheme: {operator: OPERATOR_MIN},
             },
         },
         icons: {hazard: 1},

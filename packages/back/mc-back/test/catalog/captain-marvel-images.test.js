@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import {access} from 'node:fs/promises';
 import {describe, test} from 'node:test';
 
+import {
+    EFFECT_PLACE_THREAT,
+    TARGET_SIDE_SCHEME,
+} from 'mc-shared';
 import captainMarvel from '../../../mc-data/seed/catalog/heroes/captain-marvel.js';
 
 const expectedImages = {
@@ -41,7 +45,7 @@ function collectCardImages(value, images = {}) {
     return images;
 }
 
-describe('Captain Marvel card images', () => {
+describe('Captain Marvel cards', () => {
     test('maps each card to its matching PNG and keeps every asset available', async () => {
         const images = collectCardImages(captainMarvel.config);
 
@@ -58,5 +62,20 @@ describe('Captain Marvel card images', () => {
                 import.meta.url,
             )),
         ));
+    });
+
+    test('Yon-Rogg targets the named side scheme', () => {
+        const yonRoggEntry = captainMarvel.config.nemesis.find(({card}) =>
+            card.params.name === 'Yon-Rogg');
+        assert.ok(yonRoggEntry);
+        const yonRogg = yonRoggEntry.card;
+        const [forcedResponse] = yonRogg.params.abilities;
+        const {effect} = forcedResponse.params;
+
+        assert.equal(effect.type, EFFECT_PLACE_THREAT);
+        assert.equal(effect.params.target, TARGET_SIDE_SCHEME);
+        assert.deepEqual(effect.params.condition, {
+            name: 'El psicomagnetrón',
+        });
     });
 });

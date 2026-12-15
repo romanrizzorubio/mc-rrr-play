@@ -203,10 +203,22 @@ export class McGameZone extends LitElement {
             dragResourcePayment: this.dragResourcePayment,
         }) : '';
     }
+    renderEnvironments() {
+        const environments = this.cards.filter(card => card.isEnvironment);
+
+        return environments.length ? this.renderCards({
+            cards: environments,
+            type: 'environments',
+            dragActivation: this.dragActivation,
+            dragPlayCard: this.dragPlayCard,
+            dragResourcePayment: this.dragResourcePayment,
+        }) : '';
+    }
     renderMinionsRow() {
         return html`
             <div class="minions-row">
                 ${this.renderObligations()}
+                ${this.renderEnvironments()}
                 ${this.renderMinions()}
             </div>
         `;

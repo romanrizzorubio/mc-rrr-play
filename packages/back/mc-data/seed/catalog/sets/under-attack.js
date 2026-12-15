@@ -10,6 +10,7 @@ import {
     EFFECT_CHOOSE,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
+    EFFECT_FOR_EACH,
     EFFECT_ADD_KEYWORD,
     EFFECT_EXHAUST,
     EFFECT_PLACE_THREAT,
@@ -56,27 +57,32 @@ export default {
                                 'type': ABILITY_WHEN_REVEALED,
                                 'params': {
                                     'effect': {
-                                        'type': EFFECT_CHOOSE,
+                                        'type': EFFECT_FOR_EACH,
                                         'params': {
-                                            'players': TARGET_ALL_PLAYERS,
-                                            'options': [
-                                                {
-                                                    'type': EFFECT_PLACE_THREAT,
-                                                    'params': {
-                                                        'title': 'Colocar 2 de Amenaza sobre esta carta',
-                                                        'threat': 2,
-                                                        'target': TARGET_CARD,
-                                                    },
+                                            'target': TARGET_ALL_PLAYERS,
+                                            'effect': {
+                                                'type': EFFECT_CHOOSE,
+                                                'params': {
+                                                    'options': [
+                                                        {
+                                                            'type': EFFECT_PLACE_THREAT,
+                                                            'params': {
+                                                                'title': 'Colocar 2 de Amenaza sobre esta carta',
+                                                                'threat': 2,
+                                                                'target': TARGET_CARD,
+                                                            },
+                                                        },
+                                                        {
+                                                            'type': EFFECT_DEAL_DAMAGE,
+                                                            'params': {
+                                                                'title': 'Infligir 3 de Daño a tu Héroe',
+                                                                'damage': 3,
+                                                                'target': TARGET_YOUR_HERO,
+                                                            },
+                                                        },
+                                                    ],
                                                 },
-                                                {
-                                                    'type': EFFECT_DEAL_DAMAGE,
-                                                    'params': {
-                                                        'title': 'Infligir 3 de Daño a tu Héroe',
-                                                        'damage': 3,
-                                                        'target': TARGET_YOUR_HERO,
-                                                    },
-                                                },
-                                            ],
+                                            },
                                         },
                                     },
                                 },

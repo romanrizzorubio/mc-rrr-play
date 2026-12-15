@@ -80,6 +80,7 @@ describe('Hombre Hormiga (Hank Pym)', () => {
                     params: {
                         trigger: TRIGGER_CARD_ENTER_PLAY,
                         workInHand: true,
+                        workBeforeEnterPlay: true,
                         condition: {
                             'playCardEffect.resourcesOverpaid': '>0',
                         },

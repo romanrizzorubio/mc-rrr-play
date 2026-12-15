@@ -200,7 +200,7 @@ describe('discard until and engage effects', () => {
             isEnvironment: true,
             isInPlay: false,
             toObj() {
-                return {id: this.id, name: 'Entorno'};
+                return {id: this.id, name: 'Hechizo'};
             },
         };
         const deck = new Deck({owner: {match: {}}});
@@ -216,7 +216,7 @@ describe('discard until and engage effects', () => {
             },
             selectedTarget: deck,
             showSelectedCard: true,
-            title: 'Entorno que entra en juego',
+            title: 'Hechizo que entra en juego',
         });
 
         await effect.execute({player});
@@ -225,9 +225,9 @@ describe('discard until and engage effects', () => {
             dialogType: DIALOG_ENCOUNTERS_REVEAL,
             targetPlayer: player,
             showToAll: true,
-            title: 'Entorno que entra en juego',
+            title: 'Hechizo que entra en juego',
             data: {
-                card: {id: environment.id, name: 'Entorno'},
+                card: {id: environment.id, name: 'Hechizo'},
                 horizontal: false,
             },
         }]);

@@ -12,6 +12,7 @@ import {DIALOG_SELECT_TARGET,
     TARGET_ALL_SUPPORTS,
     TARGET_ALL_UPGRADES_YOU_CONTROL,
     TARGET_ALL_HEROES_ALLIES, TARGET_ALL_ENGAGED_MINIONS,
+    TARGET_BY_TITLE,
     TARGET_PARENT,
     TARGET_SELECTED_PLAYER_CHARACTERS,
 } from 'mc-shared';
@@ -217,11 +218,41 @@ export class ValidTarget extends Engine {
             triggeredCard: params.triggeredCard,
         }) : [];
     }
-    getReferentialTargetsAcrossZones(params, target, condition, referenceCard) {
+    static withTitleName(condition, title) {
+        return {
+            ...(condition && typeof condition === 'object' &&
+                !Array.isArray(condition) ? condition : {}),
+            name: title,
+        };
+    }
+    getReferentialCondition(target, condition) {
+        const title = this.effect?.title;
+        if (target !== TARGET_BY_TITLE ||
+            typeof title !== 'string' || !title) {
+            return condition;
+        }
+
+        return Array.isArray(condition) ?
+            condition.length ?
+                condition.map(candidate =>
+                    ValidTarget.withTitleName(candidate, title)) :
+                [ValidTarget.withTitleName(undefined, title)] :
+            ValidTarget.withTitleName(condition, title);
+    }
+    getReferentialTargetsAcrossZones(
+        params,
+        target,
+        condition,
+        referentialCondition,
+        referenceCard
+    ) {
         const match = this.match ?? params.match;
         const {scenario} = match ?? {};
         if (!scenario?.separatePlayAreas ||
-            !hasReferentialTargetCondition(condition, referenceCard)) {
+            !hasReferentialTargetCondition(
+                referentialCondition,
+                referenceCard
+            )) {
             return [];
         }
 
@@ -242,7 +273,7 @@ export class ValidTarget extends Engine {
 
             return (priority === REFERENCE_PRIORITY_SOURCE_CARD ||
                 priority === REFERENCE_PRIORITY_ASSOCIATED_SET) &&
-                isReferentialNameTarget(candidate, condition);
+                isReferentialNameTarget(candidate, referentialCondition);
         });
     }
     async filterBySharedTraits(targets, sharedTraitsWith, params) {
@@ -293,6 +324,10 @@ export class ValidTarget extends Engine {
         );
         const {condition, selectionConditions, sharedTraitsWith} =
             splitTargetCondition(this.condition);
+        const referentialCondition = this.getReferentialCondition(
+            params.target,
+            condition
+        );
         const referenceCard = this.effect?.referenceCard ??
             params.ability?.card ??
             params.effect?.ability?.card ??
@@ -306,6 +341,7 @@ export class ValidTarget extends Engine {
             params,
             params.target,
             condition,
+            referentialCondition,
             referenceCard
         );
         const targets = [...new Set([...localTargets, ...crossZoneTargets])];
@@ -315,7 +351,7 @@ export class ValidTarget extends Engine {
         const filterSelections = candidates => {
             const referentialTargets = filterReferentialTargets(
                 candidates,
-                condition,
+                referentialCondition,
                 referenceCard,
                 this.match || params.match
             );

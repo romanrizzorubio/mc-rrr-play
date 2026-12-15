@@ -1,8 +1,9 @@
 import {TARGET_BY_TITLE} from 'mc-shared';
+import {filterTargetsByCondition} from '../utils/target-condition-utils.js';
 import {getCardsAtLocation} from './places/index.js';
 
 export const specialTargets = {
-    [TARGET_BY_TITLE]: ({match, player, targetEffect}) => {
+    [TARGET_BY_TITLE]: ({condition, match, player, targetEffect}) => {
         const {locations, title} = targetEffect;
         if (!title || !Array.isArray(locations) || !locations.length) {
             throw new Error('TARGET_BY_TITLE requiere title y locations en los parámetros del efecto.');
@@ -21,6 +22,6 @@ export const specialTargets = {
             }
         });
 
-        return targets;
+        return filterTargetsByCondition(targets, condition);
     },
 };

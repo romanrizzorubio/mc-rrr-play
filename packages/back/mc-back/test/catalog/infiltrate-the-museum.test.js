@@ -29,6 +29,7 @@ import {
     EFFECT_DO_IF,
     EFFECT_DO_IF_TAKE_DAMAGE,
     EFFECT_ENEMY_ATTACK,
+    EFFECT_FOR_EACH,
     EFFECT_PLACE_THREAT,
     EFFECT_PREVENT_DAMAGE,
     EFFECT_REVEAL_ENCOUNTER,
@@ -40,8 +41,9 @@ import {
     TARGET_ACTIVATION,
     TARGET_ATTACHED,
     TARGET_CARD,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_PLAYERS,
     TARGET_EFFECT,
+    TARGET_VILLAIN,
     TARGET_MAIN_SCHEME,
     TARGET_SOURCE,
     TARGET_THIS,
@@ -196,6 +198,29 @@ describe('Infiltrados en el museo', () => {
         assert.deepEqual(
             scenarioRecord.config.expertVillains.map(({params}) => params.stage),
             [2, 3]
+        );
+        const collectorStageTwo = scenarioRecord.config.villains.find(
+            ({params}) => params.stage === 2
+        );
+        const whenRevealed = collectorStageTwo.params.abilities.find(
+            ({type}) => type === ABILITY_WHEN_REVEALED
+        );
+        assert.ok(whenRevealed);
+        assert.equal(whenRevealed.params.effect.type, EFFECT_FOR_EACH);
+        assert.equal(
+            whenRevealed.params.effect.params.target,
+            TARGET_ALL_PLAYERS
+        );
+        assert.equal(
+            whenRevealed.params.effect.params.effect.type,
+            EFFECT_CHOOSE
+        );
+        assert.equal(
+            Object.hasOwn(
+                whenRevealed.params.effect.params.effect.params,
+                'players'
+            ),
+            false
         );
         assert.deepEqual(scenarioRecord.config.sets, [
             'standard',
@@ -673,7 +698,7 @@ describe('Infiltrados en el museo', () => {
         assert.deepEqual(card.params.traits, [TRAIT_ILLUSION]);
         assert.equal(card.params.boost, 1);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: 'El Coleccionista'},
         });
 

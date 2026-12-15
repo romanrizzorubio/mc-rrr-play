@@ -73,4 +73,22 @@ describe('McSelectCardDialog card groups', () => {
         assert.deepEqual(dialog._response.selected, [card]);
         assert.equal(responseSent, true);
     });
+
+    test('shows generic counters under selectable cards when requested', () => {
+        const card = {id: 'spell', counters: 2};
+        const dialog = createDialog();
+        dialog.data = {
+            ...dialog.data,
+            cards: [card],
+            showCounters: true,
+        };
+
+        const template = dialog.renderCardList([card]);
+        const showCountersBinding = template.strings.findIndex(part =>
+            part.includes('.showGeneric=')
+        );
+
+        assert.deepEqual(template.values[0], [card]);
+        assert.equal(template.values[showCountersBinding], true);
+    });
 });

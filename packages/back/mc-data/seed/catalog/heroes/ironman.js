@@ -90,6 +90,8 @@ import {
     TRIGGER_YOUR_HERO_GET_HIT_POINTS, TARGET_ENEMY
 } from 'mc-shared';
 
+const IRON_MAN_NAME = 'Iron Man';
+
 export default {
     '_id': 'ironman',
     'order': 3,
@@ -133,7 +135,7 @@ export default {
             {
                 'type': CARD_TYPE_HERO,
                 'params': {
-                    'name': 'Iron Man',
+                    'name': IRON_MAN_NAME,
                     'traits': [
                         TRAIT_AVENGER
                     ],
@@ -417,7 +419,7 @@ export default {
                                         'params': {
                                             'target': TARGET_BY_TITLE,
                                             'locations': [PLACE_IN_PLAY],
-                                            'title': 'Iron Man'
+                                            'title': IRON_MAN_NAME,
                                         }
                                     }
                                 }

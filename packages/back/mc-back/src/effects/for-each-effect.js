@@ -1,9 +1,11 @@
-import {checkCondition} from '../engine/utils.js';
+import {TARGET_ALL_PLAYERS} from 'mc-shared';
+
 import {
     getConditionExcludePaths,
     getExcludedTargets,
     isExcludedTarget,
 } from '../utils/target-condition-utils.js';
+import {checkConditionWithEffectiveTraits} from '../utils/effective-condition.js';
 
 import {Effect} from './effect.js';
 
@@ -47,18 +49,72 @@ export class ForEachEffect extends Effect {
             return false;
         }
 
-        const targetCondition = {...this.condition};
-        delete targetCondition.exclude;
+        return true;
+    }
+    async filterTargetsByCondition(targets, condition, params) {
+        const filteredTargets = [];
+        for (const target of targets) {
+            if (Array.isArray(target)) {
+                const filtered = await this.filterTargetsByCondition(
+                    target,
+                    condition,
+                    params
+                );
+                if (filtered.length) {
+                    filteredTargets.push(filtered);
+                }
+            } else {
+                const conditionContext = Object.create(target);
+                conditionContext.player = params.player;
+                if (await checkConditionWithEffectiveTraits(
+                    conditionContext,
+                    condition
+                )) {
+                    filteredTargets.push(target);
+                }
+            }
+        }
 
-        return Object.keys(targetCondition).length === 0 ||
-            checkCondition(target, targetCondition);
+        return filteredTargets;
+    }
+    async getValidTarget(params) {
+        return this.getTargets(params);
     }
     async getTargets(params) {
         const validTargets = await super.getValidTarget(params);
-
-        return validTargets.length === 1 && Array.isArray(validTargets[0]) ?
+        const targets = validTargets.length === 1 &&
+            Array.isArray(validTargets[0]) ?
             validTargets[0] :
             validTargets;
+        const targetCondition = {...this.condition};
+        delete targetCondition.exclude;
+        const filteredTargets = Object.keys(targetCondition).length ?
+            await this.filterTargetsByCondition(
+                targets,
+                targetCondition,
+                params
+            ) :
+            targets;
+        if (this.target !== TARGET_ALL_PLAYERS) {
+            return filteredTargets;
+        }
+
+        const players = this.match?.players;
+        const initialPlayerIndex = Array.isArray(players) ?
+            players.indexOf(this.match?.initialPlayer) :
+            -1;
+        if (initialPlayerIndex < 0) {
+            return filteredTargets;
+        }
+
+        const turnOrder = players.slice(initialPlayerIndex)
+            .concat(players.slice(0, initialPlayerIndex));
+        const remainingTargets = new Set(filteredTargets);
+
+        return [
+            ...turnOrder.filter(target => remainingTargets.delete(target)),
+            ...filteredTargets.filter(target => remainingTargets.delete(target)),
+        ];
     }
     async getTargetSelectionEntries(params) {
         const targets = await this.getTargets(params);

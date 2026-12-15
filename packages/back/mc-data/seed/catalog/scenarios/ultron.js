@@ -32,6 +32,7 @@ import {
     EFFECT_ENEMY_ATTACK,
     EFFECT_ENEMY_SCHEME,
     EFFECT_EXHAUST,
+    EFFECT_FOR_EACH,
     EFFECT_PUT_FACEDOWN_CARD_IN_PLAY,
     EFFECT_HEAL,
     EFFECT_LASTING,
@@ -147,7 +148,7 @@ const chooseDroneOrThreat = ({
     threat,
     threatTitle,
     droneTitle = 'Pon en juego la primera carta de tu mazo boca abajo como un Esbirro Dron',
-    players,
+    forEachPlayer = false,
 }) => {
     const options = [
         {
@@ -176,7 +177,7 @@ const chooseDroneOrThreat = ({
         },
     });
 
-    if (players === TARGET_ALL_PLAYERS) {
+    if (forEachPlayer) {
         return {
             type: EFFECT_CHOOSE_ABILITY,
             params: {
@@ -184,10 +185,15 @@ const chooseDroneOrThreat = ({
                     abilityOption({
                         name: 'Cada jugador elige cómo resolver esta respuesta',
                         effect: {
-                            type: EFFECT_CHOOSE,
+                            type: EFFECT_FOR_EACH,
                             params: {
-                                players,
-                                options: options.map(option => option.effect),
+                                target: TARGET_ALL_PLAYERS,
+                                effect: {
+                                    type: EFFECT_CHOOSE,
+                                    params: {
+                                        options: options.map(option => option.effect),
+                                    },
+                                },
                             },
                         },
                     }),
@@ -521,7 +527,7 @@ export default {
                                 effect: chooseDroneOrThreat({
                                     threat: 2,
                                     threatTitle: 'Coloca 2 de Amenaza sobre este Plan',
-                                    players: TARGET_ALL_PLAYERS,
+                                    forEachPlayer: true,
                                 }),
                             },
                         },

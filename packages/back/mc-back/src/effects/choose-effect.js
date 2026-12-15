@@ -1,4 +1,4 @@
-import {DIALOG_LIST, TARGET_ALL_PLAYERS, TARGET_YOU} from 'mc-shared';
+import {DIALOG_LIST} from 'mc-shared';
 
 import {path} from '../engine/utils.js';
 import {
@@ -8,19 +8,22 @@ import {
 import {Effect} from './effect.js';
 
 export class ChooseEffect extends Effect {
-    constructor({
-        options = [],
-        players = TARGET_YOU,
-        contextCards = [],
-    }) {
-        super(arguments[0]);
+    constructor(params) {
+        super(params);
+
+        if (Object.hasOwn(params, 'players')) {
+            throw new TypeError(
+                'ChooseEffect does not support a "players" parameter; use EFFECT_FOR_EACH with target.'
+            );
+        }
+
+        const {options = [], contextCards = []} = params;
 
         if (!Array.isArray(contextCards)) {
             throw new TypeError('ChooseEffect contextCards must be a list.');
         }
 
         this.options = options;
-        this.playersTarget = players;
         this.contextCards = contextCards;
         this.preselectedEffectTargetsByOption = new Map();
 
@@ -113,36 +116,8 @@ export class ChooseEffect extends Effect {
                 } : {}),
         };
     }
-    getPlayers(params) {
-        if (this.playersTarget !== TARGET_ALL_PLAYERS) {
-            return [params.player];
-        }
-
-        const {players, initialPlayer} = this.match;
-        const initialPlayerIndex = players.indexOf(initialPlayer);
-
-        if (initialPlayerIndex < 0) {
-            throw new Error('No se pudo determinar al primer jugador para resolver las elecciones.');
-        }
-
-        return players.slice(initialPlayerIndex).concat(players.slice(0, initialPlayerIndex));
-    }
-    resetOptionTargets() {
-        if (this.playersTarget === TARGET_ALL_PLAYERS) {
-            this.options.forEach(option => {
-                option.selectedTarget = undefined;
-            });
-        }
-    }
-
     async canRun(params) {
-        const players = this.getPlayers(params);
-
-        return this.promisesSequentialSome(players, async player => {
-            this.resetOptionTargets();
-
-            return (await this.getValidOptions({...params, player})).length > 0;
-        });
+        return (await this.getValidOptions(params)).length > 0;
     }
     async getValidOptions(params) {
         const {options} = this;
@@ -241,94 +216,90 @@ export class ChooseEffect extends Effect {
         }
 
         const card = params.forEachTarget || this.ability.card || params.card;
+        const player = params.player;
+        let returnToChoice = false;
 
-        for (const player of this.getPlayers(params)) {
-            let returnToChoice = false;
+        while (true) {
+            const playerParams = params;
+            const optionParams = await this.getOptionParams(playerParams);
 
-            while (true) {
-                const playerParams = {...params, player};
-                const optionParams = await this.getOptionParams(playerParams);
-
-                this.resetOptionTargets();
-
-                const options = await this.getValidOptions(playerParams);
-                if (!options.length) {
-                    break;
-                }
-                if (options.length === 1 && !returnToChoice) {
-                    const selectedOption = options[0];
-                    await selectedOption.runEffect(
-                        this.getOptionExecutionParams(
-                            optionParams,
-                            selectedOption
-                        )
-                    );
-                    if (selectedOption.paymentCancelled) {
-                        if (this.isCost || params.isCost) {
-                            this.paymentCancelled = true;
-                            return;
-                        }
-
-                        returnToChoice = true;
-                        continue;
-                    }
-                    break;
-                }
-                const contextCards = this.getContextCards(playerParams);
-
-                const response = await this.openDialog({
-                    dialogType: DIALOG_LIST,
-                    hideOk: true,
-                    hand: player.hand.cards.map(card => card.toObj(playerParams)),
-                    title: 'Elige una opción',
-                    ...(this.showCancel ? {showCancel: true} : {}),
-                    targetPlayer: player.id ||
-                        player.userId ||
-                        player.name,
-                    targetPlayerName: player.name,
-                    data: {
-                        card: card.toObj(playerParams),
-                        ...(contextCards.length ? {contextCards} : {}),
-                        options: options.map((option, index) => ({
-                            id: index,
-                            text: option.getTitle(),
-                        }))
-                    },
-                });
-
-                const selected = response?.selected;
-                if (selected?.id === undefined) {
-                    if (this.showCancel &&
-                        (selected === null || selected === undefined)) {
+            const options = await this.getValidOptions(playerParams);
+            if (!options.length) {
+                break;
+            }
+            if (options.length === 1 && !returnToChoice) {
+                const selectedOption = options[0];
+                await selectedOption.runEffect(
+                    this.getOptionExecutionParams(
+                        optionParams,
+                        selectedOption
+                    )
+                );
+                if (selectedOption.paymentCancelled) {
+                    if (this.isCost || params.isCost) {
                         this.paymentCancelled = true;
                         return;
                     }
 
-                    throw new Error('ChooseEffect received an invalid option selection.');
+                    returnToChoice = true;
+                    continue;
                 }
+                break;
+            }
+            const contextCards = this.getContextCards(playerParams);
 
-                const selectedOption = options[selected.id];
-                if (!selectedOption) {
-                    throw new Error('ChooseEffect received an invalid option selection.');
-                }
+            const response = await this.openDialog({
+                dialogType: DIALOG_LIST,
+                hideOk: true,
+                hand: player.hand.cards.map(card => card.toObj(playerParams)),
+                title: 'Elige una opción',
+                ...(this.showCancel ? {showCancel: true} : {}),
+                targetPlayer: player.id ||
+                    player.userId ||
+                    player.name,
+                targetPlayerName: player.name,
+                data: {
+                    card: card.toObj(playerParams),
+                    ...(contextCards.length ? {contextCards} : {}),
+                    options: options.map((option, index) => ({
+                        id: index,
+                        text: option.getTitle(),
+                    }))
+                },
+            });
 
-                await selectedOption.runEffect({
-                    ...this.getOptionExecutionParams(
-                        optionParams,
-                        selectedOption
-                    ),
-                    isChosenOption: true,
-                });
-                if (!selectedOption.paymentCancelled) {
-                    break;
-                }
-                if (this.isCost || params.isCost) {
+            const selected = response?.selected;
+            if (selected?.id === undefined) {
+                if (this.showCancel &&
+                    (selected === null || selected === undefined)) {
                     this.paymentCancelled = true;
                     return;
                 }
 
-                returnToChoice = true;
+                throw new Error('ChooseEffect received an invalid option selection.');
             }
+
+            const selectedOption = options[selected.id];
+            if (!selectedOption) {
+                throw new Error('ChooseEffect received an invalid option selection.');
+            }
+
+            await selectedOption.runEffect({
+                ...this.getOptionExecutionParams(
+                    optionParams,
+                    selectedOption
+                ),
+                isChosenOption: true,
+            });
+            if (!selectedOption.paymentCancelled) {
+                break;
+            }
+            if (this.isCost || params.isCost) {
+                this.paymentCancelled = true;
+                return;
+            }
+
+            returnToChoice = true;
         }
     }
 }

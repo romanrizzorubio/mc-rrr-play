@@ -20,30 +20,42 @@ import {
 import {filterTargetsByCondition} from '../utils/target-condition-utils.js';
 
 export const basicTargets = {
-    [TARGET_ACTIVATION]: ({activation}) => [activation],
-    [TARGET_CARD]: ({card}) => [card],
-    [TARGET_EFFECT]: ({effect}) => [effect],
-    [TARGET_EFFECT_PLAY_CARD]: ({playCardEffect}) => [playCardEffect],
-    [TARGET_INITIAL_PLAYER]: ({match}) => {
+    [TARGET_ACTIVATION]: ({activation, condition}) =>
+        filterTargetsByCondition([activation], condition),
+    [TARGET_CARD]: ({card, condition}) =>
+        filterTargetsByCondition([card], condition),
+    [TARGET_EFFECT]: ({condition, effect}) =>
+        filterTargetsByCondition([effect], condition),
+    [TARGET_EFFECT_PLAY_CARD]: ({condition, playCardEffect}) =>
+        filterTargetsByCondition([playCardEffect], condition),
+    [TARGET_INITIAL_PLAYER]: ({condition, match}) => {
         const initialPlayer = match.initialPlayer;
 
-        return initialPlayer ? [initialPlayer] : [];
+        return filterTargetsByCondition(
+            initialPlayer ? [initialPlayer] : [],
+            condition
+        );
     },
-    [TARGET_INITIAL_PLAYER_SUPERHERO]: ({match}) => {
+    [TARGET_INITIAL_PLAYER_SUPERHERO]: ({condition, match}) => {
         const initialPlayer = match.initialPlayer;
 
-        return initialPlayer?.superhero ? [initialPlayer.superhero] : [];
+        return filterTargetsByCondition(
+            initialPlayer?.superhero ? [initialPlayer.superhero] : [],
+            condition
+        );
     },
     [TARGET_PARENT]: ({condition, params}) =>
         filterTargetsByCondition(params.parentTargets || [], condition),
     [TARGET_PLAYER]: ({player}) => [player],
-    [TARGET_REVEALED_ABILITY]: ({params}) => {
+    [TARGET_REVEALED_ABILITY]: ({condition, params}) => {
         const ability = path(params, TARGET_REVEALED_ABILITY);
 
-        return ability ? [ability] : [];
+        return filterTargetsByCondition(ability ? [ability] : [], condition);
     },
-    [TARGET_ROUND]: ({currentRound}) => [currentRound],
-    [TARGET_SCENARIO]: ({match}) => [match.scenario],
+    [TARGET_ROUND]: ({condition, currentRound}) =>
+        filterTargetsByCondition([currentRound], condition),
+    [TARGET_SCENARIO]: ({condition, match}) =>
+        filterTargetsByCondition([match.scenario], condition),
     [TARGET_SOURCE]: ({condition, params, source}) => {
         const targets = path(params, source);
         const candidates = Array.isArray(targets) ?
@@ -56,9 +68,14 @@ export const basicTargets = {
             candidates.filter(target => checkCondition(target, condition)) :
             candidates;
     },
-    [TARGET_THIS]: ({ability}) => [path(ability, 'card')],
-    [TARGET_TRIGGERED_CARD]: ({triggeredCard}) => [triggeredCard],
-    [TARGET_TRIGGERED_TARGET]: ({params}) =>
-        params.triggeredTarget ? [params.triggeredTarget] : [],
+    [TARGET_THIS]: ({ability, condition}) =>
+        filterTargetsByCondition([path(ability, 'card')], condition),
+    [TARGET_TRIGGERED_CARD]: ({condition, triggeredCard}) =>
+        filterTargetsByCondition([triggeredCard], condition),
+    [TARGET_TRIGGERED_TARGET]: ({condition, params}) =>
+        filterTargetsByCondition(
+            params.triggeredTarget ? [params.triggeredTarget] : [],
+            condition
+        ),
     [TARGET_YOU]: ({player}) => [player],
 };

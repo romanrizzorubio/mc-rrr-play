@@ -758,6 +758,7 @@ export default [
                         'params': {
                             'trigger': TRIGGER_CARD_ENTER_PLAY,
                             'workInHand': true,
+                            'workBeforeEnterPlay': true,
                             'condition': {
                                 'playCardEffect.resourcesOverpaid': '>0'
                             },

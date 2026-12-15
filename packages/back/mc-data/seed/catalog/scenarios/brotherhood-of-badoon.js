@@ -45,7 +45,6 @@ import {
     RESOURCE_PHYSICAL,
     TARGET_ALL_PLAYERS,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENVIRONMENT,
     TARGET_MINION,
@@ -69,6 +68,7 @@ import {
 const SET = 'brotherhood-of-badoon';
 const SHIP_COMMAND_SET = 'ship-command';
 const SHIP_NAME = 'Nave badoon';
+const DRANG_NAME = 'Drang';
 const SPEAR_NAME = 'Lanza de Drang';
 
 const resolveCannons = {
@@ -196,7 +196,7 @@ const setupBadoonShip = {
 const drangStageOne = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16058.png`,
         traits: [TRAIT_BADOON],
@@ -220,7 +220,7 @@ const drangStageOne = {
 const drangStageTwo = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16059.png`,
         traits: [TRAIT_BADOON],
@@ -281,7 +281,7 @@ const drangStageTwo = {
 const drangStageThree = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16060.png`,
         traits: [TRAIT_BADOON],
@@ -496,8 +496,8 @@ const drangSpear = {
         unique: true,
         traits: [TRAIT_WEAPON],
         attach: {
-            target: TARGET_CONDITION_CARD,
-            condition: {name: 'Drang'},
+            target: TARGET_VILLAIN,
+            condition: {name: DRANG_NAME},
         },
         attack: 1,
         boost: 3,

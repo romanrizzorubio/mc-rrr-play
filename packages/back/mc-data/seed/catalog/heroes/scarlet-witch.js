@@ -43,7 +43,6 @@ import {
     EFFECT_ENGAGE,
     EFFECT_EXHAUST,
     EFFECT_FLIP,
-    EFFECT_GET_ENCOUNTER_CARD,
     EFFECT_MAY,
     EFFECT_MODIFY_BOOST_ICONS,
     EFFECT_MODIFY_COST,
@@ -61,10 +60,10 @@ import {
     EFFECT_CONFUSE,
     EFFECT_TOUGH,
     LABEL_ATTACK,
-    PLACE_ENCOUNTER_DECK,
     PLACE_ENCOUNTER_DECK_CARDS,
     PLACE_ENCOUNTER_DISCARD,
     PLACE_HAND,
+    PLACE_IN_PLAY,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
@@ -74,12 +73,12 @@ import {
     TARGET_ALTEREGO_SIDE,
     TARGET_CHARACTER,
     TARGET_CARD,
+    TARGET_BY_TITLE,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
     TARGET_FRIENDLY_CHARACTER,
     TARGET_MAIN_SCHEME,
-    TARGET_MINION,
     TARGET_PARENT,
     TARGET_PHASE,
     TARGET_ROUND,
@@ -863,10 +862,12 @@ const nextEvolution = {
     },
 };
 
+const LUMINOSA_NAME = 'Luminosa';
+
 const luminous = {
     type: CARD_TYPE_MINION,
     params: {
-        name: 'Luminosa',
+        name: LUMINOSA_NAME,
         set,
         image: 'heroes/scarlet-witch/15025.png',
         unique: true,
@@ -982,65 +983,19 @@ const chaosManipulation = {
                                 {
                                     type: EFFECT_SEARCH_CARDS,
                                     params: {
-                                        locations: [PLACE_ENCOUNTER_DECK_CARDS],
-                                        filter: {name: 'Luminosa'},
+                                        locations: [
+                                            PLACE_ENCOUNTER_DECK_CARDS,
+                                            PLACE_ENCOUNTER_DISCARD,
+                                        ],
+                                        filter: {name: LUMINOSA_NAME},
                                         firstMatch: true,
                                     },
                                 },
                                 {
-                                    type: EFFECT_DO_IF,
+                                    type: EFFECT_ENGAGE,
                                     params: {
-                                        condition: {'selectedCards.length': '>0'},
-                                        effect: {
-                                            type: EFFECT_CHAINED,
-                                            params: {
-                                                effects: [
-                                                    {
-                                                        type: EFFECT_GET_ENCOUNTER_CARD,
-                                                        params: {
-                                                            from: PLACE_ENCOUNTER_DECK,
-                                                            cardSource: 'selectedCard',
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_ENGAGE,
-                                                        params: {
-                                                            target: TARGET_YOU,
-                                                            cardSource: 'effects.0.card',
-                                                        },
-                                                    },
-                                                ],
-                                            },
-                                        },
-                                        effectNot: {
-                                            type: EFFECT_CHAINED,
-                                            params: {
-                                                effects: [
-                                                    {
-                                                        type: EFFECT_SEARCH_CARDS,
-                                                        params: {
-                                                            locations: [PLACE_ENCOUNTER_DISCARD],
-                                                            filter: {name: 'Luminosa'},
-                                                            firstMatch: true,
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_GET_ENCOUNTER_CARD,
-                                                        params: {
-                                                            from: PLACE_ENCOUNTER_DISCARD,
-                                                            cardSource: 'selectedCard',
-                                                        },
-                                                    },
-                                                    {
-                                                        type: EFFECT_ENGAGE,
-                                                        params: {
-                                                            target: TARGET_YOU,
-                                                            cardSource: 'effects.1.card',
-                                                        },
-                                                    },
-                                                ],
-                                            },
-                                        },
+                                        cardSource: 'selectedCard',
+                                        target: TARGET_YOU,
                                     },
                                 },
                                 {
@@ -1064,8 +1019,9 @@ const chaosManipulation = {
                                         effect: {
                                             type: EFFECT_ACTIVATE,
                                             params: {
-                                                target: TARGET_MINION,
-                                                condition: {name: 'Luminosa'},
+                                                target: TARGET_BY_TITLE,
+                                                title: LUMINOSA_NAME,
+                                                locations: [PLACE_IN_PLAY],
                                             },
                                         },
                                     },

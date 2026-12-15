@@ -3,10 +3,10 @@ import {describe, test} from 'node:test';
 
 import {
     TARGET_ALL_ALLIES_YOU_CONTROL,
-    TARGET_CONDITION_CARD,
     TARGET_ALL_HEROES,
     TARGET_ENGAGED,
     TARGET_ENGAGED_HERO,
+    TARGET_MINION,
     TRAIT_MASTERS_OF_EVIL,
 } from 'mc-shared';
 import {Ability} from '../../src/abilities/core/ability.js';
@@ -49,11 +49,9 @@ const makeMastersOfEvilAttack = engagedPlayer => {
     const effect = new SeveralAttacksEffect({
         attackTarget: TARGET_ENGAGED_HERO,
         condition: {
-            isMinion: true,
-            isInPlay: true,
             traits: [TRAIT_MASTERS_OF_EVIL],
         },
-        enemiesType: TARGET_CONDITION_CARD,
+        enemiesType: TARGET_MINION,
         match,
     });
     const attacks = [];

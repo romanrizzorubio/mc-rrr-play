@@ -1,4 +1,5 @@
 import {
+    DIALOG_ENCOUNTERS_REVEAL,
     PRIORITY_CONSTANT,
     TARGET_FRIENDLY_CHARACTER,
     TARGET_YOU,
@@ -30,6 +31,8 @@ export class PutPlayEffect extends Effect {
         maxAllyToDiscardId,
         restrictedCardToDiscardId,
         requirePlayable = false,
+        showPutInPlayDialog = false,
+        putInPlayDialogTitle = 'Puesto en juego',
     }) {
         super(arguments[0]);
 
@@ -43,6 +46,8 @@ export class PutPlayEffect extends Effect {
         this.maxAllyToDiscardId = maxAllyToDiscardId;
         this.restrictedCardToDiscardId = restrictedCardToDiscardId;
         this.requirePlayable = requirePlayable;
+        this.showPutInPlayDialog = showPutInPlayDialog;
+        this.putInPlayDialogTitle = putInPlayDialogTitle;
         this.playabilityFailed = false;
     }
     getCard(params = {}) {
@@ -101,24 +106,7 @@ export class PutPlayEffect extends Effect {
         return this.controller;
     }
     getCardForEnterPlayTrigger(params = {}) {
-        if (this.card) {
-            return this.card;
-        }
-        if (this.cardSource === undefined) {
-            return undefined;
-        }
-
-        const source = typeof this.cardSource === 'string' ?
-            path({
-                ...params,
-                match: params.match ?? this.match,
-            }, this.cardSource) :
-            this.cardSource;
-        const cards = Array.isArray(source) ? source : [source];
-
-        return cards.find(card =>
-            card &&
-            (!this.cardCondition || checkCondition(card, this.cardCondition)));
+        return this.getCard(params);
     }
     async canRun(params) {
         const card = this.getCard(params);
@@ -175,6 +163,7 @@ export class PutPlayEffect extends Effect {
     }
     async triggerInit(params) {
         const card = this.getCard(params);
+
         if (card &&
             !card.isInPlay &&
             card.abilities?.some(ability => ability.workBeforeEnterPlay)) {
@@ -217,6 +206,19 @@ export class PutPlayEffect extends Effect {
             isEnteringPlay,
             params
         );
+        if (isEnteringPlay && card.isInPlay && this.showPutInPlayDialog) {
+            const responsiblePlayer = controller?.isPlayer ?
+                controller :
+                params.player;
+            await this.openPublicDialog({
+                dialogType: DIALOG_ENCOUNTERS_REVEAL,
+                title: this.putInPlayDialogTitle,
+                data: {
+                    card: card.toObj(params),
+                    horizontal: Boolean(card.isMainScheme || card.isSideScheme),
+                },
+            }, responsiblePlayer);
+        }
     }
     async resolvePrepared(effectParams, triggersParams) {
         await super.resolvePrepared(effectParams, triggersParams);

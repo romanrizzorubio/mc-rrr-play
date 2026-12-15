@@ -23,6 +23,7 @@ export class McSelectCardDialog extends McDialog {
                 cards: [],
                 count: 1,
                 distinctNames: false,
+                showCounters: false,
                 title: '',
                 upTo: false,
             },
@@ -90,6 +91,7 @@ export class McSelectCardDialog extends McDialog {
     }
     renderCardList(cards) {
         const {selected} = this._response;
+        const {showCounters} = this.data;
         const marked = cards.reduce((indexes, card, index) => {
             if (selected.some(selectedCard => selectedCard.id === card.id)) {
                 indexes.push(index);
@@ -110,6 +112,7 @@ export class McSelectCardDialog extends McDialog {
                 .cards="${cards}"
                 .marked="${marked}"
                 .disabledCards="${disabledCards}"
+                .showGeneric="${showCounters}"
                 @card-list-select="${this.handleCardListSelect.bind(this)}"
             ></mc-card-list>
         `;

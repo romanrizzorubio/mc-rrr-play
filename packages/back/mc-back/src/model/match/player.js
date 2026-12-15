@@ -1025,6 +1025,7 @@ export class Player extends Engine {
         cardToPay,
         excludedCardIds = new Set(),
         {
+            allowOverpay = false,
             allowPartial = false,
             showCancel = !allowPartial,
             differentTypes = false,
@@ -1084,7 +1085,8 @@ export class Player extends Engine {
                 minResources,
                 sameType,
                 resourcePaymentMode: RESOURCE_PAYMENT_MODE_PAYMENT,
-                resourceSelectionMode: resourceUsage !== undefined,
+                resourceSelectionMode: resourceUsage !== undefined ||
+                    allowOverpay,
                 cost: resources.length,
                 requirement: resources,
                 card: cardToPay ? cardToPay.toObj() : undefined,

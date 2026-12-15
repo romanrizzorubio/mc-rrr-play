@@ -36,7 +36,7 @@ import {
     KEYWORD_USES,
     TARGET_INITIAL_PLAYER_SUPERHERO,
     TARGET_ANY_PLAYER,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_SUPPORTS,
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_SUPPORT_YOU_CONTROL,
@@ -335,7 +335,7 @@ describe('Ronan el Acusador scenario', () => {
                 cardCondition: {name: POWER_GEM_NAME},
                 cardSource: 'match.inPlayCards',
                 condition: {name: RONAN_NAME},
-                target: TARGET_CONDITION_CARD,
+                target: TARGET_VILLAIN,
             }
         );
         const kreePhysiologyEntry = config.cards.find(({card}) =>
@@ -378,7 +378,7 @@ describe('Ronan el Acusador scenario', () => {
                 type: EFFECT_TOUGH,
                 params: {
                     condition: {name: RONAN_NAME},
-                    target: TARGET_CONDITION_CARD,
+                    target: TARGET_VILLAIN,
                 },
             }
         );
@@ -405,7 +405,7 @@ describe('Ronan el Acusador scenario', () => {
         assert.equal(alterEgoReveal.params.effect.type, EFFECT_ENEMY_SCHEME);
         assert.equal(
             alterEgoReveal.params.effect.params.enemyType,
-            TARGET_CONDITION_CARD
+            TARGET_VILLAIN
         );
         assert.deepEqual(
             alterEgoReveal.params.effect.params.enemyCondition,
@@ -422,7 +422,7 @@ describe('Ronan el Acusador scenario', () => {
         assert.equal(heroReveal.params.effect.type, EFFECT_ENEMY_ATTACK);
         assert.equal(
             heroReveal.params.effect.params.enemyType,
-            TARGET_CONDITION_CARD
+            TARGET_VILLAIN
         );
         assert.deepEqual(
             heroReveal.params.effect.params.enemyCondition,
@@ -1250,7 +1250,7 @@ describe('Ronan el Acusador scenario', () => {
         const exhaustMilano = interrupt.arrow.cost.effects[0];
         milano.controller = otherPlayer;
         assert.equal(exhaustMilano.effectType, EFFECT_EXHAUST);
-        assert.equal(exhaustMilano.target, TARGET_CONDITION_CARD);
+        assert.equal(exhaustMilano.target, TARGET_ALL_SUPPORTS);
         assert.equal(exhaustMilano.condition.name, MILANO_NAME);
         assert.equal(exhaustMilano.isCost, true);
         assert.ok((await exhaustMilano.getValidTarget({

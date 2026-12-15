@@ -26,7 +26,9 @@ export class DoIfTargetEffect extends DoIfEffect {
             target: this.candidateTarget,
         });
 
-        return targets.filter(target => checkCondition(target, condition));
+        return condition ?
+            targets.filter(target => checkCondition(target, condition)) :
+            targets;
     }
     async canRun(params) {
         const targets = await this.getMatchingTargets(params);
