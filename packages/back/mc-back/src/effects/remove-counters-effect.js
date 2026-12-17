@@ -153,6 +153,10 @@ export class RemoveCountersEffect extends Effect {
     }
     async execute(params) {
         const {selectedTarget} = this;
+        if (!selectedTarget) {
+            return;
+        }
+
         const counters = selectedTarget.counters ?? 0;
         if (!Number.isSafeInteger(counters) || counters < 0) {
             throw new Error('RemoveCountersEffect requires a non-negative counter total.');

@@ -1,10 +1,12 @@
 import {Effect} from './effect.js';
 import {path} from '../engine/utils.js';
 import {selectItemForResolution} from '../utils/select-item-for-resolution.js';
+import {checkConditionWithEffectiveTraits} from '../utils/effective-condition.js';
 
 export class ResolveCardsInOrderEffect extends Effect {
     constructor({
         cards: cardsSource,
+        cardCondition,
         effectDefinition,
         title = 'Elige la próxima carta que se resolverá',
         chooseOrder = true,
@@ -20,6 +22,7 @@ export class ResolveCardsInOrderEffect extends Effect {
         }
 
         this.cardsSource = cardsSource;
+        this.cardCondition = cardCondition;
         this.effectDefinition = effectDefinition;
         this.title = title;
         this.chooseOrder = chooseOrder;
@@ -46,6 +49,26 @@ export class ResolveCardsInOrderEffect extends Effect {
 
         return cards.slice();
     }
+    async getMatchingCards(params) {
+        const cards = this.getCards(params);
+        if (!this.cardCondition) {
+            return cards;
+        }
+
+        const matchingCards = [];
+        for (const card of cards) {
+            const conditionContext = Object.create(card);
+            conditionContext.player = params.player;
+            if (await checkConditionWithEffectiveTraits(
+                conditionContext,
+                this.cardCondition
+            )) {
+                matchingCards.push(card);
+            }
+        }
+
+        return matchingCards;
+    }
     async selectNextCard(cards, params) {
         return selectItemForResolution({
             items: cards,
@@ -53,6 +76,7 @@ export class ResolveCardsInOrderEffect extends Effect {
             targetPlayer: params.player,
             title: this.title,
             showSingleCardDialog: this.showSingleCardDialog,
+            showCounters: true,
             getCard: card => ({
                 ...card.toObj(params),
                 id: card.id,
@@ -69,7 +93,7 @@ export class ResolveCardsInOrderEffect extends Effect {
             ...params,
             match: params.match ?? this.match,
         };
-        this.cards = this.getCards(effectParams);
+        this.cards = await this.getMatchingCards(effectParams);
         this.results = [];
         this.value = 0;
 

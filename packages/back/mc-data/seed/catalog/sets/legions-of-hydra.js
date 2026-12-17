@@ -27,10 +27,12 @@ import {
 import {hydraSoldier} from '../shared/minions.js';
 import {withCardSet} from '../with-card-set.js';
 
+const LEGIONS_OF_HYDRA_NAME = 'Legiones de Hydra';
+
 export default {
     '_id': 'legions-of-hydra',
     'config': {
-        'name': 'Legiones de Hydra',
+        'name': LEGIONS_OF_HYDRA_NAME,
         'standard': false,
         'cards': [
             {
@@ -38,7 +40,7 @@ export default {
                 'card': {
                     'type': CARD_TYPE_SIDE_SCHEME_SCENARIO,
                     'params': {
-                        'name': 'Legiones de Hydra',
+                        'name': LEGIONS_OF_HYDRA_NAME,
                         'set': 'legions-of-hydra',
                         'image': 'sets/legions-of-hydra/01180.png',
                         'boost': 3,
@@ -139,7 +141,7 @@ export default {
                                                 EFFECT_CATEGORY_DAMAGE
                                             ],
                                             'condition': {
-                                                'name': 'Legiones de Hydra'
+                                                'name': LEGIONS_OF_HYDRA_NAME
                                             }
                                         }
                                     }
@@ -154,7 +156,7 @@ export default {
                                         'params': {
                                             'target': TARGET_BY_TITLE,
                                             'locations': [PLACE_SCENARIO_ZONE],
-                                            'title': 'Legiones de Hydra',
+                                            'title': LEGIONS_OF_HYDRA_NAME,
                                             'threat': 2
                                         }
                                     }
@@ -169,7 +171,7 @@ export default {
                                         'params': {
                                             'target': TARGET_BY_TITLE,
                                             'locations': [PLACE_SCENARIO_ZONE],
-                                            'title': 'Legiones de Hydra',
+                                            'title': LEGIONS_OF_HYDRA_NAME,
                                             'threat': 2
                                         }
                                     }

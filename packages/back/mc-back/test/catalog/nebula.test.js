@@ -42,7 +42,6 @@ import {
     STATUS_STALWART,
     TARGET_ACTIVATION,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENVIRONMENT,
     TARGET_EFFECT,
@@ -443,7 +442,7 @@ describe('Nebula scenario', () => {
         assert.deepEqual(card.params.traits, [TRAIT_TECHNIQUE]);
         assert.equal(card.params.boost, 0);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         });
         assert.equal(scenarioAmbitionCopies.length, 2);
@@ -1031,7 +1030,7 @@ describe('Nebula scenario', () => {
         assert.deepEqual(card.params.traits, [TRAIT_TECHNIQUE]);
         assert.equal(card.params.boost, 0);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         });
         assert.deepEqual(
@@ -1115,7 +1114,7 @@ describe('Nebula scenario', () => {
         assert.deepEqual(card.params.traits, [TRAIT_TECHNIQUE]);
         assert.equal(card.params.boost, 0);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         });
         assert.deepEqual(
@@ -1215,7 +1214,7 @@ describe('Nebula scenario', () => {
         });
         assert.equal(card.params.boost, 0);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         });
         assert.deepEqual(
@@ -1271,7 +1270,7 @@ describe('Nebula scenario', () => {
         assert.deepEqual(card.params.traits, [TRAIT_TECHNIQUE]);
         assert.equal(card.params.boost, 0);
         assert.deepEqual(card.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         });
         assert.deepEqual(

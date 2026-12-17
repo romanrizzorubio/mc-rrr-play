@@ -6,9 +6,12 @@ import {
     CARD_TYPE_ALLY,
     CARD_TYPE_RESOURCE,
     DIALOG_SELECT_CARD,
+    DIALOG_DISCARD_ORDER,
     DIALOG_PAY_COST,
     DIALOG_SELECT_TARGET,
+    DIALOG_USE_CARD,
     EFFECT_SEARCH_CARDS,
+    RESOURCE_ENERGY,
     RESOURCE_PHYSICAL,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
@@ -189,6 +192,143 @@ describe('Hacer la llamada', () => {
         assert.ok(!player.allies.includes(alliesInPlay[0]));
         assert.ok(player.deck.discardPile.includes(alliesInPlay[0]));
         assert.ok(player.allies.includes(allyFromDiscard));
+    });
+
+    test('allows overpaying for Hombre Hormiga and Avispa with Hacer la llamada', async () => {
+        const {aspects, heroes} = await loadCatalog();
+        const makeTheCall = leadershipEvents.find(({_id}) =>
+            _id === 'leadership-hacer-la-llamada');
+        assert.ok(makeTheCall);
+
+        const cases = [
+            {
+                allyId: 'leadership-hombre-hormiga',
+                heroId: 'ant-man',
+                resources: [
+                    RESOURCE_PHYSICAL,
+                    RESOURCE_PHYSICAL,
+                    RESOURCE_PHYSICAL,
+                ],
+                counters: 3,
+            },
+            {
+                allyId: 'aggression-wasp',
+                heroId: 'wasp',
+                resources: [RESOURCE_ENERGY, RESOURCE_ENERGY],
+                counters: 2,
+            },
+        ];
+
+        for (const [index, testCase] of cases.entries()) {
+            const hero = heroes.find(({_id}) => _id === testCase.heroId);
+            const allyDefinition = aspects.find(({_id}) =>
+                _id === testCase.allyId);
+            assert.ok(hero);
+            assert.ok(allyDefinition);
+
+            const match = new Match({
+                mc: {mcSocket: {send() {}}},
+                name: `hacer-la-llamada-overpay-${index}`,
+            });
+            match.scenario = {
+                gameZone: {
+                    currentScheme: undefined,
+                    cards: [],
+                    inPlayCards: [],
+                },
+            };
+
+            const matchFactory = new MatchFactory(match);
+            const superhero = matchFactory.createSuperhero({
+                ...hero.config,
+                cards: [],
+                precon: [],
+                nemesis: [],
+                obligation: undefined,
+            });
+            const player = match.createPlayer({
+                name: hero.name,
+                superhero,
+                initial: true,
+            });
+            player.gameZone = new PlayerZone({owner: player});
+            player.gameZone.refresh = async () => {};
+            player.hand.refresh = async () => {};
+            player.deck = new Deck({owner: player, isPlayerDeck: true});
+            player.deck.cards.push({id: 'remaining-deck-card'});
+            player.deck.refresh = async () => {};
+
+            const cardsFactory = matchFactory.cardsFactory;
+            const ally = cardsFactory.createGameCardFromConfig(
+                allyDefinition.card,
+                {index: 1, owner: player},
+            );
+            const resources = testCase.resources.map((resource, resourceIndex) =>
+                cardsFactory.createGameCardFromConfig({
+                    type: CARD_TYPE_RESOURCE,
+                    params: {
+                        name: `Recurso de prueba ${resourceIndex + 1}`,
+                        resources: [resource],
+                    },
+                }, {
+                    index: resourceIndex + 2,
+                    owner: player,
+                }));
+            const event = cardsFactory.createGameCardFromConfig({
+                ...makeTheCall.card,
+                params: {...makeTheCall.card.params},
+            }, {index: 10, owner: player});
+            player.deck.discardPile.push(ally);
+            player.hand.cards.push(event, ...resources);
+
+            const dialogs = [];
+            match.openDialog = async dialog => {
+                dialogs.push(dialog);
+                if (dialog.dialogType === DIALOG_SELECT_CARD) {
+                    return {selected: [{id: ally.id}]};
+                }
+                if (dialog.dialogType === DIALOG_PAY_COST) {
+                    return {
+                        paid: {
+                            generators: [],
+                            hand: resources.map(({id}) => ({id})),
+                        },
+                        resources: testCase.resources,
+                    };
+                }
+                if (dialog.dialogType === DIALOG_DISCARD_ORDER) {
+                    return {
+                        selected: resources.map(({id}) => ({id})),
+                    };
+                }
+                if (dialog.dialogType === DIALOG_USE_CARD) {
+                    return {selected: dialog.data.cards[0]};
+                }
+
+                throw new Error(`Unexpected dialog: ${dialog.dialogType}`);
+            };
+
+            const playCardEffect = new PlayCardEffect({
+                ability: event.abilities[0],
+                abilityType: ABILITY_ACTION,
+                card: event,
+                match,
+            });
+            await playCardEffect.runEffect({card: event, match, player});
+
+            const paymentDialog = dialogs.find(({dialogType}) =>
+                dialogType === DIALOG_PAY_COST);
+            assert.ok(paymentDialog);
+            assert.equal(paymentDialog.data.card.name, ally.name);
+            assert.equal(paymentDialog.data.cost, 0);
+            assert.equal(paymentDialog.data.resourceSelectionMode, true);
+            assert.ok(player.allies.includes(ally));
+            assert.equal(ally.counters, testCase.counters);
+            assert.equal(await ally.getHitPoints({player}), testCase.counters);
+            assert.equal(playCardEffect.resourcesOverpaid, 0);
+            resources.forEach(resource =>
+                assert.ok(player.deck.discardPile.includes(resource)));
+        }
     });
 
     test('applies Helitransporte reduction to the ally paid for by the event', async () => {

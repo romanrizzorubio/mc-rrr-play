@@ -19,19 +19,29 @@ import {
 } from '../utils/match-zone-utils.js';
 
 export const encounterTargets = {
-    [TARGET_ATTACKED]: getAttackedTargets,
-    [TARGET_ATTACKER]: ({attack}) => {
+    [TARGET_ATTACKED]: ({condition, ...params}) =>
+        filterTargetsByCondition(getAttackedTargets(params), condition),
+    [TARGET_ATTACKER]: ({attack, condition}) => {
         const character = attack?.character;
         const attacker = character?.isPlayer ?
             character.superhero?.currentSide ?? character.superhero :
             character;
 
-        return attacker ? [attacker] : [];
+        return filterTargetsByCondition(attacker ? [attacker] : [], condition);
     },
     [TARGET_ALL_SCHEMES]: ({match, player, condition}) =>
         filterTargetsByCondition(getSchemesFor(match, player), condition),
-    [TARGET_ENEMY_HIGHEST_PRINTED_HP]: ({effect, match, params, player}) => {
-        const enemies = getEnemiesFor(match, player).filter(enemy =>
+    [TARGET_ENEMY_HIGHEST_PRINTED_HP]: ({
+        condition,
+        effect,
+        match,
+        params,
+        player,
+    }) => {
+        const enemies = filterTargetsByCondition(
+            getEnemiesFor(match, player),
+            condition
+        ).filter(enemy =>
             enemy && (!effect?.validTarget || effect.validTarget.filter(enemy, params)));
         if (!enemies.length) {
             return [];
@@ -44,17 +54,23 @@ export const encounterTargets = {
             enemy.currentSide.card.hitPoints === highestHP);
     },
     [TARGET_CONDITION_CARD]: ({match, condition, player}) =>
-        match.searchCards(condition, player),
-    [TARGET_MAIN_SCHEME]: ({match, player}) => {
+        filterTargetsByCondition(match.searchCards(condition, player), condition),
+    [TARGET_MAIN_SCHEME]: ({condition, match, player}) => {
         const mainScheme = getMainSchemeFor(match, player);
-        return mainScheme ? [mainScheme] : [];
+        return filterTargetsByCondition(
+            mainScheme ? [mainScheme] : [],
+            condition
+        );
     },
-    [TARGET_UNUSED_MAIN_SCHEME]: ({match}) => {
+    [TARGET_UNUSED_MAIN_SCHEME]: ({condition, match}) => {
         const {scenario} = match;
         const usedMainSchemes = scenario?.usedMainSchemes ?? new Set();
 
-        return (scenario?.allMainSchemes ?? []).filter(mainScheme =>
-            !usedMainSchemes.has(mainScheme));
+        return filterTargetsByCondition(
+            (scenario?.allMainSchemes ?? []).filter(mainScheme =>
+                !usedMainSchemes.has(mainScheme)),
+            condition
+        );
     },
     [TARGET_SCHEME]: ({match, player, condition}) =>
         filterTargetsByCondition(getSchemesFor(match, player), condition),

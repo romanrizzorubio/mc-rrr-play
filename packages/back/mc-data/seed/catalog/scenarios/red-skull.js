@@ -61,10 +61,10 @@ import {
     TARGET_ATTACHED,
     TARGET_ALL_SCHEMES,
     TARGET_ACTIVATION,
-    TARGET_CONDITION_CARD,
     TARGET_EFFECT,
     TARGET_INITIAL_PLAYER,
     TARGET_MAIN_SCHEME,
+    TARGET_MINION,
     TARGET_SCENARIO,
     TARGET_SIDE_SCHEME,
     TARGET_THIS,
@@ -490,10 +490,8 @@ const hydraReinforcements = {
                     effect: {
                         type: EFFECT_DISCARD_GAME,
                         params: {
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_MINION,
                             condition: {
-                                isMinion: true,
-                                isInPlay: true,
                                 not: {traits: TRAIT_ELITE},
                             },
                         },

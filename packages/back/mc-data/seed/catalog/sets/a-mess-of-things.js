@@ -13,15 +13,18 @@ import {
     EFFECT_STUN,
     TARGET_ALL_FRIENDLY_CHARACTERS,
     TARGET_ATTACKED,
-    TARGET_CONDITION_CARD,
+    TARGET_BY_TITLE,
     TARGET_THIS,
     TARGET_YOU,
     TARGET_YOUR_HERO,
+    PLACE_IN_PLAY,
     TRIGGER_THIS_ATTACK,
 } from 'mc-shared';
 
 import {gangUp} from '../shared/treacheries.js';
 import {withCardSet} from '../with-card-set.js';
+
+const SCORPION_NAME = 'Escorpión';
 
 export default {
     _id: 'a-mess-of-things',
@@ -69,7 +72,7 @@ export default {
                 card: {
                     type: CARD_TYPE_MINION,
                     params: {
-                        name: 'Escorpión',
+                        name: SCORPION_NAME,
                         set: 'a-mess-of-things',
                         image: 'sets/a-mess-of-things/02038.png',
                         unique: true,
@@ -122,12 +125,9 @@ export default {
                                                 {
                                                     type: EFFECT_ENEMY_ATTACK,
                                                     params: {
-                                                        enemyType: TARGET_CONDITION_CARD,
-                                                        condition: {
-                                                            isMinion: true,
-                                                            isInPlay: true,
-                                                            name: 'Escorpión',
-                                                        },
+                                                        enemyType: TARGET_BY_TITLE,
+                                                        title: SCORPION_NAME,
+                                                        locations: [PLACE_IN_PLAY],
                                                         target: TARGET_YOUR_HERO,
                                                     },
                                                 },

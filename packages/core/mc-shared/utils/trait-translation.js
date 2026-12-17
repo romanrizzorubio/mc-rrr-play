@@ -9,6 +9,7 @@ const TRAIT_LABELS = {
     attack: 'Ataque',
     avenger: 'Vengador',
     badoon: 'Badoon',
+    'black order': 'Orden Negra',
     'bounty hunter': 'Cazarrecompensas',
     bird: 'Pájaro',
     'brotherhood of mutants': 'Hermandad de mutantes',

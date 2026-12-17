@@ -28,7 +28,6 @@ import {
     STATUS_CONFUSED,
     STATUS_TOUGH,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_ENVIRONMENT,
     TARGET_MAIN_SCHEME,
     TARGET_PLAYER_FEWEST_MINIONS,
@@ -1030,7 +1029,7 @@ describe('Hermandad de los Badoon scenario', () => {
         assert.deepEqual(
             scenario.config.cards[1].card.params.attach,
             {
-                target: TARGET_CONDITION_CARD,
+                target: TARGET_VILLAIN,
                 condition: {name: 'Drang'},
             }
         );

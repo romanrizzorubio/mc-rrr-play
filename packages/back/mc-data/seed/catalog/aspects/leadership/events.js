@@ -158,7 +158,8 @@ export default [
                                 'type': EFFECT_CHAINED,
                                 'params': {
                                     'outputParams': [
-                                        'selectedCard'
+                                        'selectedCard',
+                                        'playCardEffect'
                                     ],
                                     'effects': [
                                         {

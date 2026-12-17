@@ -59,7 +59,7 @@ import {
     RESOURCE_ANY,
     TARGET_ATTACHED,
     TARGET_ANY_PLAYER,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_SUPPORTS,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
     TARGET_INITIAL_PLAYER_SUPERHERO,
@@ -322,7 +322,7 @@ const imminentInterceptionB = {
                                 name: MILANO_NAME,
                                 set: SHIP_COMMAND_SET,
                             },
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_ALL_SUPPORTS,
                         },
                     },
                     effect: {
@@ -435,7 +435,7 @@ const kreeCommandShip = {
                                             name: MILANO_NAME,
                                             set: SHIP_COMMAND_SET,
                                         },
-                                        target: TARGET_CONDITION_CARD,
+                                        target: TARGET_ALL_SUPPORTS,
                                     },
                                 },
                                 {
@@ -469,7 +469,7 @@ const universalWeapon = {
         attack: 1,
         scheme: 1,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: RONAN_NAME},
         },
         boost: 0,
@@ -551,7 +551,7 @@ const fanaticism = {
         image: `scenarios/${SET}/16110.png`,
         traits: [TRAIT_CONDITION],
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: RONAN_NAME},
         },
         attack: 1,
@@ -623,7 +623,7 @@ const powerCut = {
                             {
                                 type: EFFECT_EXHAUST,
                                 params: {
-                                    target: TARGET_CONDITION_CARD,
+                                    target: TARGET_ALL_SUPPORTS,
                                     condition: {
                                         name: MILANO_NAME,
                                         set: SHIP_COMMAND_SET,
@@ -759,6 +759,7 @@ const obstinateFury = {
                                             'superhero.attached.*.name':
                                                 POWER_GEM_NAME,
                                         },
+                                        enemyCondition: {name: RONAN_NAME},
                                         enemyType: TARGET_VILLAIN,
                                         target: TARGET_ANY_PLAYER,
                                     },
@@ -790,7 +791,7 @@ const obstinateFury = {
                         cardCondition: {name: POWER_GEM_NAME},
                         cardSource: 'match.inPlayCards',
                         condition: {name: RONAN_NAME},
-                        target: TARGET_CONDITION_CARD,
+                        target: TARGET_VILLAIN,
                     },
                 },
             },
@@ -832,7 +833,7 @@ const kreePhysiology = {
                                 type: EFFECT_TOUGH,
                                 params: {
                                     condition: {name: RONAN_NAME},
-                                    target: TARGET_CONDITION_CARD,
+                                    target: TARGET_VILLAIN,
                                 },
                             },
                         },
@@ -858,7 +859,7 @@ const accusation = {
                         type: EFFECT_ENEMY_SCHEME,
                         params: {
                             enemyCondition: {name: RONAN_NAME},
-                            enemyType: TARGET_CONDITION_CARD,
+                            enemyType: TARGET_VILLAIN,
                             schemeModifier: 1,
                             target: TARGET_MAIN_SCHEME,
                         },
@@ -873,7 +874,7 @@ const accusation = {
                         params: {
                             attackModifier: 1,
                             enemyCondition: {name: RONAN_NAME},
-                            enemyType: TARGET_CONDITION_CARD,
+                            enemyType: TARGET_VILLAIN,
                             target: TARGET_YOU,
                         },
                     },

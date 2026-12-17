@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
-import {TARGET_CONDITION_CARD} from 'mc-shared';
+import {PLACE_IN_PLAY, TARGET_BY_TITLE} from 'mc-shared';
 import {DoIfTargetEffect} from '../../src/effects/do-if-target-effect.js';
 import {DoIfCardGameEffect} from '../../src/effects/do-if-card-game-effect.js';
 
 describe('conditional effects', () => {
-    test('passes its condition to candidate target resolution', async () => {
+    test('filters title candidates with additional conditions', async () => {
         const cards = [
-            {name: 'Mjolnir'},
-            {name: 'Thor'},
+            {eligible: true, name: 'Mjolnir'},
+            {eligible: false, name: 'Mjolnir'},
+            {eligible: true, name: 'Thor'},
         ];
         let searchCondition;
         const match = {
@@ -20,9 +21,11 @@ describe('conditional effects', () => {
             },
         };
         const effect = new DoIfTargetEffect({
-            candidateTarget: TARGET_CONDITION_CARD,
-            condition: {name: 'Mjolnir'},
+            candidateTarget: TARGET_BY_TITLE,
+            condition: {eligible: true},
+            locations: [PLACE_IN_PLAY],
             match,
+            title: 'Mjolnir',
         });
 
         assert.deepEqual(await effect.getMatchingTargets({}), [cards[0]]);

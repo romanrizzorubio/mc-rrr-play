@@ -12,13 +12,16 @@ import {
     CARD_TYPE_TREACHERY,
     DIALOG_USE_CARD,
     EFFECT_ACTIVATE,
+    EFFECT_ENGAGE,
     EFFECT_MODIFY_BOOST_ICONS,
     EFFECT_MODIFY_COST,
     EFFECT_TOUGH,
     PLACE_ENCOUNTER_DECK_CARDS,
     PLACE_ENCOUNTER_DISCARD,
+    PLACE_IN_PLAY,
     PRIORITY_CONSTANT,
     PRIORITY_FORCED_RESPONSE,
+    TARGET_BY_TITLE,
     TARGET_VILLAIN,
     TARGET_YOU,
     TRAIT_ELITE,
@@ -372,21 +375,30 @@ describe('Scarlet Witch obligation and nemesis set', () => {
     test('Manipulación del caos searches both encounter zones and activates Luminosa at two icons', async () => {
         const manipulation = findNemesisCard('Manipulación del caos');
         const effects = manipulation.params.abilities[0].params.effect.params.effects;
-        const searchDeck = effects[0];
-        const searchDiscard = effects[1].params.effectNot.params.effects[0];
+        const search = effects[0];
 
         assert.equal(manipulation.type, CARD_TYPE_TREACHERY);
         assert.equal(manipulation.params.boost, 2);
-        assert.deepEqual(searchDeck.params.locations, [
+        assert.deepEqual(search.params.locations, [
             PLACE_ENCOUNTER_DECK_CARDS,
-        ]);
-        assert.deepEqual(searchDiscard.params.locations, [
             PLACE_ENCOUNTER_DISCARD,
         ]);
-        assert.equal(searchDeck.params.firstMatch, true);
-        assert.equal(searchDiscard.params.firstMatch, true);
+        assert.deepEqual(search.params.filter, {name: 'Luminosa'});
+        assert.equal(search.params.firstMatch, true);
+        assert.equal(effects[1].type, EFFECT_ENGAGE);
+        assert.equal(effects[1].params.cardSource, 'selectedCard');
+        assert.equal(effects[1].params.target, TARGET_YOU);
         assert.equal(effects[4].params.condition['effects.3.value'], '>1');
         assert.equal(effects[4].params.effect.type, EFFECT_ACTIVATE);
+        assert.equal(
+            effects[4].params.effect.params.target,
+            TARGET_BY_TITLE
+        );
+        assert.equal(effects[4].params.effect.params.title, 'Luminosa');
+        assert.deepEqual(effects[4].params.effect.params.locations, [
+            PLACE_IN_PLAY,
+        ]);
+        assert.equal(effects[4].params.effect.params.condition, undefined);
     });
 
     test('Manipulación del caos retrieves and engages Luminosa from the deck or discard', async () => {
@@ -425,6 +437,7 @@ describe('Scarlet Witch obligation and nemesis set', () => {
             assert.equal(luminous.engaged, player);
             assert.ok(scenario.deck.discardPile.includes(boostCard));
             assert.equal(scenario.deck.cards.includes(luminous), false);
+            assert.equal(scenario.deck.discardPile.includes(luminous), false);
         }
     });
 });

@@ -961,7 +961,7 @@ const physicalWear = {
                                                 target: TARGET_CARD,
                                                 until: TRIGGER_YOU_END_PLAY_CARD,
                                                 triggerType: TRIGGER_YOU_PLAY_CARD,
-                                                condition: {
+                                                lastingCondition: {
                                                     'effect.card.isEvent': true,
                                                 },
                                                 limit: {

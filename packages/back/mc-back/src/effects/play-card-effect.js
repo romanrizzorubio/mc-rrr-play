@@ -475,7 +475,9 @@ export class PlayCardEffect extends Effect {
         if (card.isEvent) {
             await ability.resolveAbility({
                 ...params,
-                playCardEffect: this,
+                playCardEffect: params.playCardEffect?.isPrintedCostPayment ?
+                    params.playCardEffect :
+                    this,
                 cancelEffects: this.cardEffectsCanceled,
                 ...(this.preselectedEventTarget ? {
                     preselectedEventTarget: this.preselectedEventTarget,

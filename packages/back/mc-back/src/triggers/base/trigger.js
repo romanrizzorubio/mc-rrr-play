@@ -222,6 +222,7 @@ export class Trigger {
         return {
             ...abilityParams,
             ...(player?.isPlayer ? {player} : {}),
+            ...(this.ability ? {triggerAbility: this.ability} : {}),
             fixedPreselectedTarget: false,
             triggeredEffect: params.effect,
         };

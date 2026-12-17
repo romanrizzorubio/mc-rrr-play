@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    PLACE_IN_PLAY,
     TARGET_ALL_CARDS,
     TARGET_ALL_CHARACTERS,
     TARGET_ALL_UPGRADES_YOU_CONTROL,
-    TARGET_CONDITION_CARD,
+    TARGET_BY_TITLE,
     TARGET_PARENT,
     TARGET_UPGRADE_YOU_CONTROL,
     TARGET_YOU,
@@ -120,7 +121,7 @@ describe('Referential ability targets', () => {
         }), [sourceCard]);
     });
 
-    test('finds same-set named encounter cards across scenario zones', () => {
+    test('TARGET_BY_TITLE applies referential priority across scenario zones', () => {
         const sourceCard = createCard('ship-command-source', {
             isEncounterCard: true,
             name: 'Órdenes de la nave',
@@ -176,15 +177,29 @@ describe('Referential ability targets', () => {
         };
         const effect = new Effect({
             ability: {card: sourceCard},
-            condition: {'card.name': 'Milano'},
+            locations: [PLACE_IN_PLAY],
             match,
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_BY_TITLE,
+            title: 'Milano',
         });
 
         assert.deepEqual(effect.getValidTarget({match, player: actor}), [
             remoteMilano,
             sharedMilano,
         ]);
+
+        const preselectedEffect = new Effect({
+            ability: {card: sourceCard},
+            locations: [PLACE_IN_PLAY],
+            match,
+            selectedTarget: localMilano,
+            target: TARGET_BY_TITLE,
+            title: 'Milano',
+        });
+        assert.deepEqual(
+            preselectedEffect.getValidTarget({match, player: actor}),
+            []
+        );
     });
 
     test('keeps named controlled upgrade targets scoped to the acting player in separate zones', () => {

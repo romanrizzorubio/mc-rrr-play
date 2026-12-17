@@ -61,7 +61,6 @@ import {
     PRIORITY_CONSTANT,
     PRIORITY_INTERRUPT,
     PRIORITY_FORCED_INTERRUPT,
-    TARGET_CONDITION_CARD,
     TARGET_ACTIVATION,
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
     TARGET_ALL_SCHEMES,
@@ -563,11 +562,9 @@ describe('Cráneo Rojo scenario', () => {
         assert.equal(abilityConfig.params.effect.type, EFFECT_DISCARD_GAME);
         assert.equal(
             abilityConfig.params.effect.params.target,
-            TARGET_CONDITION_CARD
+            TARGET_MINION
         );
         assert.deepEqual(abilityConfig.params.effect.params.condition, {
-            isMinion: true,
-            isInPlay: true,
             not: {traits: TRAIT_ELITE},
         });
 

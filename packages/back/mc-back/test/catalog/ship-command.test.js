@@ -14,7 +14,7 @@ import {
     EFFECT_FOR_EACH,
     EFFECT_STUN,
     TARGET_ALL_SUPERHEROES,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_SUPPORTS,
     TARGET_INITIAL_PLAYER,
     TARGET_INITIAL_PLAYER_SUPERHERO,
     TRIGGER_INITIAL_PLAYER_CHANGED,
@@ -521,7 +521,7 @@ describe('Ship Command modular encounter set', () => {
         assert.equal(milanoChoice.effectType, EFFECT_EXHAUST);
         assert.equal(fallbackEffect.effectType, EFFECT_ENEMY_SCHEME);
         assert.deepEqual(match.searchCards({'card.name': 'Milano'}, resolver), []);
-        assert.equal(milanoChoice.target, TARGET_CONDITION_CARD);
+        assert.equal(milanoChoice.target, TARGET_ALL_SUPPORTS);
         assert.deepEqual(milanoChoice.condition, {'card.name': 'Milano'});
         assert.equal(milanoChoice.getValidTarget({
             ability: alterEgoAbility,

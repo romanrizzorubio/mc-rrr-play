@@ -758,6 +758,7 @@ export default [
                         'params': {
                             'trigger': TRIGGER_CARD_ENTER_PLAY,
                             'workInHand': true,
+                            'workBeforeEnterPlay': true,
                             'condition': {
                                 'playCardEffect.resourcesOverpaid': '>0'
                             },
@@ -1318,6 +1319,7 @@ export default [
                 'set': CLASSIFICATION_LEADERSHIP,
                 'image': 'aspect/leadership/allies/21014.png',
                 'traits': [TRAIT_AVENGER, TRAIT_MYSTIC],
+                'unique': true,
                 'cost': 2,
                 'resources': [RESOURCE_ENERGY],
                 'classification': CLASSIFICATION_LEADERSHIP,

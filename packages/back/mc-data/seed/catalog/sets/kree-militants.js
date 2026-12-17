@@ -14,7 +14,7 @@ import {
     RESOURCE_ANY,
     TARGET_ACTIVATION,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
+    TARGET_ENEMY,
     TARGET_EFFECT,
     TARGET_THIS,
     TRAIT_ARMOR,
@@ -33,9 +33,8 @@ const combatArmor = {
         image: 'sets/kree-militants/16131.png',
         traits: [TRAIT_ARMOR],
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
-                isEnemy: true,
                 attack: {operator: OPERATOR_MAX},
             },
         },

@@ -44,9 +44,10 @@ import {
     EFFECT_WIN_GAME,
     PLACE_ASIDE_MATCH,
     TARGET_ALL_PLAYERS,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_SUPPORTS,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
+    TARGET_ENVIRONMENT,
     TARGET_MAIN_SCHEME,
     TARGET_ROUND,
     TARGET_SCENARIO,
@@ -71,11 +72,18 @@ import {
 
 const SET = 'escape-the-museum';
 const IMAGE_FOLDER = `scenarios/${SET}`;
+const COLLECTOR_NAME = 'El Coleccionista';
+const LABYRINTH_LIBRARY_NAME = 'Biblioteca laberíntica';
 const YOU_ARE_MINE_NAME = '¡Ya sois míos!';
 const IMPOSSIBLE_GEOMETRY_NAME = 'Geometría imposible';
 const SHIP_COMMAND_SET = 'ship-command';
-const MILANO_CONDITION = {name: 'Milano', set: SHIP_COMMAND_SET};
-const COLLECTOR_CONDITION = {name: 'El Coleccionista', set: SET};
+const MILANO_NAME = 'Milano';
+const MILANO_CONDITION = {name: MILANO_NAME, set: SHIP_COMMAND_SET};
+const COLLECTOR_CONDITION = {name: COLLECTOR_NAME, set: SET};
+const LABYRINTH_LIBRARY_CONDITION = {
+    name: LABYRINTH_LIBRARY_NAME,
+    set: SET,
+};
 
 const villainStageBonus = [
     {
@@ -137,7 +145,7 @@ const flipAndResetLife = life => ({
                     {
                         type: EFFECT_FLIP,
                         params: {
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_VILLAIN,
                             condition: COLLECTOR_CONDITION,
                             formTarget: TARGET_SIDE,
                         },
@@ -145,7 +153,7 @@ const flipAndResetLife = life => ({
                     {
                         type: EFFECT_SET_LIFE,
                         params: {
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_VILLAIN,
                             condition: COLLECTOR_CONDITION,
                             life: [life, true],
                         },
@@ -179,7 +187,7 @@ const replaceVillainDefeat = {
                     {
                         type: EFFECT_FLIP,
                         params: {
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_VILLAIN,
                             condition: COLLECTOR_CONDITION,
                             formTarget: TARGET_SIDE,
                         },
@@ -200,7 +208,7 @@ const collectorSide = ({
 }) => ({
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'El Coleccionista',
+        name: COLLECTOR_NAME,
         set: SET,
         image: `${IMAGE_FOLDER}/${image}.png`,
         stage: 1,
@@ -296,11 +304,8 @@ const revealTheGreatEscape = {
                     {
                         type: EFFECT_FLIP,
                         params: {
-                            target: TARGET_CONDITION_CARD,
-                            condition: {
-                                name: 'Biblioteca laberíntica',
-                                set: SET,
-                            },
+                            target: TARGET_ENVIRONMENT,
+                            condition: LABYRINTH_LIBRARY_CONDITION,
                             formTarget: TARGET_SIDE,
                         },
                     },
@@ -356,7 +361,7 @@ const removeThreatToAdvance = {
         arrow: {
             type: EFFECT_EXHAUST,
             params: {
-                target: TARGET_CONDITION_CARD,
+                target: TARGET_ALL_SUPPORTS,
                 condition: MILANO_CONDITION,
             },
         },
@@ -422,7 +427,7 @@ const museumChoice = {
                             arrow: {
                                 type: EFFECT_EXHAUST,
                                 params: {
-                                    target: TARGET_CONDITION_CARD,
+                                    target: TARGET_ALL_SUPPORTS,
                                     condition: MILANO_CONDITION,
                                 },
                             },
@@ -474,7 +479,7 @@ const labyrinthMuseumEnvironment = {
             {
                 type: CARD_TYPE_ENVIRONMENT,
                 params: {
-                    name: 'Biblioteca laberíntica',
+                    name: LABYRINTH_LIBRARY_NAME,
                     set: SET,
                     image: `${IMAGE_FOLDER}/16085a.png`,
                     unique: true,
@@ -644,10 +649,7 @@ const labyrinth = {
             type: EFFECT_PUT_PLAY,
             params: {
                 cardSource: 'match.scenario.apart',
-                cardCondition: {
-                    name: 'Biblioteca laberíntica',
-                    set: SET,
-                },
+                cardCondition: LABYRINTH_LIBRARY_CONDITION,
                 controller: 'match.scenario',
                 target: TARGET_SCENARIO,
             },

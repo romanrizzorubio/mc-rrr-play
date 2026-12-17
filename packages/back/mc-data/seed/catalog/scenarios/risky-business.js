@@ -53,11 +53,13 @@ import {
     TRIGGER_VILLAIN_SCHEMES,
 } from 'mc-shared';
 
+const CRIMINAL_ENTERPRISE_NAME = 'Empresa criminal';
+
 const countCounters = count => ({
     type: EFFECT_PLACE_COUNTERS,
     params: {
         target: TARGET_ENVIRONMENT,
-        condition: {name: 'Empresa criminal'},
+        condition: {name: CRIMINAL_ENTERPRISE_NAME},
         counters: count,
     },
 });
@@ -192,7 +194,7 @@ const normanDamageInterrupt = {
                     type: EFFECT_REMOVE_COUNTER,
                     params: {
                         target: TARGET_ENVIRONMENT,
-                        condition: {name: 'Empresa criminal'},
+                        condition: {name: CRIMINAL_ENTERPRISE_NAME},
                         paramsCalc: {
                             target: 'triggeredTargetDamage',
                         },
@@ -352,7 +354,7 @@ const scenarioSetup = {
                     {
                         type: EFFECT_SEARCH_CARD_REVEAL,
                         params: {
-                            condition: {name: 'Empresa criminal'},
+                            condition: {name: CRIMINAL_ENTERPRISE_NAME},
                             places: [
                                 PLACE_ENCOUNTER_DECK_CARDS,
                                 PLACE_ENCOUNTER_DISCARD,
@@ -373,14 +375,14 @@ const hostileTakeoverCompleted = {
             type: EFFECT_CHAINED,
             params: {
                 target: TARGET_BY_TITLE,
-                title: 'Empresa criminal',
+                title: CRIMINAL_ENTERPRISE_NAME,
                 locations: [PLACE_SCENARIO_ZONE],
                 effects: [
                     {
                         type: EFFECT_PLACE_COUNTERS,
                         params: {
                             target: TARGET_BY_TITLE,
-                            title: 'Empresa criminal',
+                            title: CRIMINAL_ENTERPRISE_NAME,
                             locations: [PLACE_SCENARIO_ZONE],
                             counters: 1,
                         },
@@ -390,7 +392,7 @@ const hostileTakeoverCompleted = {
                     type: EFFECT_DISCARD_FROM_DECK,
                     params: {
                         target: TARGET_BY_TITLE,
-                        title: 'Empresa criminal',
+                        title: CRIMINAL_ENTERPRISE_NAME,
                         locations: [PLACE_SCENARIO_ZONE],
                         players: TARGET_ALL_PLAYERS,
                         paramsCalc: {
@@ -433,9 +435,9 @@ const hiredGun = {
                                     type: EFFECT_PLACE_COUNTERS,
                                     params: {
                                         target: TARGET_ENVIRONMENT,
-                                        condition: {name: 'Empresa criminal'},
+                                        condition: {name: CRIMINAL_ENTERPRISE_NAME},
                                         counters: 2,
-                                        title: 'Coloca 2 contadores de Infamia sobre Empresa criminal',
+                                        title: `Coloca 2 contadores de Infamia sobre ${CRIMINAL_ENTERPRISE_NAME}`,
                                     },
                                 },
                             ],
@@ -614,7 +616,7 @@ const madGenius = {
                         type: EFFECT_DISCARD_FROM_DECK,
                         params: {
                             target: TARGET_ENVIRONMENT,
-                            condition: {name: 'Empresa criminal'},
+                            condition: {name: CRIMINAL_ENTERPRISE_NAME},
                             paramsCalc: {
                                 target: 'effect.selectedTarget.counters',
                             },
@@ -629,12 +631,12 @@ const madGenius = {
 const criminalEnterprise = {
     type: CARD_TYPE_ENVIRONMENT,
     params: {
-        name: 'Empresa criminal',
+        name: CRIMINAL_ENTERPRISE_NAME,
         set: 'risky-business',
         image: 'scenarios/risky-business/02006a.png',
         sides: [
             environmentSide({
-                name: 'Empresa criminal',
+                name: CRIMINAL_ENTERPRISE_NAME,
                 image: 'scenarios/risky-business/02006a.png',
             }),
             environmentSide({

@@ -525,8 +525,13 @@ export class Effect extends Engine {
             );
         }
 
+        const referentialCondition =
+            this.validTarget.getReferentialCondition(
+                target,
+                this.validTarget.condition ?? this.condition
+            );
         const usesReferentialTargets = hasReferentialTargetCondition(
-            this.validTarget.condition ?? this.condition,
+            referentialCondition,
             this.referenceCard ?? targetParams.ability?.card
         );
         const revalidateSelectedTargets = usesReferentialTargets ||

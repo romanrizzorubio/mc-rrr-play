@@ -119,6 +119,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **armor (rasgo)** | Armadura |
 | **attack (rasgo)** | Ataque |
 | **avenger (rasgo)** | Vengador |
+| **black order (rasgo)** | Orden Negra |
 | **brotherhood of mutants (rasgo)** | Hermandad de mutantes |
 | **businessman (rasgo)** | Empresario |
 | **captive (rasgo)** | Cautivo |

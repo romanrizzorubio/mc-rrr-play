@@ -279,12 +279,19 @@ export class Match extends Engine {
                 this.players;
     }
     getMinionsFor(player) {
-        return this.getPlayersFor(player).flatMap(zonePlayer =>
+        const engagedMinions = this.getPlayersFor(player).flatMap(zonePlayer =>
             zonePlayer.minions ?? []);
+        const scenarioMinions = this.getScenarioZone(player)?.inPlayCards
+            ?.filter(card => card.isMinion) ?? [];
+
+        return [...new Set([...engagedMinions, ...scenarioMinions])];
     }
     getEnemiesFor(player) {
         if (!this.scenario?.separatePlayAreas) {
-            return this.enemies;
+            return [...new Set([
+                ...this.enemies,
+                ...this.getMinionsFor(player),
+            ])].filter(Boolean);
         }
 
         return [

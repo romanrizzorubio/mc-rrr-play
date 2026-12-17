@@ -22,10 +22,10 @@ import {
     PLACE_ENCOUNTER_DISCARD,
     TARGET_ALL_ALLIES_YOU_CONTROL,
     TARGET_ALL_HEROES,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENGAGED_HERO,
     TARGET_INITIAL_PLAYER,
+    TARGET_MINION,
     TARGET_THIS,
     TARGET_VILLAIN,
     TARGET_YOU,
@@ -283,10 +283,8 @@ const mastersOfChaos = {
                                         'params': {
                                             'target': TARGET_YOU,
                                             'attackTarget': TARGET_ENGAGED_HERO,
-                                            'enemiesType': TARGET_CONDITION_CARD,
+                                            'enemiesType': TARGET_MINION,
                                             'condition': {
-                                                'isMinion': true,
-                                                'isInPlay': true,
                                                 'traits': [TRAIT_MASTERS_OF_EVIL],
                                             },
                                         },

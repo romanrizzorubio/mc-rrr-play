@@ -14,10 +14,13 @@ import {
     EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DO_IF,
+    EFFECT_CHOOSE,
+    EFFECT_FOR_EACH,
     EFFECT_MODIFY_ATTACK,
     EFFECT_RESOLVE_ABILITY,
     EFFECT_SELECT_DISCARD_CARD,
     TARGET_REVEALED_ABILITY,
+    TARGET_ALL_PLAYERS,
     TARGET_EFFECT,
     TARGET_ATTACHED,
     TARGET_VILLAIN,
@@ -132,6 +135,15 @@ test('the three modular encounter sets are registered with their printed card co
     const interferenceCards = cardsByName(runningInterference);
     assert.equal(interferenceCards.get('Cobertura mediática').count, 2);
     assert.equal(interferenceCards.get('Con las manos atadas').card.params.attach, TARGET_YOUR_SUPERHERO);
+    const eachPlayerChoice = interferenceCards.get('Impedimentos')
+        .card.params.abilities[0].params.effect;
+    assert.equal(eachPlayerChoice.type, EFFECT_FOR_EACH);
+    assert.equal(eachPlayerChoice.params.target, TARGET_ALL_PLAYERS);
+    assert.equal(eachPlayerChoice.params.effect.type, EFFECT_CHOOSE);
+    assert.equal(
+        Object.hasOwn(eachPlayerChoice.params.effect.params, 'players'),
+        false
+    );
 });
 
 test('Quickstrike only triggers when its minion engages a hero', async () => {

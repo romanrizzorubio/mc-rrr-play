@@ -54,7 +54,6 @@ import {
     TARGET_ACTIVATION,
     TARGET_ALL_PLAYERS,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENVIRONMENT,
     TARGET_EFFECT,
@@ -527,7 +526,7 @@ const ambitionWithoutScruples = {
         traits: [TRAIT_TECHNIQUE],
         boost: 0,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         },
         abilities: [
@@ -582,7 +581,7 @@ const evasiveManeuvers = {
         traits: [TRAIT_TECHNIQUE],
         boost: 0,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         },
         abilities: [
@@ -637,7 +636,7 @@ const ironResolve = {
         traits: [TRAIT_TECHNIQUE],
         boost: 0,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         },
         abilities: [
@@ -692,7 +691,7 @@ const masteryWithWeapons = {
         traits: [TRAIT_TECHNIQUE],
         boost: 0,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         },
         abilities: [
@@ -737,7 +736,7 @@ const openGuard = {
         traits: [TRAIT_TECHNIQUE],
         boost: 0,
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_VILLAIN,
             condition: {name: VILLAIN_NAME},
         },
         abilities: [

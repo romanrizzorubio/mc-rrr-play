@@ -42,13 +42,13 @@ import {
     TARGET_ACTIVATION,
     TARGET_ALL_PLAYERS,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_EFFECT,
     TARGET_MAIN_SCHEME,
     TARGET_ROUND,
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_TRIGGERED_TARGET,
+    TARGET_VILLAIN,
     TARGET_YOU,
     TARGET_YOUR_HERO,
     TRAIT_BOUNTY_HUNTER,
@@ -65,6 +65,7 @@ import {withCardSet} from '../with-card-set.js';
 const SET = 'infiltrate-the-museum';
 const IMAGE_FOLDER = `scenarios/${SET}`;
 const COLLECTION_ZONE_ID = 'collection';
+const COLLECTOR_NAME = 'El Coleccionista';
 
 const addTopCardToAdditionalZone = () => ({
     type: EFFECT_ADD_TO_ADDITIONAL_ZONE,
@@ -127,8 +128,8 @@ const biogrammaticImage = {
         traits: [TRAIT_ILLUSION],
         boost: 1,
         attach: {
-            target: TARGET_CONDITION_CARD,
-            condition: {name: 'El Coleccionista'},
+            target: TARGET_VILLAIN,
+            condition: {name: COLLECTOR_NAME},
         },
         abilities: [
             {
@@ -448,20 +449,25 @@ const villains = [
                     type: ABILITY_WHEN_REVEALED,
                     params: {
                         effect: {
-                            type: EFFECT_CHOOSE,
+                            type: EFFECT_FOR_EACH,
                             params: {
-                                players: TARGET_ALL_PLAYERS,
-                                options: [
-                                    addTopCardToAdditionalZone(),
-                                    {
-                                        type: EFFECT_TAKE_DAMAGE,
-                                        params: {
-                                            target: TARGET_YOU,
-                                            damage: 3,
-                                            title: 'Sufre 3 de daño',
-                                        },
+                                target: TARGET_ALL_PLAYERS,
+                                effect: {
+                                    type: EFFECT_CHOOSE,
+                                    params: {
+                                        options: [
+                                            addTopCardToAdditionalZone(),
+                                            {
+                                                type: EFFECT_TAKE_DAMAGE,
+                                                params: {
+                                                    target: TARGET_YOU,
+                                                    damage: 3,
+                                                    title: 'Sufre 3 de daño',
+                                                },
+                                            },
+                                        ],
                                     },
-                                ],
+                                },
                             },
                         },
                     },

@@ -15,6 +15,7 @@ import {
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
     EFFECT_EXHAUST,
+    EFFECT_FOR_EACH,
     EFFECT_PLACE_THREAT,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
@@ -63,26 +64,33 @@ test('Under Attack is registered with the four encounter cards', async () => {
     assert.deepEqual(scheme.card.params.icons, {crisis: true});
     const [whenRevealed] = scheme.card.params.abilities;
     assert.equal(whenRevealed.type, ABILITY_WHEN_REVEALED);
-    assert.equal(whenRevealed.params.effect.type, EFFECT_CHOOSE);
-    assert.equal(whenRevealed.params.effect.params.players, TARGET_ALL_PLAYERS);
-    assert.deepEqual(whenRevealed.params.effect.params.options, [
-        {
-            type: EFFECT_PLACE_THREAT,
-            params: {
-                title: 'Colocar 2 de Amenaza sobre esta carta',
-                threat: 2,
-                target: TARGET_CARD,
+    assert.equal(whenRevealed.params.effect.type, EFFECT_FOR_EACH);
+    assert.equal(whenRevealed.params.effect.params.target, TARGET_ALL_PLAYERS);
+    assert.equal(
+        whenRevealed.params.effect.params.effect.type,
+        EFFECT_CHOOSE
+    );
+    assert.deepEqual(
+        whenRevealed.params.effect.params.effect.params.options,
+        [
+            {
+                type: EFFECT_PLACE_THREAT,
+                params: {
+                    title: 'Colocar 2 de Amenaza sobre esta carta',
+                    threat: 2,
+                    target: TARGET_CARD,
+                },
             },
-        },
-        {
-            type: EFFECT_DEAL_DAMAGE,
-            params: {
-                title: 'Infligir 3 de Daño a tu Héroe',
-                damage: 3,
-                target: TARGET_YOUR_HERO,
+            {
+                type: EFFECT_DEAL_DAMAGE,
+                params: {
+                    title: 'Infligir 3 de Daño a tu Héroe',
+                    damage: 3,
+                    target: TARGET_YOUR_HERO,
+                },
             },
-        },
-    ]);
+        ]
+    );
 
     const armor = getEntry(set, 'Armadura de Vibránium');
     assert.equal(armor.count, 1);
@@ -214,7 +222,9 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
         owner: {},
     });
     assert.deepEqual(
-        schemeGameCard.abilities[0].effect.options.map(option => option.getTitle()),
+        schemeGameCard.abilities[0].effect.effectDefinition.params.options.map(
+            ({params}) => params.title
+        ),
         [
             'Colocar 2 de Amenaza sobre esta carta',
             'Infligir 3 de Daño a tu Héroe',

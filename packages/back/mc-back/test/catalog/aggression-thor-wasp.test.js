@@ -399,6 +399,7 @@ describe('Thor and Avispa (Aggression allies)', () => {
         assert.equal(pymAbility.type, ABILITY_INTERRUPT);
         assert.equal(pymAbility.params.trigger, TRIGGER_CARD_ENTER_PLAY);
         assert.equal(pymAbility.params.workInHand, true);
+        assert.equal(pymAbility.params.workBeforeEnterPlay, true);
         assert.deepEqual(pymAbility.params.condition, {
             'playCardEffect.resourcesOverpaid': '>0',
             'playCardEffect.resourcesPaid': RESOURCE_ENERGY,

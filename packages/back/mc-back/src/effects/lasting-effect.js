@@ -15,6 +15,7 @@ export class LastingEffect extends Effect {
         triggerTarget,
         hideDialog,
         condition,
+        lastingCondition = condition,
         limit,
     }) {
         super(arguments[0]);
@@ -27,7 +28,7 @@ export class LastingEffect extends Effect {
         this.triggerTarget = triggerTarget;
         this.until = until;
         this.hideDialog = hideDialog;
-        this.condition = condition;
+        this.lastingCondition = lastingCondition;
         this.limit = limit;
     }
     async execute(params) {
@@ -78,7 +79,7 @@ export class LastingEffect extends Effect {
             effect,
             endEffect,
             useTriggerPlayer,
-            condition: this.condition,
+            condition: this.lastingCondition,
             triggerParams,
             player,
             card: ability.card,
@@ -99,7 +100,7 @@ export class LastingEffect extends Effect {
                 card: ability.card,
                 match: this.match,
                 hideDialog: this.hideDialog,
-                condition: this.condition,
+                condition: this.lastingCondition,
                 limit: this.limit,
             });
             lastingAbility.initTriggers(lastingTriggerCard);
