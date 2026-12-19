@@ -5,13 +5,17 @@ import {
     ABILITY_HERO_INTERRUPT,
     ABILITY_HERO_RESPONSE,
     ABILITY_INTERRUPT,
+    ABILITY_ACTION,
+    ABILITY_WHEN_REVEALED,
     CARD_TYPE_EVENT,
+    CALC_COUNT,
     CALC_STAGE,
     EFFECT_CHAINED,
     EFFECT_ASSIGN_THREAT,
     EFFECT_CANCEL_BOOST_ICONS,
     EFFECT_CONFUSE,
     EFFECT_DEAL_DAMAGE,
+    EFFECT_DISCARD_FROM_DECK,
     EFFECT_DRAW_CARD,
     EFFECT_DELAYED,
     EFFECT_DO_IF,
@@ -21,6 +25,8 @@ import {
     EFFECT_MODIFY_THWART_VALUE,
     EFFECT_PREVENT_PLACE_THREAT,
     EFFECT_REMOVE_THREAT,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_RETURN_HAND,
     EFFECT_TAKE_DAMAGE,
     LABEL_THWART,
@@ -30,7 +36,9 @@ import {
     RESOURCE_PHYSICAL,
     TARGET_EFFECT,
     TARGET_EFFECT_PLAY_CARD,
+    TARGET_DECK,
     TARGET_ALL_SCHEMES,
+    TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
     TARGET_MAIN_SCHEME,
     TARGET_SCHEME,
@@ -43,6 +51,9 @@ import {
     TRAIT_GUARDIAN,
     TRAIT_THWART,
     TRAIT_ATTACK,
+    TRAIT_COSMIC_ENTITY,
+    TRAIT_SPELL,
+    TRAIT_MYSTIC,
     TRAIT_SKILL,
     TRIGGER_BOOST_REVEALED,
     TRIGGER_YOU_BASIC_THWART,
@@ -949,6 +960,121 @@ export default [
                                                             },
                                                         },
                                                     },
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-tribunal-viviente',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21048,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Tribunal Viviente',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/21048.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_REMOVE_THREAT,
+                                            params: {
+                                                target: TARGET_MAIN_SCHEME,
+                                                threat: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-zona-de-silencio',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21050,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Zona de silencio',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/21050.png',
+                traits: [TRAIT_SPELL, TRAIT_THWART],
+                cost: 1,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_THWART],
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DISCARD_FROM_DECK,
+                                            params: {
+                                                target: TARGET_YOU,
+                                                count: 4,
+                                                upTo: true,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_THREAT,
+                                            params: {
+                                                target: TARGET_SCHEME,
+                                                threat: 0,
+                                                paramsCalc: {
+                                                    target: 'effects.0.cards',
+                                                    formula: CALC_COUNT,
                                                 },
                                             },
                                         },

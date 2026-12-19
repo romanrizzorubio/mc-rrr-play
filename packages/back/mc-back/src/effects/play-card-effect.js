@@ -506,7 +506,9 @@ export class PlayCardEffect extends Effect {
                 return;
             }
 
-            await player.deck.discard(card);
+            if (!card.isPlayerCardInEncounterDeck) {
+                await player.deck.discard(card);
+            }
             if (card.match?.triggerCards &&
                 typeof card.endTriggers === 'function') {
                 card.endTriggers();

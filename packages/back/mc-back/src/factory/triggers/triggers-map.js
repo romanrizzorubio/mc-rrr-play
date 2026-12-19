@@ -53,6 +53,7 @@ import {
     TRIGGER_PLAYER_CAN_READY,
     TRIGGER_PLAYER_CAN_FLIP,
     TRIGGER_PLAYER_CAN_PLAY,
+    TRIGGER_PLAYER_DECK_CYCLED,
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_PLAYER_TURN_START,
@@ -104,6 +105,7 @@ import {
     TRIGGER_YOU_PLAY_CARD,
     TRIGGER_YOU_PLAY_CARD_COST,
     TRIGGER_YOU_END_PLAY_CARD,
+    TRIGGER_YOUR_DECK_EMPTY,
     TRIGGER_YOUR_HERO_ATTACK_DEFEAT_ENEMY,
     TRIGGER_YOUR_HERO_GET_ATTACK,
     TRIGGER_YOUR_HERO_GET_DEFENSE,
@@ -213,6 +215,7 @@ import {YouDefeatMinionTrigger} from '../../triggers/you-defeat-minion-trigger.j
 import {YouDefeatSideSchemeTrigger} from '../../triggers/you-defeat-side-scheme-trigger.js';
 import {YouPlayCardTrigger} from '../../triggers/you-play-card-trigger.js';
 import {YouEndPlayCardTrigger} from '../../triggers/you-end-play-card-trigger.js';
+import {YourDeckEmptyTrigger} from '../../triggers/your-deck-empty-trigger.js';
 import {SurgeTrigger} from '../../triggers/surge-trigger.js';
 import {Trigger} from '../../triggers/base/trigger.js';
 import {
@@ -344,6 +347,8 @@ export const TRIGGER_MAP = {
     [TRIGGER_YOU_PLAY_CARD]: YouPlayCardTrigger,
     [TRIGGER_YOU_PLAY_CARD_COST]: YouPlayCardTrigger,
     [TRIGGER_YOU_END_PLAY_CARD]: YouEndPlayCardTrigger,
+    [TRIGGER_YOUR_DECK_EMPTY]: YourDeckEmptyTrigger,
+    [TRIGGER_PLAYER_DECK_CYCLED]: Trigger,
     [TRIGGER_PLAYER_CAN_THWART]: Trigger,
     [TRIGGER_PLAYER_CAN_READY]: Trigger,
     [TRIGGER_PLAYER_CAN_FLIP]: Trigger,

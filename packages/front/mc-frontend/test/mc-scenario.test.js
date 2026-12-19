@@ -124,6 +124,29 @@ describe('Scenario component', () => {
         assert.equal(schemesTemplate.values[0], 'schemes');
     });
 
+    test('passes the encounter deck top-card back marker to the deck component', () => {
+        const deck = {
+            id: 'scenario-deck',
+            cards: [{faceDown: true}],
+            discard: [],
+            knownCards: [],
+            topCardIsPlayerCard: true,
+        };
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {deck},
+            deckSelectionTargetIds: [],
+            dragActivation: null,
+            dragPlayCard: null,
+            dragResourcePayment: null,
+        });
+        const template = component.renderDeck();
+        const markerIndex = template.strings.findIndex(part =>
+            part.includes('.topCardIsPlayerCard='));
+
+        assert.ok(markerIndex >= 0);
+        assert.equal(template.values[markerIndex], true);
+    });
+
     test('keeps the board to three columns and environments within the plans panel', () => {
         assert.match(
             scenarioStyles.cssText,

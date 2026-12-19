@@ -18,6 +18,7 @@ const TRAIT_LABELS = {
     champion: 'Campeón',
     civilian: 'Civil',
     condition: 'Alteración',
+    'cosmic entity': 'Entidad cósmica',
     creature: 'Criatura',
     defender: 'Defensor',
     defense: 'Defensa',

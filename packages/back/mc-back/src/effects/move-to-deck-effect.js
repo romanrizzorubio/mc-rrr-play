@@ -177,6 +177,11 @@ export class MoveToDeckEffect extends Effect {
                     if (gameZone) {
                         gameZones.add(gameZone);
                     }
+                    card.inEncounterDeck = Boolean(
+                        destinationDeck.isScenarioDeck &&
+                        card.card?.isPlayerCard
+                    );
+                    card.isResolvingFromEncounterDeck = false;
                     destinationDeck.searchDiscard(card);
                     if (typeof destinationDeck.removeCardFromDeck === 'function') {
                         destinationDeck.removeCardFromDeck(card);
@@ -203,7 +208,7 @@ export class MoveToDeckEffect extends Effect {
                 }
 
                 if (this.position === DECK_POSITION_SHUFFLE) {
-                    destinationDeck.shuffle();
+                    await destinationDeck.shuffle();
                     logGameTrace('deck.shuffled', {
                         match: this.match.name,
                         player: destinationDeck.owner?.name,

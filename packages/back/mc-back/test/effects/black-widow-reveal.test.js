@@ -11,6 +11,7 @@ import {
     EFFECT_REVEAL_ENCOUNTER,
     PLACE_ENCOUNTER_DECK,
     PRIORITY_INTERRUPT,
+    RESOURCE_MENTAL,
     TARGET_EFFECT,
     TARGET_THIS,
     TRIGGER_ENCOUNTER_REVEAL,
@@ -35,51 +36,66 @@ import {EncounterRevealTrigger} from '../../src/triggers/encounter-reveal-trigge
 import {TreacheryRevealTrigger} from '../../src/triggers/treachery-reveal-trigger.js';
 import blackWidow from '../../../mc-data/seed/catalog/heroes/black-widow.js';
 import doctorStrange from '../../../mc-data/seed/catalog/heroes/doctor-strange.js';
+import adamWarlock from '../../../mc-data/seed/catalog/heroes/adam-warlock.js';
 import protectionAllies from '../../../mc-data/seed/catalog/aspects/protection/allies.js';
 import spiderman from '../../../mc-data/seed/catalog/heroes/spiderman.js';
 
 describe('Encounter reveal cancellation', () => {
-    test('encounter cancellation cards explicitly configure their card type', () => {
+    test('encounter cancellation cards configure their card type and cancellation depth', () => {
         const configurations = [
             {
                 entries: justiceUpgrades,
                 name: 'Tácticas de infiltración',
                 type: CARD_TYPE_ANY,
+                full: true,
             },
             {
                 entries: protectionAllies,
                 name: 'Viuda Negra',
                 type: CARD_TYPE_ANY,
+                full: true,
             },
             {
                 entries: protectionEvents,
                 name: '¡Poneos detrás de mí!',
                 type: CARD_TYPE_TREACHERY,
+                full: false,
             },
             {
                 entries: basicEvents,
                 name: 'Orden y caos',
                 type: CARD_TYPE_TREACHERY,
+                full: false,
             },
             {
                 entries: scarletWitch.config.cards,
                 name: 'Alterar la realidad',
                 type: CARD_TYPE_ANY,
+                full: true,
             },
             {
                 entries: doctorStrange.config.cards,
                 name: 'Salvaguarda arcana',
                 type: CARD_TYPE_TREACHERY,
+                full: true,
             },
             {
                 entries: spiderman.config.cards,
                 name: 'Sentido Arácnido Mejorado',
                 type: CARD_TYPE_TREACHERY,
+                full: false,
             },
             {
                 entries: blackWidow.config.cards,
                 name: 'Gancho de escalada',
                 type: CARD_TYPE_TREACHERY,
+                full: true,
+            },
+            {
+                entries: adamWarlock.config.cards,
+                name: 'Salvaguardia cósmica',
+                type: CARD_TYPE_TREACHERY,
+                full: false,
             },
         ];
         const findCancelConfig = value => {
@@ -100,14 +116,60 @@ describe('Encounter reveal cancellation', () => {
             return undefined;
         };
 
-        for (const {entries, name, type} of configurations) {
+        for (const {entries, name, type, full} of configurations) {
             const entry = entries.find(({card}) => card.params.name === name);
             assert.ok(entry, name);
 
             const cancelConfig = findCancelConfig(entry.card.params.abilities);
             assert.ok(cancelConfig, name);
             assert.equal(cancelConfig.params.type, type, name);
+            assert.equal(Boolean(cancelConfig.params.full), full, name);
         }
+
+        const enhancedSpiderSense = spiderman.config.cards.find(({card}) =>
+            card.params.name === 'Sentido Arácnido Mejorado');
+        assert.equal(
+            enhancedSpiderSense.card.params.abilities[0].params.effect
+                .params.revealer,
+            undefined
+        );
+    });
+
+    test('Spycraft only interrupts an encounter card revealed by its controller', async () => {
+        const spycraft = justiceUpgrades.find(({card}) =>
+            card.params.name === 'Tácticas de infiltración');
+        assert.ok(spycraft);
+        const abilityConfig = spycraft.card.params.abilities[0].params;
+        const player = {isPlayer: true, superhero: {}};
+        const otherPlayer = {isPlayer: true};
+        player.superhero.controller = player;
+        const card = {
+            controller: otherPlayer,
+            owner: player,
+        };
+        const trigger = new EncounterRevealTrigger({
+            ability: {canTrigger: async () => true},
+            card,
+            trigger: abilityConfig.trigger,
+            ...abilityConfig.triggerParams,
+        });
+        const effect = {
+            selectedTarget: {isEncounterCard: true},
+        };
+
+        assert.deepEqual(abilityConfig.triggerParams, {
+            revealedBy: 'card.owner.superhero.controller',
+        });
+        assert.equal(await trigger.canTrigger({
+            effect,
+            player: otherPlayer,
+            revealPlayer: player,
+        }), true);
+        assert.equal(await trigger.canTrigger({
+            effect,
+            player: otherPlayer,
+            revealPlayer: otherPlayer,
+        }), false);
     });
 
     test('Black Widow cancels any revealed encounter card and reveals the next one', () => {
@@ -152,7 +214,10 @@ describe('Encounter reveal cancellation', () => {
             hand: {cards: []},
             isPlayer: true,
             async getCardsToPay() {
-                return {generators: [], hand: [{}]};
+                return {
+                    generators: [],
+                    hand: [{resources: [RESOURCE_MENTAL]}],
+                };
             },
         };
         const blackWidow = {controller: player, exhausted: true};
@@ -208,7 +273,10 @@ describe('Encounter reveal cancellation', () => {
                 hand: {cards: []},
                 isHero: true,
                 isPlayer: true,
+                superhero: {},
             };
+            player.superhero.controller = player;
+            const otherPlayer = {isPlayer: true};
             const abilityFactory = new AbilitiesFactory({match});
             const cardConfig = hero.config.cards.find(({card}) =>
                 card.params.name === name
@@ -230,6 +298,7 @@ describe('Encounter reveal cancellation', () => {
                     ability,
                     card,
                     trigger: cardConfig.abilities[0].params.trigger,
+                    ...cardConfig.abilities[0].params.triggerParams,
                 });
             };
             const triggers = [createTrigger(1), createTrigger(2)];
@@ -255,8 +324,25 @@ describe('Encounter reveal cancellation', () => {
                 isEncounterCard: true,
                 isTreachery: true,
             };
+            if (name === 'Gancho de escalada') {
+                assert.equal(await triggers[0].canTrigger({
+                    effect: reveal,
+                    player: otherPlayer,
+                    revealPlayer: otherPlayer,
+                }), false, name);
+                assert.equal(await triggers[0].canTrigger({
+                    effect: reveal,
+                    player,
+                    revealPlayer: player,
+                }), true, name);
+            }
             const engine = new Engine();
             engine.match = match;
+            const revealingPlayer =
+                name === 'Salvaguarda arcana' ||
+                    name === 'Sentido Arácnido Mejorado' ?
+                    otherPlayer :
+                    player;
 
             await engine.trigger(
                 PRIORITY_INTERRUPT,
@@ -264,7 +350,8 @@ describe('Encounter reveal cancellation', () => {
                 {
                     arrowPaid: true,
                     effect: reveal,
-                    player,
+                    player: revealingPlayer,
+                    revealPlayer: revealingPlayer,
                 },
                 triggers
             );

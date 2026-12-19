@@ -31,7 +31,6 @@ import {
     EFFECT_PREVENT_DAMAGE,
     EFFECT_PUT_PLAY,
     EFFECT_REMOVE_COUNTER,
-    EFFECT_RESOLVE_CARDS_IN_ORDER,
     EFFECT_SET_CONTROLLER,
     EFFECT_SPEND,
     EFFECT_STUN,
@@ -41,6 +40,7 @@ import {
     OPERATOR_MAX,
     RESOURCE_ENERGY,
     RESOURCE_PHYSICAL,
+    TARGET_ALL_CARDS,
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
     TARGET_ALL_PLAYERS,
     TARGET_ALL_UPGRADES_YOU_CONTROL,
@@ -509,21 +509,18 @@ const villainActivationInterrupt = () => ({
         trigger: TRIGGER_VILLAIN_ACTIVATES,
         condition: {'effect.character.name': VILLAIN_NAME},
         effect: {
-            type: EFFECT_RESOLVE_CARDS_IN_ORDER,
+            type: EFFECT_REMOVE_COUNTER,
             params: {
                 cards: 'player.gameZone.cards',
-                cardCondition: {
+                condition: {
+                    isEnvironment: true,
                     traits: TRAIT_SPELL,
+                    counters: '>0',
                 },
-                title: 'Elige el próximo Hechizo al que quitar un contador',
-                effectDefinition: {
-                    type: EFFECT_REMOVE_COUNTER,
-                    params: {
-                        target: TARGET_SOURCE,
-                        source: 'card',
-                        count: 1,
-                    },
-                },
+                target: TARGET_ALL_CARDS,
+                count: 1,
+                chooseOrder: true,
+                dialogTitle: 'Elige el próximo Hechizo al que quitar un contador',
             },
         },
     },

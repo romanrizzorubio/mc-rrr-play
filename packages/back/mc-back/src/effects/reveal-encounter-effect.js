@@ -134,6 +134,9 @@ export class RevealEncounterEffect extends Effect {
         try {
             await super.runEffect(params);
         } finally {
+            if (this.selectedTarget) {
+                this.selectedTarget.isResolvingFromEncounterDeck = false;
+            }
             if (this.perilResolution) {
                 this.match.endPerilResolution(this.perilResolution);
                 this.perilResolution = undefined;
@@ -182,6 +185,7 @@ export class RevealEncounterEffect extends Effect {
         }
 
         this.selectedTarget = card;
+        card.isResolvingFromEncounterDeck = this.isFromEncounterDeck(params);
         if (card.peril) {
             if (!params.player?.isPlayer) {
                 throw new TypeError(
@@ -330,7 +334,8 @@ export class RevealEncounterEffect extends Effect {
                     );
                     return;
                 }
-            } else if (!selectedTarget.isTreachery) {
+            } else if (!selectedTarget.isTreachery &&
+                !selectedTarget.isPlayerCardInEncounterDeck) {
                 let target;
                 let controller = this.match.scenario;
                 let attachTarget;
@@ -416,6 +421,8 @@ export class RevealEncounterEffect extends Effect {
         }
 
         if (selectedTarget.isTreachery) {
+            await selectedTarget.discard();
+        } else if (selectedTarget.isPlayerCardInEncounterDeck) {
             await selectedTarget.discard();
         }
 

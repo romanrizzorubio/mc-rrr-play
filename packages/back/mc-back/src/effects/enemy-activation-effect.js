@@ -43,7 +43,7 @@ export class EnemyActivationEffect extends Effect {
             if (this.activationInterrupted) {
                 for (const card of this.boostCards) {
                     if (!this.resolvedBoostCards.has(card) && !card.isInPlay) {
-                        await card.discard();
+                        await card.discard({asBoost: true});
                     }
                 }
             }
@@ -312,7 +312,7 @@ export class EnemyActivationEffect extends Effect {
             totalBoost += resolveBoostEffect.value;
 
             if (!card.isInPlay) {
-                await card.discard();
+                await card.discard({asBoost: true});
             }
             this.resolvedBoostCards.add(card);
         }

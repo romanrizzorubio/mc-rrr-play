@@ -20,6 +20,7 @@ import {
     DIALOG_LIST,
     DIALOG_REVEAL_CARDS,
     DIALOG_SELECT_CARD,
+    DIALOG_SELECT_TARGET,
     DIALOG_USE_CARD,
     EFFECT_CHAINED,
     EFFECT_CHOOSE,
@@ -43,6 +44,7 @@ import {
     RESOURCE_ENERGY,
     RESOURCE_PHYSICAL,
     TARGET_ATTACHED,
+    TARGET_ALL_CARDS,
     TARGET_ALL_PLAYERS,
     TARGET_CARD,
     TARGET_ENCOUNTER_DECK,
@@ -1403,12 +1405,26 @@ describe('Fauces Negras', () => {
         assert.equal(scenario.deck.cards.includes(spell), false);
     });
 
-    test('Villain activations remove one counter from each effective Spell in only the affected player area', async () => {
+    test('Villain activations offer only Spell Environments with counters in the affected player area', async () => {
         const {factory, match, players, record, scenario} = await createGame({
             playerCount: 2,
         });
         const [player, otherPlayer] = players;
         const villain = scenario.gameZone.currentVillain;
+        const counterRemovalAbility = villain.abilities.find(({effect}) =>
+            effect instanceof RemoveCountersEffect);
+        assert.ok(counterRemovalAbility);
+        assert.equal(counterRemovalAbility.effect.target, TARGET_ALL_CARDS);
+        assert.equal(
+            counterRemovalAbility.effect.cardsSource,
+            'player.gameZone.cards'
+        );
+        assert.equal(counterRemovalAbility.effect.chooseOrder, true);
+        assert.deepEqual(counterRemovalAbility.effect.condition, {
+            isEnvironment: true,
+            traits: TRAIT_SPELL,
+            counters: '>0',
+        });
         const spellConfig = record.config.cards[0].card;
         const spell = await addEnvironment({
             config: spellConfig,
@@ -1448,8 +1464,25 @@ describe('Fauces Negras', () => {
             scenario,
             counters: 2,
         });
+        const spellUpgrade = factory.cardsFactory.createGameCardFromConfig({
+            type: CARD_TYPE_UPGRADE,
+            params: {
+                name: 'Mejora de prueba',
+                set: SET,
+                image: `scenarios/${SET}/test-spell-upgrade.png`,
+                cost: 0,
+                traits: [TRAIT_SPELL],
+            },
+        }, {index: nextTestCardIndex++});
+        spellUpgrade.owner = player;
+        spellUpgrade.controller = player;
+        player.gameZone.addToGameZone(spellUpgrade);
+        await spellUpgrade.initTriggers({player});
+        const selectionOffers = [];
         match.openDialog = async ({dialogType, data}) => {
             if (dialogType === DIALOG_SELECT_CARD) {
+                selectionOffers.push(data.cards.map(({id}) => id));
+
                 return {selected: [data.cards[0]]};
             }
             if (dialogType === DIALOG_USE_CARD) {
@@ -1475,6 +1508,10 @@ describe('Fauces Negras', () => {
             );
         }
 
+        assert.deepEqual(selectionOffers, [
+            [spell.id, modifiedSpell.id],
+            [spell.id, modifiedSpell.id],
+        ]);
         assert.equal(player.gameZone.cards.includes(spell), false);
         assert.equal(player.gameZone.cards.includes(modifiedSpell), false);
         assert.equal(scenario.deck.discardPile.includes(spell), true);
@@ -1483,6 +1520,55 @@ describe('Fauces Negras', () => {
         assert.equal(otherSpell.counters, 2);
         assert.equal(player.gameZone.cards.includes(emptySpell), true);
         assert.equal(emptySpell.counters, 0);
+        assert.equal(player.gameZone.cards.includes(spellUpgrade), true);
+    });
+
+    test('an any-target counter removal selects only one eligible Spell Environment', async () => {
+        const {factory, match, players, record, scenario} = await createGame();
+        const [player] = players;
+        const firstSpell = await addEnvironment({
+            config: record.config.cards[0].card,
+            factory,
+            player,
+            scenario,
+            counters: 2,
+        });
+        const secondSpell = await addEnvironment({
+            config: record.config.cards[1].card,
+            factory,
+            player,
+            scenario,
+            counters: 2,
+        });
+        const targetSelections = [];
+        match.openDialog = async dialog => {
+            if (dialog.dialogType === DIALOG_SELECT_TARGET) {
+                targetSelections.push(dialog);
+
+                return {selected: {id: secondSpell.id}};
+            }
+
+            return {};
+        };
+        const effect = new RemoveCountersEffect({
+            count: 1,
+            condition: {
+                isEnvironment: true,
+                traits: TRAIT_SPELL,
+                counters: '>0',
+            },
+            match,
+            source: 'player.gameZone.cards',
+            target: TARGET_SOURCE,
+        });
+
+        await effect.runEffect({match, player});
+
+        assert.equal(targetSelections.length, 1);
+        assert.deepEqual(
+            [firstSpell.counters, secondSpell.counters],
+            [2, 1]
+        );
     });
 
     test('chooses a Spell, shows its forced response, then resolves the last Spell without a choice dialog', async () => {

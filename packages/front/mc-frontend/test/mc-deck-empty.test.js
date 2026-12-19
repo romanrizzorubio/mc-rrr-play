@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
+import {
+    BACK_CARD_ENCOUNTER,
+    BACK_CARD_PLAYER,
+} from 'mc-shared';
+import {getCardAssetUrl} from '../src/misc/cards.js';
+
 globalThis.HTMLElement = class {};
 globalThis.window = {
     mcStaticRemote: {
@@ -43,5 +49,23 @@ describe('Deck display', () => {
         assert.ok(discardStack);
         assert.deepEqual(deckStack.strings, discardStack.strings);
         assert.deepEqual(deckStack.values, discardStack.values);
+    });
+
+    test('shows a player-card back for the marked top card of the encounter deck', () => {
+        const deck = Object.assign(Object.create(DeckComponent.prototype), {
+            topCardIsPlayerCard: true,
+            type: DECK_TYPES.ENCOUNTER,
+        });
+
+        assert.equal(
+            deck.getImageBack(),
+            getCardAssetUrl(BACK_CARD_PLAYER),
+        );
+
+        deck.topCardIsPlayerCard = false;
+        assert.equal(
+            deck.getImageBack(),
+            getCardAssetUrl(BACK_CARD_ENCOUNTER),
+        );
     });
 });

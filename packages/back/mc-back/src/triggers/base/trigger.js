@@ -14,6 +14,7 @@ import {
     getTriggerCardPlayer,
     isEventInPlayerHand,
 } from '../../utils/trigger-card-player.js';
+import {path} from '../../engine/utils.js';
 
 function isLastingAbility(ability) {
     return Boolean(ability?.lasting);
@@ -56,11 +57,13 @@ export class Trigger {
         ability,
         trigger,
         triggerParams,
+        abilityPlayer,
     }) {
         this.card = card;
         this.ability = ability;
         this.trigger = trigger;
         this.triggerParams = triggerParams;
+        this.abilityPlayer = abilityPlayer;
 
         this.triggered = false;
         this.paymentCancelled = false;
@@ -104,6 +107,9 @@ export class Trigger {
         const {ability} = this;
         const abilityParams = {...params};
         delete abilityParams[Trigger.#skipResolutionQueue];
+        if (this.abilityPlayer !== undefined) {
+            abilityParams.player = this.getConfiguredAbilityPlayer(params);
+        }
         const canTriggerAbility = () => {
             if (!ability) {
                 return true;
@@ -213,9 +219,25 @@ export class Trigger {
         return this.ability?.getTriggerDialogTitle?.(params);
     }
     getInterruptName() {}
+    getConfiguredAbilityPlayer(params) {
+        const player = path({
+            ...params,
+            match: params.match ?? this.card?.match,
+            card: this.card,
+        }, this.abilityPlayer);
+        if (!player?.isPlayer) {
+            throw new TypeError(
+                'Trigger abilityPlayer must resolve to a player.'
+            );
+        }
+
+        return player;
+    }
     getAbilityParams(params) {
         const abilityParams = {...params};
-        const player = getTriggerCardPlayer(this.card, params.player);
+        const player = this.abilityPlayer !== undefined ?
+            this.getConfiguredAbilityPlayer(params) :
+            getTriggerCardPlayer(this.card, params.player);
         delete abilityParams.preselectedEffectTargets;
         delete abilityParams.prePlayConfirmationAcceptedFor;
 

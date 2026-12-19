@@ -21,10 +21,12 @@ import {
     EFFECT_HEAL,
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_MODIFY_COST,
+    EFFECT_MODIFY_ATTACK,
     EFFECT_MODIFY_ATTACK_VALUE,
     EFFECT_PLACE_COUNTERS,
     EFFECT_REMOVE_THREAT,
     EFFECT_SEARCH_CARDS,
+    EFFECT_SPEND,
     EFFECT_SIMULTANEOUS,
     EFFECT_STUN,
     PLACE_ENCOUNTER_DECK_CARDS,
@@ -45,6 +47,7 @@ import {
     TRAIT_CHAMPION,
     TRAIT_GAMMA,
     TRAIT_GUARDIAN,
+    TRAIT_KREE,
     TRAIT_OLYMPUS,
     TRIGGER_PLAY_CARD,
     TRIGGER_THIS_ATTACK,
@@ -785,6 +788,57 @@ export default [
                                             },
                                         },
                                     ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'aggression-marvel-boy',
+        aspect: CLASSIFICATION_AGGRESSION,
+        order: 21041,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Marvel Boy',
+                subtitle: 'Noh-Var',
+                set: CLASSIFICATION_AGGRESSION,
+                image: 'aspect/aggression/allies/21041.png',
+                traits: [TRAIT_GUARDIAN, TRAIT_KREE],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_AGGRESSION,
+                hitPoints: 2,
+                attack: 2,
+                attackConsequential: 1,
+                thwart: 0,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_INTERRUPT,
+                        params: {
+                            trigger: TRIGGER_THIS_ATTACK,
+                            arrow: {
+                                type: EFFECT_SPEND,
+                                params: {
+                                    target: TARGET_YOU,
+                                    resources: [RESOURCE_PHYSICAL],
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_MODIFY_ATTACK,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    modify: {
+                                        keywords: {
+                                            ranged: true,
+                                            piercing: true,
+                                        },
+                                    },
                                 },
                             },
                         },

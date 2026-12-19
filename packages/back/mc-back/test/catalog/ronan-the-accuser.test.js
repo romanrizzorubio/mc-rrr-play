@@ -43,7 +43,9 @@ import {
     TARGET_THIS,
     TARGET_YOU,
     TARGET_VILLAIN,
+    PRIORITY_INTERRUPT,
     TRAIT_CONDITION,
+    TRIGGER_TREACHERY_REVEAL,
     TRIGGER_VILLAIN_ATTACKS_YOU,
     ABILITY_INTERRUPT,
 } from 'mc-shared';
@@ -58,6 +60,7 @@ import {EnemySchemeEffect} from '../../src/effects/enemy-scheme-effect.js';
 import {ResolveBoostEffect} from '../../src/effects/resolve-boost-effect.js';
 import {MatchFactory} from '../../src/factory/match-factory.js';
 import {Match} from '../../src/model/match/match.js';
+import {Engine} from '../../src/engine/engine.js';
 
 const SET = 'ronan-the-accuser';
 const RONAN_NAME = 'Ronan el Acusador';
@@ -1220,7 +1223,7 @@ describe('Ronan el Acusador scenario', () => {
         assert.ok(availableTargets.includes(scheme.currentSide));
     });
 
-    test('Kree Command Ship is an encounter-deck-only interrupt and Universal Weapon grants Stalwart', async () => {
+    test('Kree Command Ship can cancel another player\'s encounter-deck treachery and Universal Weapon grants Stalwart', async () => {
         const {match, players, scenario} = await createGame({
             playerCount: 2,
         });
@@ -1229,6 +1232,8 @@ describe('Ronan el Acusador scenario', () => {
             card.name === KREE_COMMAND_SHIP_NAME);
         const interrupt = commandShip.abilities.find(ability =>
             ability.abilityType === ABILITY_INTERRUPT);
+        const [interruptTrigger] =
+            commandShip.triggers[TRIGGER_TREACHERY_REVEAL][PRIORITY_INTERRUPT];
         const milano = initialPlayer.supports.find(card =>
             card.name === MILANO_NAME);
         const weapon = scenario.gameZone.currentVillain.attached.find(card =>
@@ -1245,8 +1250,12 @@ describe('Ronan el Acusador scenario', () => {
         });
 
         assert.ok(interrupt);
+        assert.ok(interruptTrigger);
         assert.ok(milano);
         assert.equal(interrupt.effect.effectType, EFFECT_CANCEL_ENCOUNTER);
+        assert.equal(interrupt.effect.type, CARD_TYPE_TREACHERY);
+        assert.equal(interrupt.effect.full, false);
+        assert.equal(interruptTrigger.abilityPlayer, 'match.initialPlayer');
         const exhaustMilano = interrupt.arrow.cost.effects[0];
         milano.controller = otherPlayer;
         assert.equal(exhaustMilano.effectType, EFFECT_EXHAUST);
@@ -1270,15 +1279,26 @@ describe('Ronan el Acusador scenario', () => {
             match,
             player: initialPlayer,
         }), false);
-        const revealParams = deckReveal.getTriggersParams({
-            player: initialPlayer,
-        });
-        await interrupt.resolveAbility({
-            ...revealParams,
-            arrowPaid: true,
-            card: commandShip,
+        const otherRevealParams = {
+            ...deckReveal.getTriggersParams({player: otherPlayer}),
             match,
-            player: initialPlayer,
+            player: otherPlayer,
+        };
+        assert.equal(await interruptTrigger.canTrigger(otherRevealParams), true);
+        assert.strictEqual(
+            interruptTrigger.getAbilityParams(otherRevealParams).player,
+            initialPlayer
+        );
+        assert.strictEqual(
+            new Engine()._getPlayersTriggers(
+                [interruptTrigger],
+                otherRevealParams
+            )[0],
+            initialPlayer
+        );
+        await interruptTrigger.runTrigger({
+            ...otherRevealParams,
+            arrowPaid: true,
         });
         assert.equal(deckReveal.canceled, CANCEL_ENCOUNTER_REVEAL);
         assert.ok(weapon);

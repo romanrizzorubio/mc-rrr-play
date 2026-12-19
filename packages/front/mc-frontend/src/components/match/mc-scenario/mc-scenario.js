@@ -333,6 +333,7 @@ export class McScenario extends LitElement {
                 .cards="${deck.cards}"
                 .discard="${deck.discard || []}"
                 .knownCards="${deck.knownCards || []}"
+                .topCardIsPlayerCard="${deck.topCardIsPlayerCard}"
                 .targetId="${deck.id || ''}"
                 .targetSelectable="${this.isDeckSelectable(deck)}"
                 .dragActivation="${this.dragActivation}"

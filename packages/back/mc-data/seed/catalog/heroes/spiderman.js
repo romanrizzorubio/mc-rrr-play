@@ -279,11 +279,13 @@ export default {
                                 'type': ABILITY_HERO_INTERRUPT,
                                 'params': {
                                     'trigger': TRIGGER_TREACHERY_REVEAL,
+                                    'triggerParams': {
+                                        'abilityPlayer': 'card.owner'
+                                    },
                                     'effect': {
                                         'type': EFFECT_CANCEL_ENCOUNTER,
                                         'params': {
                                             'target': TARGET_EFFECT,
-                                            'revealer': 'player',
                                             'type': CARD_TYPE_TREACHERY,
                                             'full': false
                                         }

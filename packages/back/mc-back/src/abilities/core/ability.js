@@ -53,8 +53,10 @@ export class Ability extends Engine {
         hideDialog = false,
         hideDialogIfSoleTrigger = false,
         workInHand = false,
+        while: whileCondition,
         workBeforeEnterPlay = false,
         globalScope = false,
+        uncancellable = false,
         aspectMarker,
         requiresConfirmation = false,
     }) {
@@ -71,8 +73,10 @@ export class Ability extends Engine {
         this.hideDialog = hideDialog;
         this.hideDialogIfSoleTrigger = hideDialogIfSoleTrigger;
         this.workInHand = workInHand;
+        this.whileCondition = whileCondition;
         this.workBeforeEnterPlay = workBeforeEnterPlay;
         this.globalScope = globalScope;
+        this.uncancellable = uncancellable;
         this.aspectMarker = aspectMarker;
         this.requiresConfirmation = requiresConfirmation;
         this.match = match;
@@ -232,6 +236,14 @@ export class Ability extends Engine {
             return false;
         }
 
+        if (this.whileCondition &&
+            !await checkConditionWithEffectiveTraits({
+                ...params,
+                ability: this,
+            }, this.whileCondition)) {
+            return false;
+        }
+
         if (isOptional && !isForced &&
             this.match?.isPlayerRestrictedByPeril?.(player)) {
             return false;
@@ -296,6 +308,7 @@ export class Ability extends Engine {
             ...params,
             ability: this,
             abilityEffect: effect,
+            card: this.card ?? params.card,
         })) {
             return false;
         }

@@ -420,8 +420,10 @@ const kreeCommandShip = {
                 params: {
                     name: 'Agota la Milano y gasta 1 recurso para cancelar los efectos «Cuando se muestre»',
                     trigger: TRIGGER_TREACHERY_REVEAL,
+                    triggerParams: {
+                        abilityPlayer: 'match.initialPlayer',
+                    },
                     condition: {
-                        'player.initial': true,
                         fromEncounterDeck: true,
                     },
                     arrow: {

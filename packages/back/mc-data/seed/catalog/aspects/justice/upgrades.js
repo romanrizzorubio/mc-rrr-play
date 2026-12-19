@@ -274,6 +274,9 @@ export default [
                         'type': ABILITY_INTERRUPT,
                         'params': {
                             'trigger': TRIGGER_ENCOUNTER_REVEAL,
+                            'triggerParams': {
+                                'revealedBy': 'card.owner.superhero.controller'
+                            },
                             'condition': {
                                 'effect.selectedTarget.hasUncancellableAbilities': false
                             },

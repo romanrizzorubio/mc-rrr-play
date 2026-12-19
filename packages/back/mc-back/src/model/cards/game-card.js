@@ -61,6 +61,8 @@ export class GameCard extends Engine {
         this.parent = parent;
         this.boostAbility = boostAbility;
         this.sameCard = sameCard;
+        this.inEncounterDeck = false;
+        this.isResolvingFromEncounterDeck = false;
 
         this.faceDown = [];
         this.attached = [];
@@ -220,6 +222,11 @@ export class GameCard extends Engine {
         } else {
             this._controller = controller;
         }
+    }
+    get isInHand() {
+        const card = this.parent?.sides?.includes(this) ? this.parent : this;
+
+        return Boolean(card.owner?.hand?.cards?.includes(card));
     }
     get cost() {
         if (this.sides.length) {
@@ -400,11 +407,18 @@ export class GameCard extends Engine {
         return this.card.isAttachment;
     }
     get isEncounterCard() {
+        if (this.inEncounterDeck) {
+            return true;
+        }
+
         if (this.sides.length) {
             return this.currentSide.isEncounterCard;
         }
 
         return this.card.isEncounterCard;
+    }
+    get isPlayerCardInEncounterDeck() {
+        return Boolean(this.inEncounterDeck && this.card.isPlayerCard);
     }
     get isEnemy() {
         return this.isMinion || this.isVillain;
@@ -553,10 +567,13 @@ export class GameCard extends Engine {
         return this.card.isVillain;
     }
     get hasUncancellableAbilities() {
+        const abilities = this.currentSide?.abilities || this.abilities;
+
         return Boolean(
             this.isVillain ||
             this.isMainScheme ||
-            this.getKeyword(KEYWORD_PERMANENT)
+            this.getKeyword(KEYWORD_PERMANENT) ||
+            abilities.some(ability => ability.uncancellable === true)
         );
     }
     get match() {
@@ -823,9 +840,12 @@ export class GameCard extends Engine {
         skipWouldDiscardTrigger = false,
         effect,
         effectParams,
+        asBoost = false,
     } = {}) {
         if (!toAdditionalZoneId &&
             !toVictoryDisplay &&
+            !asBoost &&
+            !this.isPlayerCardInEncounterDeck &&
             this.card.isPlayerCard &&
             this.owner?.deck?.discardPile?.includes(this)) {
             return;
@@ -877,11 +897,44 @@ export class GameCard extends Engine {
         let encounterDeck;
 
         if (this.card.isPlayerCard) {
+            const isPlayerCardInEncounterDeck =
+                this.isPlayerCardInEncounterDeck;
+            if (isPlayerCardInEncounterDeck) {
+                encounterDeck = scenario?.deck;
+                encounterDeck?.removeCardFromDeck?.(this);
+                encounterDeck?.searchDiscard?.(this);
+                if (encounterDeck?.knownCards) {
+                    encounterDeck.knownCards =
+                        encounterDeck.knownCards.filter(card => card !== this);
+                }
+                (this.match?.players || []).forEach(matchPlayer => {
+                    const index = matchPlayer.encounters?.indexOf(this) ?? -1;
+                    if (index >= 0) {
+                        matchPlayer.encounters.splice(index, 1);
+                    }
+                });
+            }
             if (this.controller) {
                 this.controller.gameZone.discard(this);
             }
             if (!toAdditionalZoneId && !toVictoryDisplay) {
-                await this.owner.deck.discard(this);
+                if (isPlayerCardInEncounterDeck && asBoost) {
+                    if (!encounterDeck) {
+                        throw new Error(
+                            `No se pudo encontrar el mazo de Encuentros para descartar "${this.name}" como aumento.`
+                        );
+                    }
+                    await encounterDeck.discard(this, {asBoost: true});
+                } else {
+                    if (isPlayerCardInEncounterDeck) {
+                        this.inEncounterDeck = false;
+                        this.isResolvingFromEncounterDeck = false;
+                    }
+                    await this.owner.deck.discard(this);
+                }
+            } else if (isPlayerCardInEncounterDeck) {
+                this.inEncounterDeck = false;
+                this.isResolvingFromEncounterDeck = false;
             }
         } else if (this.card.isEncounterCard) {
             const wasInPlay = this.isInPlay;
