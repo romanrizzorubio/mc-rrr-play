@@ -4,6 +4,7 @@ import {
     ABILITY_HERO_ACTION,
     ABILITY_HERO_INTERRUPT,
     ABILITY_HERO_RESPONSE,
+    ABILITY_WHEN_REVEALED,
     CALC_ALL,
     CALC_ATTACK,
     CALC_COUNT,
@@ -25,6 +26,8 @@ import {
     EFFECT_MODIFY_DEFENSE_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
     EFFECT_MOVE_TO_HAND,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_PAY_PRINTED_COST,
     EFFECT_PUT_PLAY,
     EFFECT_READY,
@@ -50,11 +53,14 @@ import {
     TARGET_ROUND,
     TARGET_EFFECT,
     TARGET_ENEMY,
+    TARGET_ENCOUNTER_DECK,
+    TARGET_DECK,
     TARGET_SOURCE,
     TARGET_YOU,
     TARGET_VILLAIN,
     TARGET_SCENARIO,
     TARGET_YOUR_HERO,
+    TARGET_THIS,
     TIME_PHASE,
     TIME_ROUND,
     TRAIT_AVENGER,
@@ -62,6 +68,9 @@ import {
     TRAIT_AERIAL,
     TRAIT_TACTIC,
     TRAIT_GUARDIAN,
+    TRAIT_COSMIC_ENTITY,
+    TRAIT_MYSTIC,
+    TRAIT_SPELL,
     TRIGGER_END_PLAY_CARD,
     TRIGGER_PHASE_ENDS,
     TRIGGER_PLAY_CARD,
@@ -1054,6 +1063,111 @@ export default [
                                     'additionalDamageCalc': {
                                         'target': 'player.superhero',
                                         'formula': CALC_ATTACK,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'leadership-eternidad',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21054,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Eternidad',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/events/21054.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_LEADERSHIP,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DRAW_CARD,
+                                            params: {
+                                                target: TARGET_YOU,
+                                                count: 1,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'leadership-hechizo-de-convocacion',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21055,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Hechizo de convocación',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/events/21055.png',
+                traits: [TRAIT_SPELL],
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_LEADERSHIP,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_DISCARD_UNTIL,
+                                params: {
+                                    target: TARGET_YOU,
+                                    condition: {
+                                        isAlly: true,
+                                    },
+                                    showDiscardedCards: true,
+                                    thenEffect: {
+                                        type: EFFECT_PUT_PLAY,
+                                        params: {
+                                            cardSource: 'selectedCard',
+                                            controller: 'player',
+                                        },
                                     },
                                 },
                             },

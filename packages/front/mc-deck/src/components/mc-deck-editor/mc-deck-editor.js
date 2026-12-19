@@ -199,6 +199,22 @@ export class McDeckEditor extends LitElement {
             </p>
         `;
     }
+    renderMaxCopiesPerTitleRule() {
+        const maxCopiesPerTitle =
+            this.catalog.hero.deckBuildingRules?.maxCopiesPerTitle;
+        if (this.readOnly || !Number.isInteger(maxCopiesPerTitle) ||
+            maxCopiesPerTitle < 0) {
+            return '';
+        }
+
+        const copyLabel = maxCopiesPerTitle === 1 ? 'copia' : 'copias';
+
+        return html`
+            <p class="aspect-rule">
+                No puedes incluir más de ${maxCopiesPerTitle} ${copyLabel} de una misma carta en el mazo.
+            </p>
+        `;
+    }
     render() {
         const composition = getDeckComposition(
             this.selectedCards,
@@ -253,6 +269,7 @@ export class McDeckEditor extends LitElement {
                 <div class="field">
                     ${this.renderAspectSelector()}
                     ${this.renderOffAspectCardsRule()}
+                    ${this.renderMaxCopiesPerTitleRule()}
                 </div>
                 <p class="deck-size">
                     Tamaño: <strong>${this.deckSize}</strong> / 40–50 cartas.

@@ -27,6 +27,10 @@ export class RemoveCardEffect extends Effect {
                 card.owner?.deck?.cards,
                 card.owner?.deck?.discardPile,
                 card.owner?.hand?.cards,
+                ...(this.match.players || []).flatMap(player => [
+                    player.encounters,
+                    player.gameZone?.encounters,
+                ]),
                 ...(this.match.players || []).map(player =>
                     player.superhero?.nemesis),
             ];
@@ -43,6 +47,9 @@ export class RemoveCardEffect extends Effect {
                     removed = true;
                 }
             });
+            if (!removed && card.isResolvingFromEncounterDeck) {
+                removed = true;
+            }
             if (!removed) {
                 throw new Error(
                     `No se encontró "${card.name}" en una zona desde la que se pueda retirar.`
@@ -54,12 +61,16 @@ export class RemoveCardEffect extends Effect {
                     knownCard => knownCard !== card
                 );
             }
+            card.inEncounterDeck = false;
+            card.isResolvingFromEncounterDeck = false;
             this.match.removeCard(card);
             await card.init();
             await scenario?.deck?.refresh?.();
             await card.owner?.hand?.refresh?.();
         }
 
+        card.inEncounterDeck = false;
+        card.isResolvingFromEncounterDeck = false;
         await card.refresh?.();
         if (this.showDialog && removedFromPlayerDeck) {
             const player = card.owner;

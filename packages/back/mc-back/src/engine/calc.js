@@ -9,6 +9,7 @@ import {
     CALC_ATTACK,
     CALC_COUNT,
     CALC_COUNTERS,
+    CALC_DIFFERENT_ASPECTS,
     CALC_DIFFERENT_CARD_TYPES,
     CALC_DIFFERENT_RESOURCE_TYPE,
     CALC_IF,
@@ -18,9 +19,18 @@ import {
     CALC_SUM,
     CALC_STAGE,
     CALC_THWART,
+    CLASSIFICATION_AGGRESSION,
+    CLASSIFICATION_JUSTICE,
+    CLASSIFICATION_LEADERSHIP,
+    CLASSIFICATION_PROTECTION,
     TARGET_MAIN_SCHEME,
     TARGET_VILLAIN,
-RESOURCE_ENERGY, RESOURCE_MENTAL, RESOURCE_PHYSICAL, RESOURCE_WILD} from 'mc-shared';
+    RESOURCE_ENERGY,
+    RESOURCE_MENTAL,
+    RESOURCE_PHYSICAL,
+    RESOURCE_WILD,
+    hasClassification,
+} from 'mc-shared';
 
 import {checkCondition, path} from './utils.js';
 import {
@@ -33,6 +43,40 @@ import {
 } from '../utils/match-zone-utils.js';
 
 const CALCULATION_MAP = {
+    [CALC_DIFFERENT_ASPECTS]: (source, {target}) => {
+        if (!Array.isArray(source)) {
+            throw new Error(
+                `CALC_DIFFERENT_ASPECTS requiere que "${target}" resuelva a una lista.`
+            );
+        }
+
+        const aspects = [
+            CLASSIFICATION_AGGRESSION,
+            CLASSIFICATION_JUSTICE,
+            CLASSIFICATION_LEADERSHIP,
+            CLASSIFICATION_PROTECTION,
+        ];
+        const distinctAspects = new Set();
+        for (const card of source) {
+            const classification = card?.card?.classification ??
+                card?.classification;
+            if (!card ||
+                (typeof classification !== 'string' &&
+                    !Array.isArray(classification))) {
+                throw new TypeError(
+                    `CALC_DIFFERENT_ASPECTS requiere cartas con clasificación en "${target}".`
+                );
+            }
+
+            aspects.forEach(aspect => {
+                if (hasClassification(classification, aspect)) {
+                    distinctAspects.add(aspect);
+                }
+            });
+        }
+
+        return distinctAspects.size;
+    },
     [CALC_BOOST_ICONS]: source => {
         if (!Array.isArray(source)) {
             throw new Error('CALC_BOOST_ICONS requiere que el objetivo resuelva a una lista.');

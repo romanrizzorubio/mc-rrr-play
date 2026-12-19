@@ -365,4 +365,79 @@ describe('deck rules', () => {
         assert.ok(invalidCard.errors.some(error =>
             error.includes('no pertenece al aspecto seleccionado')));
     });
+
+    test('supports Adam Warlock four-aspect balance and a one-copy-per-title limit', () => {
+        const catalog = createCatalog();
+        const selectedAspects = [
+            'aggression',
+            'justice',
+            'leadership',
+            'pool',
+        ];
+        catalog.hero.baseCardCount = 0;
+        catalog.hero.deckBuildingRules = {
+            aspectCount: 4,
+            equalAspectCardCounts: true,
+            maxCopiesPerTitle: 1,
+        };
+        catalog.aspects = [
+            ...selectedAspects,
+            'protection',
+        ].map(id => ({id}));
+        catalog.cards.push(
+            {
+                id: 'aggression-card',
+                name: 'Ataque',
+                aspect: 'aggression',
+                unique: false,
+            },
+            {
+                id: 'leadership-card',
+                name: 'Aliado',
+                aspect: 'leadership',
+                unique: false,
+            },
+            {
+                id: 'pool-card',
+                name: 'Caos',
+                aspect: 'pool',
+                unique: false,
+            },
+        );
+        const basicFillerCards = Array.from({length: 35}, (_value, index) => ({
+            id: `basic-filler-${index + 1}`,
+            name: `Básica de prueba ${index + 1}`,
+            classification: CLASSIFICATION_BASIC,
+            unique: false,
+        }));
+        catalog.cards.push(...basicFillerCards);
+        const balancedDeck = {
+            aspect: selectedAspects,
+            cards: [
+                {id: 'aggression-card', count: 1},
+                {id: 'event-1', count: 1},
+                {id: 'leadership-card', count: 1},
+                {id: 'pool-card', count: 1},
+                {id: 'basic', count: 1},
+                ...basicFillerCards.map(({id}) => ({id, count: 1})),
+            ],
+        };
+
+        assert.deepEqual(validatePlayerDeck(balancedDeck, catalog).errors, []);
+        assert.equal(getPlayerDeckCardCopyLimit({
+            ...balancedDeck,
+            cards: [{id: 'event-1', count: 1}],
+        }, catalog, 'event-2'), 0);
+
+        const duplicateTitleDeck = {
+            ...balancedDeck,
+            cards: [
+                ...balancedDeck.cards,
+                {id: 'event-2', count: 1},
+            ],
+        };
+        assert.ok(validatePlayerDeck(duplicateTitleDeck, catalog).errors.some(
+            error => error.includes('más de 1 copia de "Evento"'),
+        ));
+    });
 });

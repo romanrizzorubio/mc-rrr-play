@@ -20,6 +20,7 @@ export const TRAIT_CAPTIVE = 'captive';
 export const TRAIT_CHAMPION = 'champion';
 export const TRAIT_CIVILIAN = 'civilian';
 export const TRAIT_CONDITION = 'condition';
+export const TRAIT_COSMIC_ENTITY = 'cosmic entity';
 export const TRAIT_CREATURE = 'creature';
 export const TRAIT_CRIMINAL = 'criminal';
 export const TRAIT_CYBORG = 'cyborg';

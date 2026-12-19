@@ -313,9 +313,11 @@ export class Engine {
     _getTriggerCardId(card) {
         return card.currentSide?.id || card.id;
     }
-    _getPlayersTriggers(triggers) {
+    _getPlayersTriggers(triggers, params = {}) {
         return triggers.reduce((players, trigger) => {
-            const triggerPlayer = getTriggerCardPlayer(trigger.card);
+            const triggerPlayer = trigger.abilityPlayer !== undefined ?
+                trigger.getAbilityParams(params).player :
+                getTriggerCardPlayer(trigger.card);
             const player = triggerPlayer?.isPlayer ?
                 triggerPlayer :
                 trigger.card.owner;
@@ -330,7 +332,7 @@ export class Engine {
     async _openTriggersDialog(triggers, priority, params, isEffectActive) {
         const {cards, cardsTriggers} = await this._getCardTriggers(triggers, params);
 
-        const players = this._getPlayersTriggers(triggers);
+        const players = this._getPlayersTriggers(triggers, params);
         const player = players[0];
         if (!params.player) {
             params.player = player;
@@ -596,7 +598,7 @@ export class Engine {
             let trigger;
             if (automaticTrigger) {
                 if (!params.player) {
-                    params.player = this._getPlayersTriggers(triggers)[0];
+                    params.player = this._getPlayersTriggers(triggers, params)[0];
                 }
                 trigger = automaticTrigger;
                 await trigger.runTrigger(params, isEffectActive);

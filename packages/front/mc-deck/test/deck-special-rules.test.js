@@ -166,4 +166,23 @@ describe('special deck-building rules', () => {
             /Todos los aspectos permitidos y básicas/u,
         );
     });
+
+    test('explains a hero-wide maximum number of copies per card title', () => {
+        const editor = Object.assign(
+            Object.create(McDeckEditor.prototype),
+            {
+                catalog: {
+                    hero: {
+                        deckBuildingRules: {maxCopiesPerTitle: 1},
+                    },
+                },
+                readOnly: false,
+            },
+        );
+
+        assert.match(
+            templateText(editor.renderMaxCopiesPerTitleRule()),
+            /No puedes incluir más de 1 copia de una misma carta en el mazo/u,
+        );
+    });
 });

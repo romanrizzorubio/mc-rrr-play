@@ -33,6 +33,7 @@ import {
     EFFECT_MODIFY_THWART_VALUE,
     EFFECT_PLACE_COUNTERS,
     EFFECT_REMOVE_THREAT,
+    EFFECT_READY,
     EFFECT_REMOVE_COUNTER,
     EFFECT_SEARCH_CARDS,
     EFFECT_SELECT_DISCARD_CARD,
@@ -50,6 +51,7 @@ import {
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
     TARGET_EFFECT,
+    TARGET_FRIENDLY_CHARACTER,
     TARGET_HERO,
     TARGET_MAIN_SCHEME,
     TARGET_PARENT,
@@ -71,6 +73,7 @@ import {
     TRAIT_MYSTIC,
     TRAIT_SHIELD,
     TRIGGER_THIS_DEFEAT_MINION,
+    TRIGGER_THIS_DEFEAT,
     TRIGGER_THIS_THWARTS,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_CARD_ENTER_PLAY,
@@ -356,6 +359,47 @@ export default [
                 ]
             }
         }
+    },
+    {
+        _id: 'leadership-mayor-victoria',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21053,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Mayor Victoria',
+                subtitle: 'Vance Astro',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/allies/21053.png',
+                traits: [TRAIT_GUARDIAN],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_LEADERSHIP,
+                hitPoints: 2,
+                attack: 1,
+                attackConsequential: 1,
+                thwart: 1,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_INTERRUPT,
+                        params: {
+                            trigger: TRIGGER_THIS_DEFEAT,
+                            effect: {
+                                type: EFFECT_READY,
+                                params: {
+                                    target: TARGET_FRIENDLY_CHARACTER,
+                                    condition: {
+                                        traits: TRAIT_GUARDIAN,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
     },
     {
         '_id': 'leadership-caballero-negro',

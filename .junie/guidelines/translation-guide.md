@@ -124,6 +124,7 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **businessman (rasgo)** | Empresario |
 | **captive (rasgo)** | Cautivo |
 | **condition (rasgo)** | Alteración |
+| **cosmic entity (rasgo)** | Entidad cósmica |
 | **creature (rasgo)** | Criatura |
 | **defender (rasgo)** | Defensor |
 | **defense (rasgo)** | Defensa |

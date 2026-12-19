@@ -168,6 +168,21 @@ describe('Arrow cost payment', () => {
         const player = {
             hand: {cards: []},
             isPlayer: true,
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+                const generators = requiredResources.map(resource =>
+                    createResourceGenerator(
+                        `generator-${resource}`,
+                        [resource],
+                        undefined,
+                        this
+                    )
+                ).filter(({id}) => !excludedCardIds.has(id));
+
+                return {generators, hand: []};
+            },
             async spendResources(resources, _cardToPay, excludedCardIds) {
                 const resource = resources[0];
                 paymentOrder.push(resource);
@@ -326,6 +341,20 @@ describe('Arrow cost payment', () => {
                     this.cards.splice(this.cards.indexOf(card), 1);
                 },
             },
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+
+                return {
+                    generators: [],
+                    hand: this.hand.cards.filter(card =>
+                        !excludedCardIds.has(card.id) &&
+                        card.resources?.some(resource =>
+                            requiredResources.includes(resource))
+                    ),
+                };
+            },
             deck: {
                 async discard(card) {
                     discarded.push(card.id);
@@ -459,10 +488,25 @@ describe('Arrow cost payment', () => {
             hand: {cards: []},
             deck: {discardPile: [selectedCard]},
             isPlayer: true,
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+                const generators = requiredResources.map(resource =>
+                    createResourceGenerator(
+                        `generator-${resource}`,
+                        [resource],
+                        undefined,
+                        this
+                    )
+                ).filter(({id}) => !excludedCardIds.has(id));
+
+                return {generators, hand: []};
+            },
             async spendResources(resources) {
                 return {
                     generators: [createResourceGenerator(
-                        'mental-generator',
+                        `generator-${resources[0]}`,
                         [RESOURCE_MENTAL],
                         () => {},
                         player

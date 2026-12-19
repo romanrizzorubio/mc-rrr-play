@@ -4,7 +4,7 @@ import {describe, test} from 'node:test';
 import {MongoDataStore} from '../index.js';
 
 describe('hero list precon aspect metadata', () => {
-    test('returns only the selected precon aspect with each hero', async () => {
+    test('returns every selected precon aspect for multi-aspect heroes', async () => {
         const storedHeroes = [
             {
                 _id: 'hero-with-precon',
@@ -14,6 +14,33 @@ describe('hero list precon aspect metadata', () => {
                     precon: [
                         {aspect: 'basic'},
                         {aspect: 'leadership'},
+                    ],
+                },
+            },
+            {
+                _id: 'spiderwoman',
+                name: 'Spiderwoman',
+                folder: 'spiderwoman',
+                config: {
+                    deckBuildingRules: {aspectCount: 2},
+                    precon: [
+                        {classification: 'basic'},
+                        {aspect: 'aggression'},
+                        {aspect: 'justice'},
+                    ],
+                },
+            },
+            {
+                _id: 'adam-warlock',
+                name: 'Adam Warlock',
+                folder: 'adam-warlock',
+                config: {
+                    deckBuildingRules: {aspectCount: 4},
+                    precon: [
+                        {aspect: 'aggression'},
+                        {aspect: 'justice'},
+                        {aspect: 'leadership'},
+                        {aspect: 'protection'},
                     ],
                 },
             },
@@ -47,6 +74,7 @@ describe('hero list precon aspect metadata', () => {
             name: 1,
             folder: 1,
             'config.precon.aspect': 1,
+            'config.deckBuildingRules.aspectCount': 1,
         });
         assert.deepEqual(heroes, [
             {
@@ -54,6 +82,23 @@ describe('hero list precon aspect metadata', () => {
                 name: 'Héroe',
                 folder: 'hero',
                 preconAspect: 'leadership',
+            },
+            {
+                id: 'spiderwoman',
+                name: 'Spiderwoman',
+                folder: 'spiderwoman',
+                preconAspect: ['aggression', 'justice'],
+            },
+            {
+                id: 'adam-warlock',
+                name: 'Adam Warlock',
+                folder: 'adam-warlock',
+                preconAspect: [
+                    'aggression',
+                    'justice',
+                    'leadership',
+                    'protection',
+                ],
             },
             {
                 id: 'hero-without-aspect',

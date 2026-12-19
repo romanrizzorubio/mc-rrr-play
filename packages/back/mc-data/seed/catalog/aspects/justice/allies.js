@@ -28,11 +28,13 @@ import {
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
+    TARGET_ALL_SCHEMES,
     TARGET_ROUND,
     TARGET_SIDE_SCHEME,
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_TRIGGERED_CARD,
+    TRAIT_AERIAL,
     TRAIT_AVENGER,
     TRAIT_DEFENDER,
     TRAIT_GUARDIAN,
@@ -89,6 +91,45 @@ export default [
                 ]
             }
         }
+    },
+    {
+        _id: 'justice-quasar',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21047,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Quasar',
+                subtitle: 'Wendell Vaughn',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/allies/21047.png',
+                traits: [TRAIT_AERIAL, TRAIT_GUARDIAN],
+                unique: true,
+                cost: 3,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_JUSTICE,
+                hitPoints: 3,
+                attack: 2,
+                attackConsequential: 1,
+                thwart: 1,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CARD_ENTER_PLAY,
+                            effect: {
+                                type: EFFECT_REMOVE_THREAT,
+                                params: {
+                                    target: TARGET_ALL_SCHEMES,
+                                    threat: 1,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
     },
     {
         '_id': 'justice-jessica-jones',

@@ -1,5 +1,6 @@
 import {
     DIALOG_REVEAL_CARDS,
+    DIALOG_SELECT_NUMBER,
     TARGET_ALL_PLAYERS,
     TARGET_ANY_DECK,
 } from 'mc-shared';
@@ -13,6 +14,7 @@ export class DiscardFromDeckEffect extends Effect {
         players,
         deckId,
         showDialog = true,
+        upTo = false,
         cards: cardsSource,
     }) {
         super(arguments[0]);
@@ -21,6 +23,7 @@ export class DiscardFromDeckEffect extends Effect {
         this.playersTarget = players;
         this.deckId = deckId;
         this.showDialog = showDialog;
+        this.upTo = upTo;
         this.cardsSource = cardsSource;
         this.cards = [];
     }
@@ -51,6 +54,35 @@ export class DiscardFromDeckEffect extends Effect {
         return source.slice();
     }
 
+    async canRun(params) {
+        if (!await super.canRun(params)) {
+            return false;
+        }
+        if (!this.isCost || this.upTo) {
+            return true;
+        }
+
+        const deck = typeof this.selectedTarget?.discardTopCards === 'function' ?
+            this.selectedTarget :
+            params.player?.deck;
+        if (!Array.isArray(deck?.cards)) {
+            throw new TypeError(
+                'DiscardFromDeckEffect cost requires a player deck.'
+            );
+        }
+
+        const count = this.paramsCalc ?
+            await this.calculate(params) :
+            this.calcPerPlayer(this.count);
+        if (!Number.isSafeInteger(count) || count < 0) {
+            throw new TypeError(
+                'DiscardFromDeckEffect cost count must be a non-negative integer.'
+            );
+        }
+
+        return deck.cards.length >= count;
+    }
+
     resetResolutionData() {
         super.resetResolutionData();
         this.cards = [];
@@ -73,7 +105,46 @@ export class DiscardFromDeckEffect extends Effect {
             const selectedCards = this.getCardsToDiscard(params);
             let cards;
             if (selectedCards === undefined) {
-                cards = await deck.discardTopCards(discardCount);
+                let countToDiscard = discardCount;
+                if (this.upTo) {
+                    if (!Number.isSafeInteger(discardCount) ||
+                        discardCount < 0) {
+                        throw new TypeError(
+                            'DiscardFromDeckEffect upTo count must be a non-negative integer.'
+                        );
+                    }
+
+                    const maxCount = Math.min(discardCount, deck.cards.length);
+                    countToDiscard = 0;
+                    if (maxCount > 0) {
+                        const response = await this.openDialog({
+                            dialogType: DIALOG_SELECT_NUMBER,
+                            targetPlayer: player,
+                            title: this.title ||
+                                this.ability?.card?.name ||
+                                'Elige cuántas cartas descartar',
+                            subtitle: `Puedes descartar hasta ${maxCount} cartas de la parte superior de tu mazo.`,
+                            data: {
+                                label: 'Cartas a descartar',
+                                min: 1,
+                                max: maxCount,
+                                step: 1,
+                            },
+                        });
+                        countToDiscard = response?.value;
+                        if (!Number.isSafeInteger(countToDiscard) ||
+                            countToDiscard < 1 ||
+                            countToDiscard > maxCount) {
+                            throw new Error(
+                                'DiscardFromDeckEffect received an invalid selected discard amount.'
+                            );
+                        }
+                    }
+                }
+
+                cards = countToDiscard > 0 ?
+                    await deck.discardTopCards(countToDiscard) :
+                    [];
             } else {
                 if (new Set(selectedCards).size !== selectedCards.length ||
                     selectedCards.some(card => !deck.cards.includes(card))) {

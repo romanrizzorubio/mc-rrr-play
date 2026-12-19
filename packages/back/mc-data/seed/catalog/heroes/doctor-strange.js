@@ -684,6 +684,9 @@ const arcaneSafeguard = {
                 params: {
                     name: 'Salvaguarda arcana',
                     trigger: TRIGGER_TREACHERY_REVEAL,
+                    triggerParams: {
+                        abilityPlayer: 'card.owner',
+                    },
                     effect: {
                         type: EFFECT_CANCEL_ENCOUNTER,
                         params: {

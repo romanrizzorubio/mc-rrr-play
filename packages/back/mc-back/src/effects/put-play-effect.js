@@ -59,6 +59,7 @@ export class PutPlayEffect extends Effect {
             const sourceCards = path({
                 ...params,
                 match: params.match ?? this.match,
+                ability: this.ability ?? params.ability,
             }, this.cardSource);
             if (sourceCards === undefined || sourceCards === null) {
                 return undefined;
@@ -93,6 +94,7 @@ export class PutPlayEffect extends Effect {
             const controller = path({
                 ...params,
                 match: params.match ?? this.match,
+                ability: this.ability ?? params.ability,
             }, this.controller);
             if (!controller) {
                 throw new TypeError(

@@ -9,6 +9,7 @@ import {
 import {Effect} from './effect.js';
 import {PayCostEffect} from './pay-cost-effect.js';
 import {getResourceName} from '../utils/resource-name.js';
+import {canPayResourceRequirements} from '../utils/resource-payment-availability.js';
 
 export class SpendEffect extends Effect {
     constructor({
@@ -70,7 +71,7 @@ export class SpendEffect extends Effect {
             return true;
         }
 
-        if (!this.allowPartialPayment(params) || !this.resources.length) {
+        if (!this.resources.length) {
             return true;
         }
 
@@ -80,6 +81,36 @@ export class SpendEffect extends Effect {
         const resourceUsage =
             params.costPaymentSession?.getRemainingResources();
         const targets = (await this.getValidTarget(params)).flat(Infinity);
+
+        if (!this.allowPartialPayment(params)) {
+            for (const target of targets) {
+                if (typeof target?.getCardsToPay !== 'function') {
+                    continue;
+                }
+
+                const cardsToPay = await target.getCardsToPay(
+                    params.card,
+                    this.resources,
+                    excludedCardIds,
+                    resourceUsage,
+                    {excludeGenerators: this.excludeGenerators}
+                );
+                if (canPayResourceRequirements(
+                    cardsToPay,
+                    this.resources,
+                    params.card,
+                    target,
+                    {
+                        differentTypes: this.differentTypes,
+                        sameType: this.sameType,
+                    }
+                )) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         for (const target of targets) {
             for (const resource of this.resources) {

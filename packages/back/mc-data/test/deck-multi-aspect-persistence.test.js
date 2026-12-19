@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    ASPECT_IDS,
     CLASSIFICATION_AGGRESSION,
     CLASSIFICATION_BASIC,
     CLASSIFICATION_HERO,
@@ -173,7 +174,7 @@ describe('multi-aspect deck persistence', () => {
 
         const catalog = await store.getDeckEditorCatalog('spiderwoman');
 
-        assert.deepEqual(catalog.aspects, []);
+        assert.deepEqual(catalog.aspects, ASPECT_IDS.map(id => ({id})));
         assert.equal(catalog.cards[0].classification, CLASSIFICATION_BASIC);
         assert.equal(Object.hasOwn(catalog.cards[0], 'aspect'), false);
     });
@@ -284,6 +285,51 @@ describe('multi-aspect deck persistence', () => {
             count: 2,
             card: basicCard.card,
         }]);
+    });
+
+    test('derives every required aspect from a multi-aspect hero precon', async () => {
+        const precon = [
+            {aspect: 'aggression'},
+            {aspect: 'justice'},
+            {aspect: 'leadership'},
+            {aspect: 'protection'},
+        ];
+        const heroes = new Map([
+            ['spiderwoman', {
+                _id: 'spiderwoman',
+                config: {
+                    deckBuildingRules: {aspectCount: 2},
+                    precon: precon.slice(0, 2),
+                },
+            }],
+            ['adam-warlock', {
+                _id: 'adam-warlock',
+                config: {
+                    deckBuildingRules: {aspectCount: 4},
+                    precon,
+                },
+            }],
+        ]);
+        const store = new MongoDataStore();
+        store.database = {
+            collection: () => ({
+                findOne: async ({_id}) => heroes.get(_id),
+            }),
+        };
+
+        const spiderwomanConfig = await store.getHeroConfig('spiderwoman');
+        const adamWarlockConfig = await store.getHeroConfig('adam-warlock');
+
+        assert.deepEqual(spiderwomanConfig.aspect, [
+            'aggression',
+            'justice',
+        ]);
+        assert.deepEqual(adamWarlockConfig.aspect, [
+            'aggression',
+            'justice',
+            'leadership',
+            'protection',
+        ]);
     });
 
     test('stores one aspect field in repository deck snapshots', () => {

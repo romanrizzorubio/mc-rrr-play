@@ -75,6 +75,10 @@ export class PreventDamageEffect extends Effect {
             incomingDamage,
             this.preventAll ? incomingDamage : damage
         );
+        if (maxDamage === 0) {
+            return 0;
+        }
+
         const response = await this.openDialog({
             dialogType: DIALOG_SELECT_NUMBER,
             targetPlayer: params.player,
@@ -84,14 +88,14 @@ export class PreventDamageEffect extends Effect {
             subtitle: `Vas a sufrir ${incomingDamage} de daño. Puedes evitar hasta ${maxDamage}.`,
             data: {
                 label: 'Daño que quieres evitar',
-                min: 0,
+                min: 1,
                 max: maxDamage,
                 step: 1,
             },
         });
         const selectedDamage = response?.value;
         if (!Number.isSafeInteger(selectedDamage) ||
-            selectedDamage < 0 ||
+            selectedDamage < 1 ||
             selectedDamage > maxDamage) {
             throw new Error(
                 'PreventDamageEffect received an invalid selected damage amount.'
