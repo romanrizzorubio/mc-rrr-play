@@ -126,11 +126,13 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **condition (rasgo)** | Alteración |
 | **cosmic entity (rasgo)** | Entidad cósmica |
 | **creature (rasgo)** | Criatura |
+| **damaged (rasgo)** | Dañado |
 | **defender (rasgo)** | Defensor |
 | **defense (rasgo)** | Defensa |
 | **droid (rasgo)** | Androide |
 | **elder of the universe (rasgo)** | Primigenio |
 | **elite (rasgo)** | Élite |
+| **fortress (rasgo)** | Fortaleza |
 | **ice (rasgo)** | Hielo |
 | **wounded (rasgo)** | Herido |
 | **illusion (rasgo)** | Ilusión |

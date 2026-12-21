@@ -200,12 +200,18 @@ export const groupTargets = {
     },
     [TARGET_MINION]: ({match, player, condition}) =>
         filterTargetsByCondition(getMinionsFor(match, player), condition),
-    [TARGET_VILLAIN]: ({condition, match, player}) => {
-        const villain = getVillainFor(match, player);
-        return filterTargetsByCondition(
-            villain ? [villain] : [],
-            condition
-        );
+    [TARGET_VILLAIN]: ({ability, card, condition, match, player, source}) => {
+        const sourceCard = ability?.card ?? source ?? card;
+        const isPlayerCard = sourceCard?.isPlayerCard ??
+            sourceCard?.card?.isPlayerCard;
+        const villains = match?.scenario?.sharedScenarioTracks &&
+            isPlayerCard ?
+            match.scenario.getScenarioTrackZones()
+                .map(zone => zone.currentVillain)
+                .filter(Boolean) :
+            [getVillainFor(match, player)].filter(Boolean);
+
+        return filterTargetsByCondition(villains, condition);
     },
     [TARGET_YOUR_HERO]: ({condition, player}) =>
         filterTargetsByCondition(

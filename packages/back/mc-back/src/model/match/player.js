@@ -1475,7 +1475,12 @@ export class Player extends Engine {
             await this.canFlip({card: superhero});
         const handSize = await this.getHandSize();
         const abilities = await getAbilitiesWithAvailability(superhero, this);
-        const attached = await Promise.all(superhero.getAttachedCards().map(card =>
+        const attachedCards = new Set([
+            ...(superhero.parent?.attached ?? []),
+            ...(superhero.attached ?? []),
+            ...(superhero.currentSide?.attached ?? []),
+        ]);
+        const attached = await Promise.all([...attachedCards].map(card =>
             card.toObjWithAbilityAvailability(this)));
         const hand = await this.hand.toObjWithPlayability();
         const gameZone = this.gameZone ?

@@ -423,12 +423,12 @@ export class CharacterGameCard extends GameCard {
         return this.tough > 0;
     }
     get life() {
-        return this.hitPoints - this.damage;
+        return Math.max(0, this.hitPoints - this.damage);
     }
     async getLife() {
         const hitPoints = await this.getHitPoints();
 
-        return hitPoints - this.damage;
+        return Math.max(0, hitPoints - this.damage);
     }
     get recovery() {
         const card = this.currentSide?.card ?? this.card;
@@ -785,7 +785,7 @@ export class CharacterGameCard extends GameCard {
             thwart,
             defense,
             hitPoints,
-            life: hitPoints - this.damage,
+            life: Math.max(0, hitPoints - this.damage),
             recovery,
         };
     }

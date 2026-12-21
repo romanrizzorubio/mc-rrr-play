@@ -45,6 +45,7 @@ import {
     TRIGGER_HERO_DEFENDED_ATTACK,
     TRIGGER_INITIAL_PLAYER_CHANGED,
     TRIGGER_MAIN_SCHEME_COMPLETED,
+    TRIGGER_MAIN_SCHEME_WOULD_COMPLETE,
     TRIGGER_PHASE_ENDS,
     TRIGGER_PLACE_DAMAGE,
     TRIGGER_PLACE_THREAT,
@@ -151,6 +152,9 @@ import {CharacterSchemesTrigger} from '../../triggers/character-schemes-trigger.
 import {
     MainSchemeCompletedTrigger
 } from '../../triggers/main-scheme-completed-trigger.js';
+import {
+    MainSchemeWouldCompleteTrigger
+} from '../../triggers/main-scheme-would-complete-trigger.js';
 import {PhaseEndsTrigger} from '../../triggers/phase-ends-trigger.js';
 import {RoundEndsTrigger} from '../../triggers/round-ends-trigger.js';
 import {PlaceThreatTrigger} from '../../triggers/place-threat-trigger.js';
@@ -331,6 +335,7 @@ export const TRIGGER_MAP = {
     [TRIGGER_ENEMY_ATTACKS_YOU]: EnemyAttacksYouTrigger,
     [TRIGGER_INSTANT]: InstantTrigger,
     [TRIGGER_MAIN_SCHEME_COMPLETED]: MainSchemeCompletedTrigger,
+    [TRIGGER_MAIN_SCHEME_WOULD_COMPLETE]: MainSchemeWouldCompleteTrigger,
     [TRIGGER_PHASE_ENDS]: PhaseEndsTrigger,
     [TRIGGER_INITIAL_PLAYER_CHANGED]: Trigger,
     [TRIGGER_ROUND_ENDS]: RoundEndsTrigger,

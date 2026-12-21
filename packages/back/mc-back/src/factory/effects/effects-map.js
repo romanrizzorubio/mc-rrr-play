@@ -3,6 +3,7 @@ import {
     EFFECT_ADD_TO_ADDITIONAL_ZONE,
     EFFECT_ADVANCE_MAIN_SCHEME_STAGE,
     EFFECT_ADD_SCENARIO_VILLAIN,
+    EFFECT_START_SCENARIO_TRACK,
     EFFECT_START_SCENARIO_SPLIT,
     EFFECT_MERGE_SCENARIO_ZONE,
     EFFECT_REVEAL_FACEDOWN_UNDER,
@@ -109,6 +110,7 @@ import {
     EFFECT_PLAY_CARD,
     EFFECT_PLACE_COUNTERS,
     EFFECT_PLACE_DAMAGE,
+    EFFECT_REMOVE_DAMAGE,
     EFFECT_PLACE_THREAT,
     EFFECT_PREVENT_DEFEAT,
     EFFECT_PREVENT_CONSEQUENTIAL_DAMAGE,
@@ -160,6 +162,7 @@ import {AddAccelerationTokenEffect} from '../../effects/add-acceleration-token-e
 import {AddToAdditionalZoneEffect} from '../../effects/add-to-additional-zone-effect.js';
 import {AdvanceMainSchemeStageEffect} from '../../effects/advance-main-scheme-stage-effect.js';
 import {AddScenarioVillainEffect} from '../../effects/add-scenario-villain-effect.js';
+import {StartScenarioTrackEffect} from '../../effects/start-scenario-track-effect.js';
 import {StartScenarioSplitEffect} from '../../effects/start-scenario-split-effect.js';
 import {MergeScenarioZoneEffect} from '../../effects/merge-scenario-zone-effect.js';
 import {
@@ -290,6 +293,7 @@ import {RandomCardEffect} from '../../effects/random-card-effect.js';
 import {ReadyEffect} from '../../effects/ready-effect.js';
 import {RemoveCardEffect} from '../../effects/remove-card-effect.js';
 import {RemoveCountersEffect} from '../../effects/remove-counters-effect.js';
+import {RemoveDamageEffect} from '../../effects/remove-damage-effect.js';
 import {RemoveStatusEffect} from '../../effects/remove-status-effect.js';
 import {RemoveTraitEffect} from '../../effects/remove-trait-effect.js';
 import {RemoveThreatEffect} from '../../effects/remove-threat-effect.js';
@@ -326,6 +330,7 @@ export const EFFECT_MAP = {
     [EFFECT_ADD_TO_ADDITIONAL_ZONE]: AddToAdditionalZoneEffect,
     [EFFECT_ADVANCE_MAIN_SCHEME_STAGE]: AdvanceMainSchemeStageEffect,
     [EFFECT_ADD_SCENARIO_VILLAIN]: AddScenarioVillainEffect,
+    [EFFECT_START_SCENARIO_TRACK]: StartScenarioTrackEffect,
     [EFFECT_START_SCENARIO_SPLIT]: StartScenarioSplitEffect,
     [EFFECT_MERGE_SCENARIO_ZONE]: MergeScenarioZoneEffect,
     [EFFECT_REVEAL_FACEDOWN_UNDER]: RevealFacedownUnderEffect,
@@ -430,6 +435,7 @@ export const EFFECT_MAP = {
     [EFFECT_MOVE_THREAT]: MoveThreatEffect,
     [EFFECT_PLACE_COUNTERS]: PlaceCountersEffect,
     [EFFECT_PLACE_DAMAGE]: PlaceDamageEffect,
+    [EFFECT_REMOVE_DAMAGE]: RemoveDamageEffect,
     [EFFECT_PLACE_THREAT]: PlaceThreatEffect,
     [EFFECT_PREVENT_DEFEAT]: PreventDefeatEffect,
     [EFFECT_PREVENT_CONSEQUENTIAL_DAMAGE]: PreventConsequentialDamageEffect,

@@ -42,7 +42,11 @@ export class ActivateEffect extends Effect {
             match: this.match,
         });
 
-        return ability.resolveAbility(params);
+        return ability.resolveAbility({
+            ...params,
+            preselectedTarget: Boolean(enemySchemeEffect.selectedTarget),
+            selectedTarget: enemySchemeEffect.selectedTarget,
+        });
     }
     execute(params) {
         const {player} = params;

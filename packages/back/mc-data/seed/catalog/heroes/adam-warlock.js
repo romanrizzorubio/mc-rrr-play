@@ -253,6 +253,7 @@ const adamWarlockHero = {
                                             params: {
                                                 target: TARGET_HERO,
                                                 until: TIME_ROUND,
+                                                triggerTarget: TARGET_YOUR_SUPERHERO,
                                                 effect: {
                                                     type: EFFECT_SIMULTANEOUS,
                                                     params: {

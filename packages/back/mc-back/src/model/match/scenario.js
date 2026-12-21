@@ -4,15 +4,18 @@ import {
     DIALOG_LIST,
     MATCH_END_REASON_MAIN_SCHEME_COMPLETED,
     MATCH_END_REASON_VILLAIN_DEFEATED,
+    PRIORITY_FORCED_INTERRUPT,
     PRIORITY_FORCED_RESPONSE,
     TRIGGER_SCENARIO_ADDITIONAL_ZONE_CHANGED,
     TRIGGER_MAIN_SCHEME_COMPLETED,
+    TRIGGER_MAIN_SCHEME_WOULD_COMPLETE,
     TRIGGER_PHASE_ENDS,
 } from 'mc-shared';
 import {PutPlayEffect} from '../../effects/put-play-effect.js';
 import {RevealEncounterEffect} from '../../effects/reveal-encounter-effect.js';
 import {Engine} from '../../engine/engine.js';
 import {checkCondition, path} from '../../engine/utils.js';
+import {defeatCharacterIfLethal} from '../../utils/damage-resolution.js';
 
 import {Deck} from './deck.js';
 import {ScenarioZone} from './scenario-zone.js';
@@ -68,6 +71,10 @@ export class Scenario extends Engine {
         manualVillainProgression = false,
         manualMainSchemeProgression = false,
         separatePlayAreas = false,
+        sharedScenarioTracks = false,
+        defeatVillainsTogether = false,
+        sharedScenarioTracksCenterCardName,
+        sharedScenarioTracksSideSchemesUnderCenterCard = false,
         match,
     }) {
         super();
@@ -87,8 +94,16 @@ export class Scenario extends Engine {
         this.sets = sets;
         this.manualVillainProgression = manualVillainProgression;
         this.finalVillainDefeated = false;
+        this.recheckingSharedVillains = false;
         this.manualMainSchemeProgression = manualMainSchemeProgression;
         this.separatePlayAreas = separatePlayAreas;
+        this.sharedScenarioTracks = sharedScenarioTracks;
+        this.defeatVillainsTogether = defeatVillainsTogether;
+        this.synchronizedVillainDefeatBatch = undefined;
+        this.sharedScenarioTracksCenterCardName =
+            sharedScenarioTracksCenterCardName;
+        this.sharedScenarioTracksSideSchemesUnderCenterCard =
+            sharedScenarioTracksSideSchemesUnderCenterCard;
         this.match = match;
 
         this.deck = null;
@@ -215,6 +230,25 @@ export class Scenario extends Engine {
             this.zones.includes(player.scenarioZone) ?
             player.scenarioZone :
             this.gameZone;
+    }
+    getScenarioTrackZones() {
+        return this.sharedScenarioTracks ?
+            this.zones :
+            [this.gameZone].filter(Boolean);
+    }
+    getActiveScenarioZone() {
+        if (!this.sharedScenarioTracks) {
+            return this.gameZone;
+        }
+
+        return this.zones.find(zone => {
+            const attachedCards = zone.currentScheme?.getAttachedCards?.() ??
+                zone.currentScheme?.attached ??
+                [];
+
+            return attachedCards.some(card =>
+                card.activeVillainForAttachedScheme);
+        }) ?? this.gameZone;
     }
     removeZone(zone) {
         if (!this.zones.includes(zone)) {
@@ -383,16 +417,19 @@ export class Scenario extends Engine {
             checkCondition(card, condition));
     }
     get accelerationIcons() {
-        return this.gameZone.accelerationIcons;
+        return this.getScenarioTrackZones().reduce((total, zone) =>
+            total + zone.accelerationIcons, 0);
     }
     get accelerationTokens() {
-        return this.gameZone.accelerationTokens;
+        return this.getScenarioTrackZones().reduce((total, zone) =>
+            total + zone.accelerationTokens, 0);
     }
     get amplificationIcons() {
-        return this.gameZone.amplificationIcons;
+        return this.getScenarioTrackZones().reduce((total, zone) =>
+            total + zone.amplificationIcons, 0);
     }
     get hasCrisis() {
-        return this.gameZone.hasCrisis;
+        return this.getScenarioTrackZones().some(zone => zone.hasCrisis);
     }
     get hazardIcons() {
         const zones = this.zones?.length ?
@@ -403,7 +440,7 @@ export class Scenario extends Engine {
             total + (zone.hazardIcons ?? 0), 0);
     }
     get mainScheme() {
-        return path(this, 'gameZone.currentScheme.currentSide');
+        return this.getActiveScenarioZone()?.currentScheme?.currentSide;
     }
     getMainSchemeDialogTitle(schemeSide, side) {
         return `${schemeSide.name} (${schemeSide.stage}${side})`;
@@ -412,13 +449,17 @@ export class Scenario extends Engine {
         return 'scenario';
     }
     get schemes() {
-        return this.gameZone.schemes;
+        return this.sharedScenarioTracks ?
+            this.zones.flatMap(zone => zone.schemes) :
+            this.gameZone.schemes;
     }
     get sideSchemes() {
-        return this.gameZone.sideSchemes;
+        return this.sharedScenarioTracks ?
+            this.zones.flatMap(zone => zone.sideSchemes) :
+            this.gameZone.sideSchemes;
     }
     get villain() {
-        return path(this, 'gameZone.currentVillain');
+        return this.getActiveScenarioZone()?.currentVillain;
     }
     discardUntil(condition, removeFromDiscard = false, discardedCards) {
         return this.deck.discardUntil(condition, removeFromDiscard, discardedCards);
@@ -739,6 +780,27 @@ export class Scenario extends Engine {
             return false;
         }
 
+        const completionEffect = {
+            selectedTarget: currentScheme,
+            canceled: false,
+            cancel() {
+                this.canceled = true;
+            },
+        };
+        await this.trigger(
+            PRIORITY_FORCED_INTERRUPT,
+            [TRIGGER_MAIN_SCHEME_WOULD_COMPLETE],
+            {
+                ...params,
+                card: currentScheme,
+                effect: completionEffect,
+                match: this.match,
+            }
+        );
+        if (completionEffect.canceled) {
+            return false;
+        }
+
         currentSide.completed = true;
         const nextScheme = this.mainSchemes[0];
 
@@ -851,6 +913,12 @@ export class Scenario extends Engine {
         this.deck.removeCardFromDeck(card);
     }
     searchCard(condition, player) {
+        if (this.sharedScenarioTracks) {
+            return this.zones
+                .map(zone => zone.searchCard(condition))
+                .find(Boolean);
+        }
+
         const zone = this.getZoneForPlayer(player);
         const villain = zone?.currentVillain;
         const mainScheme = zone?.currentScheme?.currentSide;
@@ -863,10 +931,52 @@ export class Scenario extends Engine {
         return zone?.searchCard(condition);
     }
     searchCards(condition, player) {
-        const zones = player ?
+        const zones = this.sharedScenarioTracks || !player ?
+            this.zones :
+            player ?
             [this.getZoneForPlayer(player)] :
-            this.zones;
+            [];
         return zones.flatMap(zone => zone?.searchCards(condition) ?? []);
+    }
+    isSynchronizedVillainDefeat(villain) {
+        return Boolean(villain) &&
+            this.defeatVillainsTogether &&
+            this.sharedScenarioTracks &&
+            this.zones.some(zone => zone.currentVillain === villain);
+    }
+    async canDefeatVillain(villain) {
+        if (!this.isSynchronizedVillainDefeat(villain)) {
+            return true;
+        }
+
+        const batch = this.synchronizedVillainDefeatBatch;
+        if (batch?.pendingVillains.has(villain)) {
+            const remainingVillains = [...batch.pendingVillains].filter(
+                candidate => candidate.isInPlay
+            );
+            if (!remainingVillains.includes(villain)) {
+                return false;
+            }
+
+            const lives = await Promise.all(remainingVillains.map(
+                candidate => candidate.getLife()
+            ));
+
+            return lives.every(life => life <= 0);
+        }
+
+        const activeVillains = this.zones
+            .map(zone => zone.currentVillain)
+            .filter(candidate => candidate?.isInPlay);
+        if (!activeVillains.includes(villain)) {
+            return true;
+        }
+
+        const lives = await Promise.all(activeVillains.map(
+            candidate => candidate.getLife()
+        ));
+
+        return lives.every(life => life <= 0);
     }
     async announceVillainDefeat(villain, player) {
         await this.openPublicDialog({
@@ -874,6 +984,22 @@ export class Scenario extends Engine {
             title: `${villain.name} ha sido derrotado`,
             data: {
                 card: villain.toObj({player}),
+            },
+        }, player);
+    }
+    async announceVillainsDefeated(villains, player) {
+        if (villains.length === 1) {
+            return this.announceVillainDefeat(villains[0], player);
+        }
+        if (!villains.length) {
+            return;
+        }
+
+        await this.openPublicDialog({
+            dialogType: DIALOG_ENCOUNTERS_REVEAL,
+            title: 'Villanos derrotados',
+            data: {
+                cards: villains.map(villain => villain.toObj({player})),
             },
         }, player);
     }
@@ -892,9 +1018,66 @@ export class Scenario extends Engine {
         if (currentVillain && currentIndex < 0) {
             throw new Error('El Villano actual no pertenece a la lista de la dificultad seleccionada.');
         }
+        const synchronizedDefeat =
+            this.isSynchronizedVillainDefeat(currentVillain);
+        if (synchronizedDefeat &&
+            defeatedVillain &&
+            !await this.canDefeatVillain(currentVillain)) {
+            return;
+        }
 
-        if (currentVillain && !defeatAnnounced) {
+        if (currentVillain && !defeatAnnounced && !synchronizedDefeat) {
             await this.announceVillainDefeat(currentVillain, player);
+        }
+
+        if (this.sharedScenarioTracks && currentVillain) {
+            const ownsDefeatBatch = synchronizedDefeat &&
+                !this.synchronizedVillainDefeatBatch;
+            let batch;
+            if (ownsDefeatBatch) {
+                const activeVillains = this.zones
+                    .map(candidate => candidate.currentVillain)
+                    .filter(candidate => candidate?.isInPlay);
+                const lives = await Promise.all(activeVillains.map(
+                    candidate => candidate.getLife()
+                ));
+                batch = {
+                    pendingVillains: new Set(
+                        activeVillains.filter((_villain, index) =>
+                            lives[index] <= 0)
+                    ),
+                    defeatedVillains: new Set(),
+                };
+                this.synchronizedVillainDefeatBatch = batch;
+            } else {
+                batch = this.synchronizedVillainDefeatBatch;
+            }
+            if (synchronizedDefeat) {
+                batch.defeatedVillains.add(currentVillain);
+            }
+
+            let progressed = false;
+            try {
+                await this.progressSharedVillainTrack({
+                    zone,
+                    currentVillain,
+                    currentIndex,
+                    villains,
+                    player,
+                });
+                progressed = true;
+            } finally {
+                if (ownsDefeatBatch) {
+                    this.synchronizedVillainDefeatBatch = undefined;
+                    if (progressed) {
+                        await this.announceVillainsDefeated(
+                            [...batch.defeatedVillains],
+                            player
+                        );
+                    }
+                }
+            }
+            return;
         }
 
         const hasOtherVillains = this.zones.some(candidate =>
@@ -998,6 +1181,119 @@ export class Scenario extends Engine {
             card: nextVillain,
         });
     }
+    async progressSharedVillainTrack({
+        zone,
+        currentVillain,
+        currentIndex,
+        villains,
+        player,
+    }) {
+        const nextVillain = currentVillain.card?.final ?
+            undefined :
+            villains.slice(currentIndex + 1).find(villain =>
+                villain.name === currentVillain.name);
+
+        if (!nextVillain) {
+            currentVillain.endTriggers();
+            await currentVillain.removeAttached?.();
+            await currentVillain.discardCardsUnder?.();
+            this.match.removeCard(currentVillain);
+            zone.currentVillain = null;
+            zone.villainSequenceComplete = true;
+            await zone.refresh();
+            await this.match.refresh();
+
+            await this.recheckSharedVillains({player});
+            const tracks = this.zones.filter(candidate =>
+                candidate.villainSequenceName);
+            if (tracks.length &&
+                tracks.every(candidate => candidate.villainSequenceComplete)) {
+                await this.winGame();
+            }
+
+            return;
+        }
+
+        if (currentVillain.sides?.length &&
+            currentVillain.sides.length === nextVillain.sides?.length) {
+            nextVillain.selectedSide = currentVillain.selectedSide;
+        }
+
+        nextVillain.owner = this;
+        nextVillain.stunned = currentVillain.stunned;
+        nextVillain.confused = currentVillain.confused;
+        nextVillain.tough = currentVillain.tough;
+        nextVillain.faceDown = currentVillain.faceDown;
+        nextVillain.faceDown.forEach(faceDown => {
+            faceDown.attached = nextVillain;
+        });
+        nextVillain.tuckedCards = currentVillain.tuckedCards;
+        nextVillain.attached = currentVillain.attached;
+        nextVillain.attached.forEach(attached => {
+            attached.attachedTo = nextVillain;
+        });
+        nextVillain.counters = currentVillain.counters;
+        nextVillain.exhausted = currentVillain.exhausted;
+        nextVillain.accelerationTokens = currentVillain.accelerationTokens;
+        if (currentVillain.modifyHitPoints !== undefined) {
+            nextVillain.modifyHitPoints = currentVillain.modifyHitPoints;
+        }
+        currentVillain.endTriggers();
+        zone.addVillain(nextVillain);
+
+        const revealEncounterEffect = new RevealEncounterEffect({
+            selectedTarget: nextVillain,
+            match: this.match,
+        });
+        await revealEncounterEffect.runEffect({player});
+
+        const putPlayEffect = new PutPlayEffect({
+            card: nextVillain,
+            match: this.match,
+        });
+        await putPlayEffect.runEffect({
+            force: true,
+            card: nextVillain,
+            player,
+        });
+        await this.recheckSharedVillains({player});
+    }
+    async recheckSharedVillains({player} = {}) {
+        if (this.recheckingSharedVillains) {
+            return;
+        }
+
+        this.recheckingSharedVillains = true;
+        try {
+            let defeatedVillain;
+            do {
+                defeatedVillain = false;
+                for (const zone of this.zones) {
+                    if (!zone.currentVillain || this.match.gameOverReason) {
+                        continue;
+                    }
+
+                    const defeatParams = {
+                        match: this.match,
+                        player: player ?? this.match.initialPlayer,
+                    };
+                    defeatedVillain = await defeatCharacterIfLethal(
+                        zone.currentVillain,
+                        {
+                            match: this.match,
+                            player: defeatParams.player,
+                            params: defeatParams,
+                        }
+                    );
+                    if (defeatedVillain) {
+                        break;
+                    }
+                }
+            } while (defeatedVillain && !this.match.gameOverReason);
+        } finally {
+            this.recheckingSharedVillains = false;
+        }
+    }
     async winGame() {
         if (this.match.gameOverReason) {
             return;
@@ -1014,11 +1310,24 @@ export class Scenario extends Engine {
             return true;
         }
 
+        if (this.sharedScenarioTracks && villain) {
+            const villains = this.getVillains();
+            const index = villains.indexOf(villain);
+
+            return index >= 0 &&
+                !villains.slice(index + 1).some(candidate =>
+                    candidate.name === villain.name);
+        }
+
         return Boolean(villain) && this.getVillains().at(-1) === villain;
     }
     toObj() {
         const {
             name,
+            sharedScenarioTracks,
+            defeatVillainsTogether,
+            sharedScenarioTracksCenterCardName,
+            sharedScenarioTracksSideSchemesUnderCenterCard,
             villain,
             mainScheme,
             deck,
@@ -1035,6 +1344,10 @@ export class Scenario extends Engine {
         return {
             ...super.toObj(),
             name,
+            sharedScenarioTracks,
+            ...(defeatVillainsTogether ? {defeatVillainsTogether} : {}),
+            sharedScenarioTracksCenterCardName,
+            sharedScenarioTracksSideSchemesUnderCenterCard,
             apart: apart.map(card => {
                 const nemesisOwner = players.find(player =>
                     player.superhero?.nemesis?.includes(card));
@@ -1082,12 +1395,13 @@ export class Scenario extends Engine {
         const scenarioZones = this.zones?.length ?
             this.zones :
             [this.gameZone].filter(Boolean);
+        const activeZone = this.getActiveScenarioZone();
         const [villain, mainScheme, gameZone, zones] = await Promise.all([
             this.villain ?
             this.villain.toObjWithAbilityAvailability(player) :
             null,
-            this.gameZone?.currentScheme ?
-            this.gameZone.currentScheme.toObjWithAbilityAvailability(player) :
+            activeZone?.currentScheme ?
+            activeZone.currentScheme.toObjWithAbilityAvailability(player) :
                 null,
             this.gameZone?.toObjWithAbilityAvailability(player),
                 Promise.all(scenarioZones.map(zone =>

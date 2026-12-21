@@ -57,6 +57,39 @@ describe('encounters reveal dialog', () => {
         );
     });
 
+    test('shows all cards in a synchronized defeat dialog', () => {
+        const dialog = Object.assign(
+            Object.create(McEncountersRevealDialog.prototype),
+            {
+                data: {
+                    cards: [
+                        {
+                            image: 'scenarios/tower-defense/corvus.webp',
+                            name: 'Corvus Glaive',
+                        },
+                        {
+                            image: 'scenarios/tower-defense/proxima.webp',
+                            name: 'Medianoche Próxima',
+                        },
+                    ],
+                },
+                readOnly: false,
+            }
+        );
+        const markup = renderTemplate(dialog.renderContent());
+        const styles = McEncountersRevealDialog.styles
+            .map(style => style.cssText)
+            .join('');
+
+        assert.equal((markup.match(/<mc-card\b/gu) || []).length, 2);
+        assert.ok(markup.includes('name="Corvus Glaive"'));
+        assert.ok(markup.includes('name="Medianoche Próxima"'));
+        assert.match(
+            styles,
+            /\.card-previews\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/su
+        );
+    });
+
     test('shows facedown minions with a player card back', () => {
         const dialog = Object.assign(
             Object.create(McEncountersRevealDialog.prototype),

@@ -212,12 +212,36 @@ export class McScenario extends LitElement {
             </div>
         `;
     }
-    renderSchemes(zone = this.scenario?.gameZone, includeGlobalAreas = true) {
+    renderSideSchemes(cards) {
+        return html`
+            <mc-card-list
+                .cards="${cards}"
+                .player="${this.player}"
+                .dragActivation="${this.dragActivation}"
+                .dragPlayCard="${this.dragPlayCard}"
+                .dragResourcePayment="${this.dragResourcePayment}"
+                basic-activation-type="thwart"
+                show-basic-stats
+                show-threat
+                show-menu-abilities
+                highlight-playable
+                @card-list-select="${this.handleCardSelect.bind(this)}"
+                @card-list-menu-click="${this.handleCardMenuClick.bind(this)}"
+            ></mc-card-list>
+        `;
+    }
+    renderSchemes(
+        zone = this.scenario?.gameZone,
+        includeGlobalAreas = true,
+        excludedEnvironments = [],
+        {includeSideSchemes = true} = {}
+    ) {
         const cards = zone?.cards || [];
         const hasEnvironmentArea = McScenario.hasEnvironmentArea(
             zone,
             this.scenario?.extraDecks,
-            includeGlobalAreas
+            includeGlobalAreas,
+            excludedEnvironments
         ) || (includeGlobalAreas &&
             Object.keys(this.scenario?.additionalZones || {}).length > 0);
 
@@ -228,29 +252,47 @@ export class McScenario extends LitElement {
                     <div class="main-scheme-decks">
                         ${this.renderMainScheme(zone)}
                     </div>
-                    <mc-card-list
-                        .cards="${cards.filter(card =>
-                            card.isSideScheme)}"
-                        .player="${this.player}"
-                        .dragActivation="${this.dragActivation}"
-                        .dragPlayCard="${this.dragPlayCard}"
-                        .dragResourcePayment="${this.dragResourcePayment}"
-                        basic-activation-type="thwart"
-                        show-basic-stats
-                        show-threat
-                        show-menu-abilities
-                        highlight-playable
-                        @card-list-select="${this.handleCardSelect.bind(this)}"
-                        @card-list-menu-click="${this.handleCardMenuClick.bind(this)}"
-                    ></mc-card-list>
+                    ${includeSideSchemes ?
+                        this.renderSideSchemes(
+                            cards.filter(card => card.isSideScheme)
+                        ) :
+                        ''}
                 </div>
-                ${this.renderEnvironments(zone, includeGlobalAreas)}
+                ${this.renderEnvironments(
+                    zone,
+                    includeGlobalAreas,
+                    excludedEnvironments
+                )}
             </div>
         `;
     }
-    renderEnvironments(zone = this.scenario?.gameZone, includeGlobalAreas = true) {
+    renderEnvironmentCards(environments) {
+        return html`
+            <div class="environments">
+                <mc-card-list
+                    .cards="${environments}"
+                    .dragActivation="${this.dragActivation}"
+                    .dragPlayCard="${this.dragPlayCard}"
+                    show-basic-stats
+                    show-damage
+                    show-generic
+                    show-menu-abilities
+                    highlight-playable
+                    @card-list-select="${this.handleCardSelect.bind(this)}"
+                    @card-list-menu-click="${this.handleCardMenuClick.bind(this)}"
+                ></mc-card-list>
+            </div>
+        `;
+    }
+    renderEnvironments(
+        zone = this.scenario?.gameZone,
+        includeGlobalAreas = true,
+        excludedEnvironments = []
+    ) {
         const cards = zone?.cards || [];
-        const environments = cards.filter(card => card.isEnvironment);
+        const environments = cards.filter(card =>
+            card.isEnvironment && !excludedEnvironments.includes(card)
+        );
         const extraDecks = includeGlobalAreas ?
             Object.values(this.scenario?.extraDecks || {}) :
             [];
@@ -265,57 +307,142 @@ export class McScenario extends LitElement {
 
         return html`
             <div class="environment-area">
-                <div class="environments">
-                    <mc-card-list
-                        .cards="${environments}"
-                        .dragActivation="${this.dragActivation}"
-                        .dragPlayCard="${this.dragPlayCard}"
-                        show-basic-stats
-                        show-generic
-                        show-menu-abilities
-                        highlight-playable
-                        @card-list-select="${this.handleCardSelect.bind(this)}"
-                        @card-list-menu-click="${this.handleCardMenuClick.bind(this)}"
-                    ></mc-card-list>
-                </div>
+                ${this.renderEnvironmentCards(environments)}
                 ${extraDecks.length ? this.renderExtraDecks() : ''}
                 ${additionalZones.length ? this.renderAdditionalZones() : ''}
             </div>
         `;
     }
-    static hasEnvironmentArea(zone, extraDecks = {}, includeExtraDecks = true) {
-        return Boolean(zone?.cards?.some(card => card.isEnvironment) ||
-            (includeExtraDecks && Object.keys(extraDecks).length));
+    renderScenarioZoneCards(
+        zone,
+        includeGlobalAreas = true,
+        {
+            centerCard,
+            useCenterCardLayout = false,
+            schemeFirst = false,
+            sideSchemesUnderCenterCard = false,
+        } = {}
+    ) {
+        if (this.scenario?.sharedScenarioTracks && useCenterCardLayout) {
+            const excludedEnvironments = centerCard &&
+                zone?.cards?.includes(centerCard) ?
+                [centerCard] :
+                [];
+            const schemes = this.renderSchemes(
+                zone,
+                includeGlobalAreas,
+                excludedEnvironments,
+                {includeSideSchemes: !sideSchemesUnderCenterCard}
+            );
+            const villain = this.renderVillain(zone);
+
+            return html`
+                <div class="scenario-zone-cards shared-scenario-track">
+                    ${schemeFirst ? schemes : villain}
+                    ${schemeFirst ? villain : schemes}
+                </div>
+            `;
+        }
+
+        return html`
+            <div class="scenario-zone-cards">
+                ${this.renderSchemes(zone, includeGlobalAreas)}
+                ${this.renderVillain(zone)}
+            </div>
+        `;
+    }
+    static hasEnvironmentArea(
+        zone,
+        extraDecks = {},
+        includeExtraDecks = true,
+        excludedEnvironments = []
+    ) {
+        return Boolean(
+            zone?.cards?.some(card =>
+                card.isEnvironment && !excludedEnvironments.includes(card)
+            ) ||
+            (includeExtraDecks && Object.keys(extraDecks).length)
+        );
     }
     renderZones(zones) {
         const generalZone = zones.find(zone =>
             zone.id === this.scenario?.gameZone?.id
         ) ?? zones[0];
+        const centerCardName =
+            this.scenario?.sharedScenarioTracksCenterCardName;
+        const useCenterCardLayout = Boolean(
+            this.scenario?.sharedScenarioTracks &&
+            centerCardName &&
+            zones.length === 2
+        );
+        const centerCard = useCenterCardLayout ?
+            zones.flatMap(zone => zone.cards || []).find(card =>
+                card.isEnvironment && card.name === centerCardName
+            ) :
+            undefined;
+        const sideSchemesUnderCenterCard = Boolean(
+            useCenterCardLayout &&
+            centerCard &&
+            this.scenario?.sharedScenarioTracksSideSchemesUnderCenterCard
+        );
+        const centerSideSchemes = sideSchemesUnderCenterCard ?
+            zones.flatMap(zone => zone.cards || [])
+                .filter(card => card.isSideScheme) :
+            [];
 
         return html`
-            <div class="scenario-zones">
-                ${zones.map(zone => html`
+            <div class="${useCenterCardLayout ?
+                'scenario-zones has-center-card' : 'scenario-zones'}">
+                ${zones.map((zone, index) => html`
                     <section class="scenario-play-area">
                         ${zones.length > 1 ? html`
                             <header class="zone-players">
-                                ${zone.id === this.scenario?.gameZone?.id ?
-                                    'General' :
-                                    (zone.players || []).join(', ')}
+                                ${this.scenario?.sharedScenarioTracks ?
+                                    [
+                                        zone.villain?.name,
+                                        zone.mainScheme?.name,
+                                    ].filter(Boolean).join(' - ') :
+                                    zone.id === this.scenario?.gameZone?.id ?
+                                        'General' :
+                                        (zone.players || []).join(', ')}
                             </header>
                         ` : ''}
-                        <div class="scenario-zone-cards">
-                            ${this.renderSchemes(
-                                zone,
-                                zone === generalZone
-                            )}
-                            ${this.renderVillain(zone)}
-                        </div>
+                        ${this.renderScenarioZoneCards(
+                            zone,
+                            zone === generalZone,
+                            {
+                                centerCard,
+                                useCenterCardLayout,
+                                schemeFirst: useCenterCardLayout && index === 1,
+                                sideSchemesUnderCenterCard,
+                            }
+                        )}
                     </section>
+                    ${useCenterCardLayout && index === 0 && centerCard ?
+                        html`
+                            <div class="shared-track-center-column">
+                                <div class="shared-track-center-card">
+                                    ${this.renderEnvironmentCards([centerCard])}
+                                </div>
+                                ${centerSideSchemes.length ? html`
+                                    <div class="shared-track-center-side-schemes">
+                                        ${this.renderSideSchemes(
+                                            centerSideSchemes
+                                        )}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        ` :
+                        ''}
                 `)}
             </div>
         `;
     }
     getVisibleZones(zones) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return zones;
+        }
+
         const generalZone = zones.find(zone =>
             zone.id === this.scenario?.gameZone?.id) ?? zones[0];
         const playerZone = zones.find(zone =>

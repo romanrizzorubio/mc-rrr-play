@@ -22,8 +22,10 @@ import {
     PRIORITY_RESPONSE,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
+    TARGET_YOUR_SUPERHERO,
     DIALOG_REVEAL_CARDS,
     DIALOG_SELECT_NUMBER,
+    PHASE_VILLAIN,
     TRIGGER_ENEMY_ATTACKS,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_TREACHERY_REVEAL,
@@ -31,13 +33,16 @@ import {
 } from 'mc-shared';
 import {REFRESH_EVENTS} from 'mc-endpoints';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
+import {Engine} from '../../src/engine/engine.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import {MatchFactory} from '../../src/factory/match-factory.js';
 import {CancelEncounterEffect} from '../../src/effects/cancel-encounter-effect.js';
 import {CANCEL_ENCOUNTER_REVEAL} from '../../src/effects/cancel-encounter-constants.js';
 import {DiscardFromDeckEffect} from '../../src/effects/discard-from-deck-effect.js';
 import {MoveToDeckEffect} from '../../src/effects/move-to-deck-effect.js';
+import {PlayRoundEffect} from '../../src/effects/play-round-effect.js';
 import {PlayCardEffect} from '../../src/effects/play-card-effect.js';
+import {FlipEffect} from '../../src/effects/flip-effect.js';
 import {TakeDamageEffect} from '../../src/effects/take-damage-effect.js';
 import {Match} from '../../src/model/match/match.js';
 import {Deck} from '../../src/model/match/deck.js';
@@ -681,22 +686,6 @@ describe('Adam Warlock hero', () => {
                     throw new Error(`Unexpected dialog: ${dialog.dialogType}`);
                 };
 
-                if (classification === CLASSIFICATION_LEADERSHIP) {
-                    const armorVest = catalog.aspects.find(({_id}) =>
-                        _id === 'protection-chaleco-blindado');
-                    assert.ok(armorVest, 'Missing the Armored Vest card.');
-                    await addInPlayCard(
-                        cardsFactory,
-                        player,
-                        match,
-                        armorVest.card,
-                    );
-                    assert.equal(
-                        await superhero.getDefenseValue({match, player}),
-                        3,
-                    );
-                }
-
                 const combatMagic = superhero.sides[1].abilities.find(
                     ({name}) => name === 'Magia de combate',
                 );
@@ -721,7 +710,7 @@ describe('Adam Warlock hero', () => {
                     );
                     assert.equal(
                         await superhero.getDefenseValue({match, player}),
-                        4,
+                        3,
                     );
                     const heroRefresh = refreshEvents.filter(([
                         _matchName,
@@ -731,7 +720,80 @@ describe('Adam Warlock hero', () => {
                         event === REFRESH_EVENTS.card &&
                         card.parentId === superhero.id
                     ).at(-1)?.[2];
-                    assert.equal(heroRefresh?.defense, 4);
+                    assert.equal(heroRefresh?.defense, 3);
+
+                    const [lasting] = match.lasting;
+                    assert.ok(lasting);
+                    assert.equal(lasting.cleanups.length, 3);
+
+                    const canFlip = player.canFlip;
+                    const previousRound = Engine.currentRound;
+                    player.canFlip = async () => true;
+                    const flip = sideIndex => new FlipEffect({
+                        match,
+                        selectedTarget: superhero,
+                        sideIndex,
+                        target: TARGET_YOUR_SUPERHERO,
+                    }).runEffect({match, player});
+
+                    try {
+                        await flip(0);
+                        assert.equal(superhero.isAlterEgo, true);
+
+                        match.phase = PHASE_VILLAIN;
+                        match.playing = true;
+                        match.persist = async () => {};
+                        match.refresh = async () => {};
+                        const round = new PlayRoundEffect({match});
+                        round.villainPhase.runEffect = async () => {};
+                        round.endLimit = async () => {};
+
+                        await round.runEffect({player});
+
+                        assert.equal(
+                            await heroSide.getThwartValue({match, player}),
+                            1,
+                        );
+                        assert.equal(
+                            await heroSide.getAttackValue({match, player}),
+                            1,
+                        );
+                        assert.equal(
+                            await heroSide.getDefenseValue({match, player}),
+                            2,
+                        );
+                        assert.equal(match.lasting.length, 0);
+
+                        await flip(1);
+                        assert.equal(superhero.isHero, true);
+                        assert.equal(
+                            await superhero.getThwartValue({match, player}),
+                            1,
+                        );
+                        assert.equal(
+                            await superhero.getAttackValue({match, player}),
+                            1,
+                        );
+                        assert.equal(
+                            await superhero.getDefenseValue({match, player}),
+                            2,
+                        );
+
+                        const expiredHeroRefresh = refreshEvents.filter(([
+                            _matchName,
+                            event,
+                            card,
+                        ]) =>
+                            event === REFRESH_EVENTS.card &&
+                            card.parentId === superhero.id
+                        ).at(-1)?.[2];
+                        assert.equal(expiredHeroRefresh?.thwart, 1);
+                        assert.equal(expiredHeroRefresh?.attack, 1);
+                        assert.equal(expiredHeroRefresh?.defense, 2);
+                    } finally {
+                        player.canFlip = canFlip;
+                        Engine.currentRound = previousRound;
+                    }
                 } else {
                     assert.equal(ally.damage, 0);
                 }

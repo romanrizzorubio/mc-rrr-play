@@ -262,7 +262,10 @@ describe('Banda Badoon modular encounter set', () => {
             isScheme: true,
             isMainScheme,
             threat: 1,
-            match: {hasCrisis: false},
+            match: {
+                hasCrisis: false,
+                hasCrisisFor: () => false,
+            },
             canRemoveThreat(options) {
                 return SchemeGameCard.prototype.canRemoveThreat.call(this, options);
             },

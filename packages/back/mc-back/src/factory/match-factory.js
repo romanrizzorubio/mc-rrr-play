@@ -106,6 +106,12 @@ export class MatchFactory {
             manualVillainProgression: params.manualVillainProgression,
             manualMainSchemeProgression: params.manualMainSchemeProgression,
             separatePlayAreas: params.separatePlayAreas,
+            sharedScenarioTracks: params.sharedScenarioTracks,
+            defeatVillainsTogether: params.defeatVillainsTogether,
+            sharedScenarioTracksCenterCardName:
+                params.sharedScenarioTracksCenterCardName,
+            sharedScenarioTracksSideSchemesUnderCenterCard:
+                params.sharedScenarioTracksSideSchemesUnderCenterCard,
             match: this.match,
         });
     }

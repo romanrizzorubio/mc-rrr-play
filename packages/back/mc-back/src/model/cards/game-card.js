@@ -718,6 +718,20 @@ export class GameCard extends Engine {
 
         return this.card.unique;
     }
+    get uniqueRuleExempt() {
+        if (this.sides.length) {
+            return this.currentSide.uniqueRuleExempt;
+        }
+
+        return this.card.uniqueRuleExempt;
+    }
+    get activeVillainForAttachedScheme() {
+        if (this.sides.length) {
+            return this.currentSide.activeVillainForAttachedScheme;
+        }
+
+        return this.card.activeVillainForAttachedScheme;
+    }
     get uses() {
         return this.getKeyword(KEYWORD_USES);
     }
@@ -846,7 +860,7 @@ export class GameCard extends Engine {
             !toVictoryDisplay &&
             !asBoost &&
             !this.isPlayerCardInEncounterDeck &&
-            this.card.isPlayerCard &&
+            this.isPlayerCard &&
             this.owner?.deck?.discardPile?.includes(this)) {
             return;
         }
@@ -896,7 +910,7 @@ export class GameCard extends Engine {
 
         let encounterDeck;
 
-        if (this.card.isPlayerCard) {
+        if (this.isPlayerCard) {
             const isPlayerCardInEncounterDeck =
                 this.isPlayerCardInEncounterDeck;
             if (isPlayerCardInEncounterDeck) {
@@ -936,7 +950,7 @@ export class GameCard extends Engine {
                 this.inEncounterDeck = false;
                 this.isResolvingFromEncounterDeck = false;
             }
-        } else if (this.card.isEncounterCard) {
+        } else if (this.isEncounterCard) {
             const wasInPlay = this.isInPlay;
             const extraDeck = !toAdditionalZoneId && wasInPlay && this.isSideScheme &&
                 typeof scenario.getExtraDeckForCard === 'function' ?
@@ -1447,7 +1461,7 @@ export class GameCard extends Engine {
         const attached = new Set([
             ...(this.parent?.attached ?? []),
             ...(this.attached ?? []),
-            ...(this.sides.length ? this.currentSide.attached ?? [] : []),
+            ...this.sides.flatMap(side => side.attached ?? []),
         ]);
 
         return [...attached];

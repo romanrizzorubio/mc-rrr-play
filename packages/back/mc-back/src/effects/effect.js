@@ -379,6 +379,24 @@ export class Effect extends Engine {
         }
 
         const validTarget = await this.getValidTarget(params);
+        if (!this.refreshTarget &&
+            this.target !== undefined &&
+            this.selectedTarget !== undefined &&
+            this.selectedTarget !== null) {
+            const selectedTargets = Array.isArray(this.selectedTarget) ?
+                this.selectedTarget.flat(Infinity) :
+                [this.selectedTarget];
+            const availableTargets = validTarget.flat(Infinity);
+            if (selectedTargets.some(selected =>
+                !availableTargets.some(target =>
+                    target === selected ||
+                    (selected?.id !== undefined &&
+                        target?.id === selected.id)
+                )
+            )) {
+                return false;
+            }
+        }
 
         if (this.selectCount !== undefined &&
             !this.selectUpTo &&

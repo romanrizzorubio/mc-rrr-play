@@ -174,6 +174,183 @@ describe('Scenario component', () => {
         );
     });
 
+    test('centers shared side schemes below the center card between the two main schemes', () => {
+        const tower = {
+            name: 'Torre de los Vengadores',
+            isEnvironment: true,
+        };
+        const otherEnvironment = {
+            name: 'Otro entorno',
+            isEnvironment: true,
+        };
+        const sideSchemeOne = {id: 'side-scheme-1', isSideScheme: true};
+        const sideSchemeTwo = {id: 'side-scheme-2', isSideScheme: true};
+        const zones = [
+            {
+                id: 'track-1',
+                villain: {name: 'Villano 1'},
+                mainScheme: {name: 'Plan 1'},
+                cards: [tower, otherEnvironment, sideSchemeOne],
+            },
+            {
+                id: 'track-2',
+                villain: {name: 'Villano 2'},
+                mainScheme: {name: 'Plan 2'},
+                cards: [sideSchemeTwo],
+            },
+        ];
+        const renderedEnvironmentCards = [];
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {
+                sharedScenarioTracks: true,
+                sharedScenarioTracksCenterCardName: tower.name,
+                sharedScenarioTracksSideSchemesUnderCenterCard: true,
+                gameZone: zones[0],
+                extraDecks: {},
+                additionalZones: {},
+            },
+            renderVillain: zone => `villain-${zone.id}`,
+            renderEnvironmentCards: cards => {
+                renderedEnvironmentCards.push(cards);
+
+                return cards.includes(tower) ? 'tower' : 'other environment';
+            },
+            renderMainScheme: zone => `plan-${zone.id}`,
+        });
+
+        const template = component.renderZones(zones);
+        const [firstZone, secondZone] = template.values[1];
+        const firstTrackCards = firstZone.values[1];
+        const secondTrackCards = secondZone.values[1];
+        const firstScheme = firstTrackCards.values[1];
+        const secondScheme = secondTrackCards.values[0];
+        const centerColumn = firstZone.values[2];
+        const centerSideSchemes = centerColumn.values[1];
+        const sideSchemeList = centerSideSchemes.values[0];
+        const sideSchemesIndex = sideSchemeList.strings.findIndex(part =>
+            part.includes('.cards='));
+        const environmentArea = firstScheme.values.find(value =>
+            value?.strings?.join('').includes('class="environment-area"')
+        );
+
+        assert.equal(template.values[0], 'scenario-zones has-center-card');
+        assert.deepEqual(renderedEnvironmentCards, [
+            [otherEnvironment],
+            [tower],
+        ]);
+        assert.equal(firstTrackCards.values[0], 'villain-track-1');
+        assert.equal(secondTrackCards.values[1], 'villain-track-2');
+        assert.equal(firstScheme.values[1], 'plan-track-1');
+        assert.equal(secondScheme.values[1], 'plan-track-2');
+        assert.match(centerColumn.strings.join(''), /shared-track-center-card/);
+        assert.equal(centerColumn.values[0], 'tower');
+        assert.equal(firstScheme.values[0], 'schemes has-environment-area');
+        assert.equal(environmentArea.values[0], 'other environment');
+        assert.deepEqual(
+            sideSchemeList.values[sideSchemesIndex],
+            [sideSchemeOne, sideSchemeTwo]
+        );
+        assert.equal(firstScheme.strings.join('').includes('<mc-card-list'), false);
+        assert.equal(secondScheme.strings.join('').includes('<mc-card-list'), false);
+        assert.match(centerColumn.strings.join(''), /shared-track-center-column/);
+        assert.match(
+            centerSideSchemes.strings.join(''),
+            /shared-track-center-side-schemes/
+        );
+        assert.match(
+            scenarioStyles.cssText,
+            /\.scenario-zone-cards\.shared-scenario-track\s*\{[^}]*display:\s*flex;[^}]*gap:\s*4px;/
+        );
+        assert.match(
+            scenarioStyles.cssText,
+            /\.scenario-zones\.has-center-card\s*\{[^}]*align-items:\s*flex-start;[^}]*justify-content:\s*space-between;[^}]*gap:\s*24px;/
+        );
+        assert.match(
+            scenarioStyles.cssText,
+            /\.shared-track-center-column\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*center;/su
+        );
+        assert.match(
+            scenarioStyles.cssText,
+            /\.shared-track-center-side-schemes\s*\{[^}]*justify-content:\s*center;/su
+        );
+    });
+
+    test('keeps side schemes on their tracks without the center-card option', () => {
+        const tower = {
+            name: 'Torre de los Vengadores',
+            isEnvironment: true,
+        };
+        const sideSchemeOne = {id: 'side-scheme-1', isSideScheme: true};
+        const sideSchemeTwo = {id: 'side-scheme-2', isSideScheme: true};
+        const zones = [
+            {id: 'track-1', cards: [tower, sideSchemeOne]},
+            {id: 'track-2', cards: [sideSchemeTwo]},
+        ];
+        const renderedSideSchemes = [];
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {
+                sharedScenarioTracks: true,
+                sharedScenarioTracksCenterCardName: tower.name,
+                extraDecks: {},
+                additionalZones: {},
+            },
+            renderVillain: () => 'villain',
+            renderMainScheme: () => 'main scheme',
+            renderEnvironmentCards: () => 'tower',
+            renderSideSchemes: cards => {
+                renderedSideSchemes.push(cards);
+
+                return 'side schemes';
+            },
+        });
+
+        component.renderZones(zones);
+
+        assert.deepEqual(renderedSideSchemes, [
+            [sideSchemeOne],
+            [sideSchemeTwo],
+        ]);
+    });
+
+    test('keeps the default layout when no shared-track center card is configured', () => {
+        const zone = {id: 'track-1', cards: [{isEnvironment: true}]};
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {sharedScenarioTracks: true},
+            renderVillain: () => 'villain',
+            renderSchemes: () => 'schemes',
+        });
+
+        const template = component.renderScenarioZoneCards(zone);
+
+        assert.match(template.strings.join(''), /class="scenario-zone-cards"/);
+        assert.doesNotMatch(
+            template.strings.join(''),
+            /class="scenario-zone-cards shared-scenario-track"/
+        );
+        assert.deepEqual(template.values, ['schemes', 'villain']);
+    });
+
+    test('shows damage labels on scenario environment cards', () => {
+        const tower = {
+            id: 'avengers-tower',
+            name: 'Torre de los Vengadores',
+            isEnvironment: true,
+            damage: 2,
+        };
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {extraDecks: {}, additionalZones: {}},
+        });
+
+        const template = component.renderEnvironments({cards: [tower]}, false);
+        const environmentCards = template.values[0];
+        const cardsIndex = environmentCards.strings.findIndex(part =>
+            part.includes('.cards='));
+
+        assert.ok(cardsIndex >= 0);
+        assert.deepEqual(environmentCards.values[cardsIndex], [tower]);
+        assert.match(environmentCards.strings.join(''), /\bshow-damage\b/);
+    });
+
     test('shows the shared Victory Display beside the encounter deck and opens its view', () => {
         const cards = [{id: 'victory-card-1'}, {id: 'victory-card-2'}];
         const removedCards = [{id: 'removed-card'}];
@@ -316,9 +493,9 @@ describe('Scenario component', () => {
         });
 
         const template = component.renderZones(zones);
-        const zoneTemplates = template.values[0];
+        const zoneTemplates = template.values[1];
 
-        assert.match(template.strings.join(''), /class="scenario-zones"/);
+        assert.equal(template.values[0], 'scenario-zones');
         assert.equal(zoneTemplates.length, 2);
         for (const zoneTemplate of zoneTemplates) {
             assert.match(
@@ -326,15 +503,15 @@ describe('Scenario component', () => {
                 /class="zone-players"/
             );
             assert.match(
-                zoneTemplate.strings.join(''),
+                zoneTemplate.values[1].strings.join(''),
                 /class="scenario-zone-cards"/
             );
-            assert.equal(zoneTemplate.values[2], 'villain');
+            assert.equal(zoneTemplate.values[1].values[1], 'villain');
             assert.equal(
-                zoneTemplate.values[1].values[0],
+                zoneTemplate.values[1].values[0].values[0],
                 'schemes has-environment-area'
             );
-            assert.ok(zoneTemplate.values[1].values.some(value =>
+            assert.ok(zoneTemplate.values[1].values[0].values.some(value =>
                 typeof value === 'string' && value.endsWith('environments')
             ));
         }
@@ -342,6 +519,52 @@ describe('Scenario component', () => {
             ['zone-1', true],
             ['zone-2', false],
         ]);
+    });
+
+    test('shows every shared scenario track, including its villain and scheme label', () => {
+        const zones = [
+            {
+                id: 'scenario-zone-1',
+                players: ['Hulka'],
+                villain: {name: 'Medianoche Próxima'},
+                mainScheme: {name: 'Bajo asedio'},
+                cards: [],
+            },
+            {
+                id: 'scenario-zone-2',
+                players: [],
+                villain: {name: 'Corvus Glaive'},
+                mainScheme: {name: 'Los ejércitos de Thanos'},
+                cards: [],
+            },
+        ];
+        const component = Object.assign(Object.create(McScenario.prototype), {
+            scenario: {
+                sharedScenarioTracks: true,
+                gameZone: zones[0],
+                zones,
+                extraDecks: {},
+            },
+            player: {name: 'Hulka', scenarioZoneId: zones[0].id},
+            renderDeck: () => 'encounter deck',
+            renderEncounterArea: () => 'encounter area',
+            renderSchemes: zone => `${zone.id} schemes`,
+            renderEnvironments: () => '',
+            renderVillain: () => 'villain',
+        });
+
+        assert.deepEqual(component.getVisibleZones(zones), zones);
+        const template = component.render();
+
+        assert.equal(template.values[0], 'encounter area');
+        const renderedZones = template.values[1];
+        const zoneTemplates = renderedZones.values[1];
+
+        assert.equal(zoneTemplates.length, 2);
+        assert.equal(zoneTemplates[0].values[0].values[0],
+            'Medianoche Próxima - Bajo asedio');
+        assert.equal(zoneTemplates[1].values[0].values[0],
+            'Corvus Glaive - Los ejércitos de Thanos');
     });
 
     test('centers the scheme in split zones without an environment area', () => {
@@ -353,14 +576,15 @@ describe('Scenario component', () => {
             renderVillain: () => 'villain',
         });
 
-        const zoneTemplate = component.renderZones([zone]).values[0][0];
-        const schemesTemplate = zoneTemplate.values[1];
+        const zoneTemplate = component.renderZones([zone]).values[1][0];
+        const cardsTemplate = zoneTemplate.values[1];
+        const schemesTemplate = cardsTemplate.values[0];
 
         assert.match(
-            zoneTemplate.strings.join(''),
+            cardsTemplate.strings.join(''),
             /class="scenario-zone-cards"/
         );
-        assert.equal(zoneTemplate.values[2], 'villain');
+        assert.equal(cardsTemplate.values[1], 'villain');
         assert.equal(schemesTemplate.values[0], 'schemes');
     });
 
@@ -380,12 +604,15 @@ describe('Scenario component', () => {
             renderMainScheme: () => 'main scheme',
         });
         const template = component.renderSchemes(zone);
+        const sideSchemesTemplate = template.values.find(value =>
+            value?.strings?.join('').includes('highlight-playable')
+        );
 
-        assert.match(template.strings.join(''), /highlight-playable/);
-        const cardsIndex = template.strings.findIndex(part =>
+        assert.ok(sideSchemesTemplate);
+        const cardsIndex = sideSchemesTemplate.strings.findIndex(part =>
             part.includes('.cards='));
 
-        assert.deepEqual(template.values[cardsIndex], [sideScheme]);
+        assert.deepEqual(sideSchemesTemplate.values[cardsIndex], [sideScheme]);
     });
 
     test('forwards a side-scheme menu selection to the match as an ability', () => {
@@ -403,11 +630,15 @@ describe('Scenario component', () => {
         component.dispatchEvent = event => events.push(event);
 
         const template = component.renderSchemes({cards: [card]});
-        const menuClickIndex = template.strings.findIndex(part =>
+        const sideSchemesTemplate = template.values.find(value =>
+            value?.strings?.join('').includes('@card-list-menu-click=')
+        );
+        assert.ok(sideSchemesTemplate);
+        const menuClickIndex = sideSchemesTemplate.strings.findIndex(part =>
             part.includes('@card-list-menu-click='));
 
         assert.notEqual(menuClickIndex, -1);
-        const handleMenuClick = template.values[menuClickIndex];
+        const handleMenuClick = sideSchemesTemplate.values[menuClickIndex];
         assert.equal(typeof handleMenuClick, 'function');
         handleMenuClick({
             detail: {card, ability: 1},
@@ -476,20 +707,19 @@ describe('Scenario component', () => {
     test('scenario environments render generic counters and highlight playable cards', () => {
         const environment = {isEnvironment: true, playable: true};
         const sideScheme = {isSideScheme: true};
-        const template = McScenario.prototype.renderEnvironments.call({
+        const component = Object.assign(Object.create(McScenario.prototype), {
             scenario: {
                 gameZone: {
                     cards: [environment, sideScheme],
                 },
             },
-            renderExtraDecks: () => '',
-            handleCardSelect() {},
-            handleCardMenuClick() {},
         });
+        const template = component.renderEnvironments();
+        const environmentCards = template.values[0];
 
-        assert.deepEqual(template.values[0], [environment]);
-        assert.match(template.strings.join(''), /show-generic/);
-        assert.match(template.strings.join(''), /highlight-playable/);
+        assert.deepEqual(environmentCards.values[0], [environment]);
+        assert.match(environmentCards.strings.join(''), /show-generic/);
+        assert.match(environmentCards.strings.join(''), /highlight-playable/);
     });
 
     test('forwards environment action selections and menu clicks to the match', () => {
@@ -518,15 +748,16 @@ describe('Scenario component', () => {
             events: [],
         });
         const template = component.renderEnvironments();
-        const selectIndex = template.strings.findIndex(part =>
+        const environmentCards = template.values[0];
+        const selectIndex = environmentCards.strings.findIndex(part =>
             part.includes('@card-list-select='));
-        const menuClickIndex = template.strings.findIndex(part =>
+        const menuClickIndex = environmentCards.strings.findIndex(part =>
             part.includes('@card-list-menu-click='));
 
         assert.notEqual(selectIndex, -1);
         assert.notEqual(menuClickIndex, -1);
-        template.values[selectIndex]({detail: {card}});
-        template.values[menuClickIndex]({
+        environmentCards.values[selectIndex]({detail: {card}});
+        environmentCards.values[menuClickIndex]({
             detail: {card, ability: 0},
             stopPropagation() {},
         });
@@ -559,12 +790,15 @@ describe('Scenario component', () => {
             value?.strings?.join('').includes('class="environment-area"')
         );
         assert.ok(environmentTemplate);
+        const environmentsTemplate = environmentTemplate.values.find(value =>
+            value?.strings?.join('').includes('class="environments"')
+        );
         const extraDecksTemplate = environmentTemplate.values.find(value =>
             value?.strings?.join('').includes('class="extra-decks"')
         );
 
         assert.equal(schemesTemplate.values[0], 'schemes has-environment-area');
-        assert.match(environmentTemplate.strings.join(''), /class="environments"/);
+        assert.ok(environmentsTemplate);
         assert.ok(extraDecksTemplate);
         const deckTemplate = extraDecksTemplate.values[0][0];
         const getBoundProperty = property => {
@@ -718,10 +952,11 @@ describe('Scenario component', () => {
             renderMainScheme: () => 'main scheme',
             renderVillain: () => 'villain',
         });
-        const zoneTemplates = component.renderZones(zones).values[0];
+        const zoneTemplates = component.renderZones(zones).values[1];
 
         assert.deepEqual(
-            zoneTemplates.map(zoneTemplate => zoneTemplate.values[1].values[0]),
+            zoneTemplates.map(zoneTemplate =>
+                zoneTemplate.values[1].values[0].values[0]),
             ['schemes', 'schemes has-environment-area']
         );
     });

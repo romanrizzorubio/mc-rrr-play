@@ -13,6 +13,7 @@ export const CALC_MULTIPLY_2 = 'multiply-2';
 export const CALC_PRINTED_RESOURCES = 'printed-resources';
 export const CALC_RECOVERY = 'recovery';
 export const CALC_RESOURCES = 'resources';
+export const CALC_SCHEME = 'scheme';
 export const CALC_SUM = 'sum';
 export const CALC_STAGE = 'stage';
 export const CALC_THWART = 'thwart';

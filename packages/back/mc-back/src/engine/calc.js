@@ -17,6 +17,7 @@ import {
     CALC_PRINTED_RESOURCES,
     CALC_RECOVERY,
     CALC_SUM,
+    CALC_SCHEME,
     CALC_STAGE,
     CALC_THWART,
     CLASSIFICATION_AGGRESSION,
@@ -287,6 +288,36 @@ const CALCULATION_MAP = {
             );
         }
         return source.getRecoveryValue(params);
+    },
+    [CALC_SCHEME]: (source, {target}, params) => {
+        if (Array.isArray(source)) {
+            return Promise.all(source.map(async character => {
+                if (!character ||
+                    typeof character.getSchemeValue !== 'function') {
+                    throw new Error(
+                        `CALC_SCHEME requiere personajes con PLA calculable en "${target}".`
+                    );
+                }
+
+                const scheme = await character.getSchemeValue(params);
+                if (!Number.isFinite(scheme)) {
+                    throw new TypeError(
+                        `CALC_SCHEME requiere valores de PLA numéricos en "${target}".`
+                    );
+                }
+
+                return scheme;
+            })).then(schemes =>
+                schemes.reduce((total, scheme) => total + scheme, 0));
+        }
+
+        if (!source || typeof source.getSchemeValue !== 'function') {
+            throw new Error(
+                `No se encontró un personaje con PLA calculable en "${target}".`
+            );
+        }
+
+        return source.getSchemeValue(params);
     },
     [CALC_THWART]: (source, {target}, params) => {
         if (!source || typeof source.getThwartValue !== 'function') {

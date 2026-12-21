@@ -99,7 +99,7 @@ Si un efecto compuesto y varios hijos comparten el mismo selector, define el `ta
 | `TARGET_YOUR_HERO` | El lado héroe del jugador actual, solo si está en forma de héroe. |
 | `TARGET_MINION` | Todos los esbirros; selecciona uno si hay varios. |
 | `TARGET_ALL_MINIONS` | Todos los esbirros; resuelve todos los resultados sin selección. |
-| `TARGET_VILLAIN` | El villano, filtrado por `condition` cuando se configure. |
+| `TARGET_VILLAIN` | El Villano activo para cartas de Encuentro; en escenarios con pistas compartidas, las cartas de jugador permiten elegir entre los Villanos actualmente en juego. Se filtra por `condition` cuando se configure. |
 
 ### Cartas del jugador (`targets/player-controlled.js`)
 

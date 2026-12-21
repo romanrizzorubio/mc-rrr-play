@@ -5,14 +5,25 @@ import {
 } from 'mc-shared';
 
 import {Calc} from '../engine/calc.js';
-import {getMainSchemeFor} from '../utils/match-zone-utils.js';
+import {
+    getMainSchemeFor,
+    getScenarioZoneForCard,
+} from '../utils/match-zone-utils.js';
 import {EnemyActivationEffect} from './enemy-activation-effect.js';
 import {PlaceThreatEffect} from './place-threat-effect.js';
 
 export class EnemySchemeEffect extends EnemyActivationEffect {
     constructor(params = {}) {
+        const villainZone = params.match?.scenario?.sharedScenarioTracks &&
+            params.enemy?.isVillain ?
+            getScenarioZoneForCard(params.match, params.enemy) :
+            undefined;
+        const selectedTarget = params.selectedTarget ??
+            villainZone?.currentScheme?.currentSide;
+
         super({
             ...params,
+            ...(selectedTarget ? {selectedTarget} : {}),
             isScheme: true,
             target: params.target ?? TARGET_MAIN_SCHEME,
         });

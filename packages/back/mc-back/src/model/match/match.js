@@ -101,11 +101,11 @@ export class Match extends Engine {
         return this.enemies.concat(this.friends);
     }
     get enemies() {
-        const enemies = this.minions;
+        const villains = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.map(zone => zone.currentVillain) :
+            [this.scenario?.villain];
 
-        enemies.push(this.scenario.villain);
-
-        return enemies;
+        return [...new Set([...this.minions, ...villains].filter(Boolean))];
     }
     get friends() {
         let friends = [];
@@ -226,6 +226,10 @@ export class Match extends Engine {
         return !eventZone || sourceZone === eventZone;
     }
     getMainSchemeFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.mainScheme;
+        }
+
         const zone = this.getScenarioZone(player);
         return zone?.currentScheme?.currentSide ??
             zone?.mainScheme?.currentSide ??
@@ -235,6 +239,10 @@ export class Match extends Engine {
             this.scenario?.schemes?.find(scheme => scheme.isMainScheme);
     }
     getVillainFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.villain;
+        }
+
         const zone = this.getScenarioZone(player);
         const villain = zone?.currentVillain ?? zone?.villain;
         if (villain || this.scenario?.separatePlayAreas) {
@@ -244,6 +252,10 @@ export class Match extends Engine {
         return this.scenario?.villain;
     }
     getSchemesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.schemes;
+        }
+
         const zone = this.getScenarioZone(player);
         if (Array.isArray(zone?.schemes)) {
             return zone.schemes;
@@ -254,6 +266,10 @@ export class Match extends Engine {
             this.scenario?.schemes ?? [];
     }
     getSideSchemesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.sideSchemes;
+        }
+
         const zone = this.getScenarioZone(player);
         if (Array.isArray(zone?.sideSchemes)) {
             return zone.sideSchemes;
@@ -281,12 +297,22 @@ export class Match extends Engine {
     getMinionsFor(player) {
         const engagedMinions = this.getPlayersFor(player).flatMap(zonePlayer =>
             zonePlayer.minions ?? []);
-        const scenarioMinions = this.getScenarioZone(player)?.inPlayCards
-            ?.filter(card => card.isMinion) ?? [];
+        const scenarioZones = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones :
+            [this.getScenarioZone(player)].filter(Boolean);
+        const scenarioMinions = scenarioZones.flatMap(zone =>
+            (zone.inPlayCards ?? []).filter(card => card.isMinion));
 
         return [...new Set([...engagedMinions, ...scenarioMinions])];
     }
     getEnemiesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return [...new Set([
+                ...this.getMinionsFor(player),
+                ...this.scenario.zones.map(zone => zone.currentVillain),
+            ])].filter(Boolean);
+        }
+
         if (!this.scenario?.separatePlayAreas) {
             return [...new Set([
                 ...this.enemies,
@@ -310,6 +336,9 @@ export class Match extends Engine {
         if (!player) {
             return this.inPlayCards;
         }
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.inPlayCards;
+        }
 
         const zone = this.getScenarioZone(player);
         const cards = [
@@ -327,12 +356,22 @@ export class Match extends Engine {
         return this.hazardIcons;
     }
     getAccelerationIconsFor(player) {
-        return (this.getScenarioZone(player)?.accelerationIcons ?? 0) +
+        const scenarioIcons = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.accelerationIcons, 0) :
+            (this.getScenarioZone(player)?.accelerationIcons ?? 0);
+
+        return scenarioIcons +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.accelerationIcons, 0);
     }
     getAccelerationTokensFor(player) {
-        return (this.getScenarioZone(player)?.accelerationTokens ?? 0) +
+        const scenarioTokens = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.accelerationTokens, 0) :
+            (this.getScenarioZone(player)?.accelerationTokens ?? 0);
+
+        return scenarioTokens +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.accelerationTokens, 0);
     }
@@ -341,12 +380,21 @@ export class Match extends Engine {
             this.getAccelerationTokensFor(player);
     }
     getAmplificationIconsFor(player) {
-        return (this.getScenarioZone(player)?.amplificationIcons ?? 0) +
+        const scenarioIcons = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.amplificationIcons, 0) :
+            (this.getScenarioZone(player)?.amplificationIcons ?? 0);
+
+        return scenarioIcons +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.amplificationIcons, 0);
     }
     hasCrisisFor(player) {
-        return Boolean(this.getScenarioZone(player)?.hasCrisis) ||
+        const scenarioHasCrisis = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.some(zone => zone.hasCrisis) :
+            Boolean(this.getScenarioZone(player)?.hasCrisis);
+
+        return scenarioHasCrisis ||
             this.getPlayersFor(player).some(zonePlayer => zonePlayer.hasCrisis);
     }
     get match() {
@@ -732,11 +780,18 @@ export class Match extends Engine {
             card.controller?.scenarioZone ??
             card.owner?.scenarioZone ??
             this.getScenarioZone();
-        const zonePlayers = zone?.players ?? this.players;
+        const scenarioZones = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones :
+            [zone].filter(Boolean);
+        const zonePlayers = this.scenario?.sharedScenarioTracks ?
+            this.players :
+            zone?.players ?? this.players;
         const cardsInPlay = [
-            zone?.currentVillain,
-            zone?.currentScheme,
-            ...(zone?.cards ?? []),
+            ...scenarioZones.flatMap(scenarioZone => [
+                scenarioZone.currentVillain,
+                scenarioZone.currentScheme,
+                ...(scenarioZone.cards ?? []),
+            ]),
             ...zonePlayers.flatMap(player => [
                 player.superhero,
                 ...player.gameZone.cards,
