@@ -18,6 +18,7 @@ import {LastingAbility} from '../abilities/misc/lasting-ability.js';
 import {Activation} from '../activations/activation.js';
 import {Delayed} from '../engine/delayed.js';
 import {Effect} from '../effects/effect.js';
+import {PayPrintedCostEffect} from '../effects/pay-printed-cost-effect.js';
 import {Calc} from '../engine/calc.js';
 import {Engine} from '../engine/engine.js';
 import {Lasting} from '../engine/lasting.js';
@@ -126,6 +127,10 @@ const modelTypes = [
 
 modelTypes.forEach(ModelType => registerSnapshotType(ModelType));
 
+registerSnapshotType(PayPrintedCostEffect, {
+    ignoredProperties: ['resourceCostSession'],
+});
+
 registerSnapshotType(Match, {
     ignoredProperties: [
         'activationsFactory',
@@ -137,6 +142,8 @@ registerSnapshotType(Match, {
         match.mc = mc;
         match.id ??= match.name;
         match.expert ??= false;
+        match.removedCards ??= [];
+        match.victoryDisplay ??= [];
         match.initializing = false;
         new MatchFactory(match);
 
@@ -173,6 +180,8 @@ registerSnapshotType(Player, {
 
 registerSnapshotType(Scenario, {
     restore: scenario => {
+        scenario.additionalZones ??= {};
+        scenario.apart ??= [];
         const villains = scenario.getVillains();
         if (scenario.match?.playing &&
             (!Array.isArray(villains) ||

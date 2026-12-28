@@ -3,6 +3,7 @@ import {MongoClient} from 'mongodb';
 import {
     CARD_TYPE_ALTEREGO,
     CARD_TYPE_HERO,
+    ASPECT_IDS,
     CLASSIFICATION_BASIC,
     validatePlayerDeck,
 } from 'mc-shared';
@@ -37,6 +38,20 @@ const collectionNames = {
 };
 
 export class MongoDataStore {
+    static getPreconAspect(config) {
+        const aspects = [...new Set((config?.precon || [])
+            .map(({aspect}) => aspect)
+            .filter(aspect => typeof aspect === 'string' &&
+                aspect &&
+                aspect !== CLASSIFICATION_BASIC))];
+        const aspectCount = config?.deckBuildingRules?.aspectCount ?? 1;
+
+        return aspects.length ?
+            aspectCount > 1 ?
+                aspects.slice(0, aspectCount) :
+                aspects[0] :
+            undefined;
+    }
     constructor({
         clientFactory = uri => new MongoClient(uri),
         catalogLoader = loadCatalog,
@@ -281,16 +296,13 @@ export class MongoDataStore {
                     name: 1,
                     folder: 1,
                     'config.precon.aspect': 1,
+                    'config.deckBuildingRules.aspectCount': 1,
                 },
             })
             .sort({order: 1})
             .toArray()
             .then(heroes => heroes.map(({_id, config, ...hero}) => {
-                const preconAspect = config?.precon?.find(({aspect}) =>
-                    typeof aspect === 'string' &&
-                    aspect &&
-                    aspect !== CLASSIFICATION_BASIC
-                )?.aspect;
+                const preconAspect = MongoDataStore.getPreconAspect(config);
 
                 return {
                     id: _id,
@@ -394,9 +406,7 @@ export class MongoDataStore {
     async getHeroConfig(id) {
         const config = await this._getConfig(collectionNames.heroes, id);
         const precon = [];
-        const selectedAspect = config.precon.find(({aspect}) =>
-            typeof aspect === 'string' && aspect &&
-            aspect !== CLASSIFICATION_BASIC);
+        const preconAspect = MongoDataStore.getPreconAspect(config);
 
         for (const entry of config.precon) {
             if (!Array.isArray(entry.cardRefs)) {
@@ -433,7 +443,7 @@ export class MongoDataStore {
 
         return {
             ...config,
-            ...(selectedAspect ? {aspect: selectedAspect.aspect} : {}),
+            ...(preconAspect ? {aspect: preconAspect} : {}),
             precon,
         };
     }
@@ -509,11 +519,6 @@ export class MongoDataStore {
 
             return summarizeCard(card, {id: _id, ...category});
         });
-        const aspectIds = [...new Set(cardRecords
-            .map(({aspect}) => aspect)
-            .filter(aspect => typeof aspect === 'string' &&
-                aspect !== CLASSIFICATION_BASIC))];
-
         return {
             hero: {
                 id: hero._id,
@@ -526,7 +531,7 @@ export class MongoDataStore {
                 fixedCards,
                 identities,
             },
-            aspects: aspectIds.map(id => ({id})),
+            aspects: ASPECT_IDS.map(id => ({id})),
             cards,
             precon,
         };

@@ -1,3 +1,5 @@
+import {KEYWORD_STALWART} from 'mc-shared';
+
 import {DealConsequencialDamageEffect} from '../../effects/deal-consequencial-damage-effect.js';
 import {BasicActivationCost} from '../../model/costs/basic-activation-cost.js';
 import {Ability} from '../core/ability.js';
@@ -12,7 +14,7 @@ export class BasicAbility extends Ability {
         this.isBasic = true;
         this.preventConsequentialDamage = false;
     }
-    applyConsequencial(params, damage) {
+    applyConsequential(params, damage) {
         const dealConsequencialDamageEffect = new DealConsequencialDamageEffect({
             ability: this,
             character: this.card,
@@ -29,6 +31,14 @@ export class BasicAbility extends Ability {
 
         return parent?.sides?.includes(card) ?
             parent.currentSide :
+            card;
+    }
+    getCurrentCharacter() {
+        const card = this.getCurrentCard();
+        const parent = card?.parent;
+
+        return parent?.sides?.includes(card) ?
+            parent :
             card;
     }
     syncEffectConfigurationFromCurrentSide() {
@@ -62,6 +72,10 @@ export class BasicAbility extends Ability {
             (activationTarget ||
                 (!abilityParams.preselectedTarget &&
                     !abilityParams.fixedPreselectedTarget))) {
+            if (typeof card?.getKeywordValue === 'function') {
+                await card.getKeywordValue(KEYWORD_STALWART, abilityParams);
+            }
+
             const statusReplacesActivation =
                 (this.isAttack && card?.isStunned) ||
                 (this.isThwart && card?.isConfused);
@@ -114,7 +128,7 @@ export class BasicAbility extends Ability {
 
         if (this.resolved && card.isAlly && card.isInPlay &&
             !this.preventConsequentialDamage) {
-            await this.applyConsequencial(params);
+            await this.applyConsequential(params);
         }
     }
 }

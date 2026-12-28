@@ -29,11 +29,11 @@ export class CycleEffect extends Effect {
                 });
             }
         } else if (selectedTarget.isPlayerExtraDeck) {
-            selectedTarget.cycle();
+            await selectedTarget.cycle();
         }
 
         if (!selectedTarget.isPlayerExtraDeck) {
-            selectedTarget.cycle();
+            await selectedTarget.cycle();
         }
         selectedTarget.refresh();
     }

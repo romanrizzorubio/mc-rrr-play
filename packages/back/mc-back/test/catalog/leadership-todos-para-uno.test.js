@@ -211,10 +211,10 @@ describe('Todos para uno', () => {
         assert.equal(typeof ability.effect.canRun, 'function');
     });
 
-    test('adds one damage per ready Avenger exhausted, including a choice of zero', async () => {
+    test('adds one damage per ready Avenger exhausted', async () => {
         for (const {selectedCount, expectedDamage} of [
             {selectedCount: 2, expectedDamage: 5},
-            {selectedCount: 0, expectedDamage: 3},
+            {selectedCount: 1, expectedDamage: 4},
         ]) {
             const context = await createContext(selectedCount);
             const {
@@ -278,5 +278,30 @@ describe('Todos para uno', () => {
             });
             assert.equal(enemy.damage, expectedDamage);
         }
+    });
+
+    test('does not continue when no Avenger is selected', async () => {
+        const {ability, enemy, gameCard, match, player} = await createContext(0);
+        const {effect} = ability;
+        effect.selectedTarget = enemy;
+        let damageResolved = false;
+        effect.effects[1].execute = async () => {
+            damageResolved = true;
+        };
+
+        await assert.rejects(
+            effect.runEffect({
+                ability,
+                card: gameCard,
+                effects: effect.effects,
+                match,
+                player,
+            }),
+            /La selección múltiple de objetivos no es válida/
+        );
+
+        assert.equal(match.selectionDialog.data.minCount, 1);
+        assert.equal(damageResolved, false);
+        assert.equal(enemy.damage, 0);
     });
 });

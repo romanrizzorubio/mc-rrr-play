@@ -119,6 +119,7 @@ describe('restricted card play limit', () => {
         };
         const match = {
             isUniqueCard: () => false,
+            triggerCards: {},
             async openDialog(dialog) {
                 dialogs.push(dialog);
 
@@ -142,4 +143,5 @@ describe('restricted card play limit', () => {
         assert.equal(dialogs[0].dialogType, DIALOG_MAX_CARDS);
         assert.equal(dialogs[0].showCancel, true);
     });
+
 });

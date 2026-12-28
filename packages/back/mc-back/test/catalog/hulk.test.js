@@ -54,7 +54,7 @@ import {
     TRAIT_SUPERPOWER,
     TRAIT_THWART,
     TRIGGER_PLAYER_TURN_END,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
     TRIGGER_YOUR_HERO_GET_ATTACK,
@@ -416,7 +416,13 @@ describe('Hulk card tests', () => {
             },
         });
         assert.equal(immovableRetaliate.type, ABILITY_CONSTANT);
-        assert.equal(immovableRetaliate.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(
+            immovableRetaliate.params.trigger,
+            TRIGGER_CHARACTER_GET_RETALIATE
+        );
+        assert.deepEqual(immovableRetaliate.params.condition, {
+            'effect.selectedTarget.name': 'Hulk',
+        });
         assert.deepEqual(immovableRetaliate.params.effect, {
             type: EFFECT_ADD_KEYWORD,
             params: {
@@ -562,6 +568,7 @@ describe('Hulk card tests', () => {
         }).runEffect({player});
 
         assert.equal(await player.getHitPoints(), 22);
+        assert.equal(await superhero.getRetaliateValue({player}), 1);
         assert.equal(superhero.retaliate, 1);
         assert.equal(typeof upgrade.abilities[0].effect.canRun, 'function');
         assert.equal(typeof upgrade.abilities[1].effect.canRun, 'function');
@@ -613,7 +620,14 @@ describe('Hulk card tests', () => {
         const match = createMatch('hulk-unleashed-fury');
         const superhero = new MatchFactory(match).createSuperhero(hulk.config);
         superhero.selectedSide = 0;
-        match.scenario = {gameZone: {cards: []}};
+        match.scenario = {
+            gameZone: {
+                cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
+        };
         const player = match.createPlayer({name: 'Hulk', superhero});
         player.deck = new Deck({owner: player, isPlayerDeck: true});
         player.deck.cards = [createCard('remaining-card')];
@@ -987,7 +1001,7 @@ describe('Hulk card tests', () => {
         effect.validTarget.openDialog = async ({dialogType, data}) => {
             assert.equal(dialogType, DIALOG_SELECT_TARGET);
             assert.equal(data.count, 3);
-            assert.equal(data.minCount, 0);
+            assert.equal(data.minCount, 1);
             assert.equal(data.upTo, true);
             assert.equal(data.multiSelect, true);
 

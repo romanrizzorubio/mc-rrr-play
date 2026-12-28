@@ -90,13 +90,13 @@ export class ChainedEffect extends Effect {
         return this.effects.every(effect => effect.fullResolved);
     }
     async getCostPaymentEffects(params) {
-        const newParams = this.getEffectParams(params);
+        const newParams = await this.getEffectParams(params);
         const effects = await Promise.all(this.effects.map(effect =>
             effect.getCostPaymentEffects(newParams)));
 
         return effects.flat();
     }
-    getEffectParams(params) {
+    async getEffectParams(params) {
         const {selectedTarget} = this;
         const effectParams = {...params};
         delete effectParams.showSingleTargetDialog;
@@ -104,7 +104,7 @@ export class ChainedEffect extends Effect {
             selectedTarget :
             params.targetPlayer;
         const parentTargets = selectedTarget === undefined ?
-            this.getValidTarget(params).flat(Infinity) :
+            (await this.getValidTarget(params)).flat(Infinity) :
             selectedTarget === null ?
                 [] :
                 Array.isArray(selectedTarget) ?
@@ -133,7 +133,7 @@ export class ChainedEffect extends Effect {
         ];
     }
     async confirmBeforeResolve(params) {
-        const effectParams = this.getEffectParams(params);
+        const effectParams = await this.getEffectParams(params);
         for (const effect of this.effects) {
             if (typeof effect.confirmBeforeResolve === 'function' &&
                 await effect.canRun(effectParams) &&
@@ -154,37 +154,66 @@ export class ChainedEffect extends Effect {
 
         return Boolean(params.isCost || params.costPaymentSession?.requireAllCosts);
     }
+    async getCanRunParams(params) {
+        if (this.selectedTarget !== undefined ||
+            params.targetPlayer?.isPlayer ||
+            this.validTarget.isAllTarget({target: this.target})) {
+            return [await this.getEffectParams(params)];
+        }
+
+        const targets = (await this.getValidTarget(params)).flat(Infinity);
+        const playerTargets = targets.filter(target => target?.isPlayer);
+        if (!playerTargets.length) {
+            return [await this.getEffectParams(params)];
+        }
+
+        return Promise.all(playerTargets.map(async targetPlayer => ({
+            ...await this.getEffectParams({...params, targetPlayer}),
+            parentTargets: [targetPlayer],
+            targetPlayer,
+        })));
+    }
     async canRun(params) {
         if (this.showCancel && this.selectedTarget === null) {
             return true;
         }
 
-        const newParams = this.getEffectParams(params);
+        const effectParams = await this.getCanRunParams(params);
 
         if (this.requiresAll(params)) {
-            const deferredOutputParams = new Set(
-                params.deferredOutputParams || []
-            );
-            for (const effect of this.effects) {
-                if (!await effect.canRun({
-                    ...newParams,
-                    deferredOutputParams,
-                })) {
-                    return false;
+            for (const newParams of effectParams) {
+                const deferredOutputParams = new Set(
+                    params.deferredOutputParams || []
+                );
+                let canRun = true;
+                for (const effect of this.effects) {
+                    if (!await effect.canRun({
+                        ...newParams,
+                        deferredOutputParams,
+                    })) {
+                        canRun = false;
+                        break;
+                    }
+                    (effect.outputParams || []).forEach(param =>
+                        deferredOutputParams.add(param));
                 }
-                (effect.outputParams || []).forEach(param =>
-                    deferredOutputParams.add(param));
+
+                if (canRun) {
+                    return true;
+                }
             }
 
-            return true;
+            return false;
         }
 
         if (this.hasAdditional) {
-            return this.effects[0].canRun(newParams);
+            return this.promisesSequentialSome(effectParams, newParams =>
+                this.effects[0].canRun(newParams));
         }
 
-        return this.promisesSequentialSome(this.effects, effect =>
-            effect.canRun(newParams));
+        return this.promisesSequentialSome(effectParams, newParams =>
+            this.promisesSequentialSome(this.effects, effect =>
+                effect.canRun(newParams)));
     }
     async prepare(params) {
         await super.prepare(params);
@@ -208,7 +237,7 @@ export class ChainedEffect extends Effect {
         }
 
         const {effectParams} = session.getPreparedEffect(this);
-        const newParams = this.getEffectParams(effectParams);
+        const newParams = await this.getEffectParams(effectParams);
         const deferredOutputParams = new Set(
             params.deferredOutputParams ||
             effectParams.deferredOutputParams ||
@@ -237,7 +266,7 @@ export class ChainedEffect extends Effect {
 
         const requiresAll = this.requiresAll(params);
         const newParams = params.costPaymentSession?.getExecutionParams(this) ||
-            this.getEffectParams(params);
+            await this.getEffectParams(params);
 
         const effects = this.hasAdditional ?
             [...this.effects.slice(1), this.effects[0]] :

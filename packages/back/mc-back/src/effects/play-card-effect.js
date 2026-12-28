@@ -20,12 +20,16 @@ import {
     TRIGGER_YOU_PLAY_CARD,
     TRIGGER_YOU_PLAY_CARD_COST,
     TRIGGER_YOU_END_PLAY_CARD,
+    TARGET_PLAYER,
 } from 'mc-shared';
 
 import {Effect} from './effect.js';
 import {PutPlayEffect} from './put-play-effect.js';
 import {GetCostEffect} from './get-cost-effect.js';
-import {getRestrictedCards} from '../utils/enforce-restricted-limit.js';
+import {
+    getRestrictedCards,
+    getRestrictedLimit,
+} from '../utils/enforce-restricted-limit.js';
 import {getPlayerCardPlayFromLocation} from '../utils/player-card-play-from.js';
 import {CostGroup} from '../model/costs/cost-group.js';
 import {ResourceCost} from '../model/costs/resource-cost.js';
@@ -38,6 +42,7 @@ import {
     showInsufficientResourceCostDialog,
 } from '../utils/resource-payment-availability.js';
 import {toResourcePaymentCard} from '../utils/resource-requirements.js';
+import {canPlayCardWithMaximum} from '../utils/maximum-utils.js';
 
 const matchesTargetId = (target, targetId) =>
     target?.id === targetId ||
@@ -93,6 +98,7 @@ export class PlayCardEffect extends Effect {
         this.paymentCancelled = false;
         this.prePlayConfirmationAcceptedFor = undefined;
         this.modifyCost = 0;
+        this.costReductionRemaining = 0;
         this.ignoreResourceCost = params.ignoreResourceCost ?? false;
         if (typeof this.ignoreResourceCost !== 'boolean') {
             throw new TypeError(
@@ -170,7 +176,8 @@ export class PlayCardEffect extends Effect {
         }
 
         const restrictedCards = getRestrictedCards(player);
-        if (restrictedCards.length < 2) {
+        if (restrictedCards.length <
+            await getRestrictedLimit(player, this.match, this.card)) {
             return true;
         }
 
@@ -210,10 +217,14 @@ export class PlayCardEffect extends Effect {
         if (super.filterTarget.apply(this, arguments)) {
             const {card} = this;
 
+            if (card.card?.maximum?.target === TARGET_PLAYER &&
+                !card.card.maximum.condition &&
+                target?.getPrintedCard?.(card.card.id)) {
+                return false;
+            }
+
             if (card.card?.controllerTarget) {
-                return target?.isPlayer &&
-                    (!card.card.maximum ||
-                        !target.getPrintedCard(card.card.id));
+                return target?.isPlayer;
             }
 
             if (card.isUpgrade) {
@@ -228,25 +239,25 @@ export class PlayCardEffect extends Effect {
 
         return false;
     }
-    getValidTarget(params) {
-        if (!PlayCardEffect.getTraitConditionAttachConfig(this.card)) {
-            return super.getValidTarget(params);
-        }
+    async getValidTarget(params) {
+        const getTargets = async () => {
+            if (!PlayCardEffect.getTraitConditionAttachConfig(this.card)) {
+                return super.getValidTarget(params);
+            }
 
-        const attachEffect = this.card.card.createAttachEffect(this.card);
-        attachEffect.selectedTarget = this.selectedTarget;
-        attachEffect.refreshTarget = this.refreshTarget;
-        const attachParams = {
-            ...params,
-            ...(params.preselectedEffectTargets?.has(this) ? {
-                fixedPreselectedTarget: true,
-            } : {}),
-            card: this.card,
-            match: this.match,
-            playCardEffect: this,
-        };
-
-        return attachEffect.getValidTarget(attachParams).then(targets => {
+            const attachEffect = this.card.card.createAttachEffect(this.card);
+            attachEffect.selectedTarget = this.selectedTarget;
+            attachEffect.refreshTarget = this.refreshTarget;
+            const attachParams = {
+                ...params,
+                ...(params.preselectedEffectTargets?.has(this) ? {
+                    fixedPreselectedTarget: true,
+                } : {}),
+                card: this.card,
+                match: this.match,
+                playCardEffect: this,
+            };
+            const targets = await attachEffect.getValidTarget(attachParams);
             const targetParams = {
                 ...attachParams,
                 ability: this.ability,
@@ -264,7 +275,19 @@ export class PlayCardEffect extends Effect {
                 super.filterTarget(target, targetParams) &&
                 !this.validTarget.isInvalidTarget(target, targetParams)
             );
-        });
+        };
+        const targets = await getTargets();
+        const maximumTarget = this.card.card?.maximum?.target === TARGET_PLAYER;
+        if (!this.card.card?.controllerTarget && !maximumTarget) {
+            return targets;
+        }
+
+        const candidates = targets.flat(Infinity);
+        const allowed = await Promise.all(candidates.map(async target =>
+            !target?.isPlayer ||
+                await canPlayCardWithMaximum(this.card, target)));
+
+        return candidates.filter((_target, index) => allowed[index]);
     }
     getTriggersInit() {
         return super.getTriggersInit()
@@ -452,7 +475,9 @@ export class PlayCardEffect extends Effect {
         if (card.isEvent) {
             await ability.resolveAbility({
                 ...params,
-                playCardEffect: this,
+                playCardEffect: params.playCardEffect?.isPrintedCostPayment ?
+                    params.playCardEffect :
+                    this,
                 cancelEffects: this.cardEffectsCanceled,
                 ...(this.preselectedEventTarget ? {
                     preselectedEventTarget: this.preselectedEventTarget,
@@ -481,7 +506,9 @@ export class PlayCardEffect extends Effect {
                 return;
             }
 
-            await player.deck.discard(card);
+            if (!card.isPlayerCardInEncounterDeck) {
+                await player.deck.discard(card);
+            }
             if (card.match?.triggerCards &&
                 typeof card.endTriggers === 'function') {
                 card.endTriggers();
@@ -539,7 +566,7 @@ export class PlayCardEffect extends Effect {
 
         return getCostEffect.cost;
     }
-    async getResourceCost(params) {
+    async getResourceCost(params, {deferCostReduction = false} = {}) {
         const cost = await this.getCost({
             ...params,
             card: this.card,
@@ -582,6 +609,8 @@ export class PlayCardEffect extends Effect {
                 throw new Error('PlayCardEffect calculated a negative value for X.');
             }
 
+            this.costReductionRemaining = 0;
+
             return new ResourceCost({
                 amount: 0,
                 card: this.card,
@@ -592,11 +621,19 @@ export class PlayCardEffect extends Effect {
             });
         }
 
+        this.costReductionRemaining =
+            deferCostReduction &&
+            Number.isSafeInteger(cost) &&
+            Number.isSafeInteger(this.modifyCost) ?
+                Math.max(0, -this.modifyCost) :
+                0;
         const amount = this.ignoreResourceCost ?
             0 :
             cost === RESOURCES_X ?
                 RESOURCES_X :
-                cost + this.modifyCost;
+                cost + (deferCostReduction ?
+                    Math.max(0, this.modifyCost) :
+                    this.modifyCost);
 
         return new ResourceCost({
             allowOverpay: this.ignoreResourceCost ?
@@ -967,7 +1004,9 @@ export class PlayCardEffect extends Effect {
             return;
         }
 
-        const resourceCost = await this.getResourceCost(params);
+        const resourceCost = await this.getResourceCost(params, {
+            deferCostReduction: true,
+        });
         const costs = [
             resourceCost,
             this.ability?.costs,

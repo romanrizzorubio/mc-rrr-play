@@ -58,6 +58,7 @@ import {
     LABEL_THWART,
     PRIORITY_INTERRUPT,
     PRIORITY_RESPONSE,
+    PLACE_IN_PLAY,
     RESOURCE_ANY,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
@@ -67,6 +68,7 @@ import {
     TARGET_ALL_SCHEMES,
     TARGET_ATTACHED,
     TARGET_CARD,
+    TARGET_BY_TITLE,
     TARGET_CHARACTER,
     TARGET_ENEMY,
     TARGET_EFFECT,
@@ -91,6 +93,7 @@ import {
     TRAIT_TINY,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CONDITION_GET_TRAITS,
     TRIGGER_ABILITY_COST,
     TRIGGER_YOU_BASIC_ATTACK,
@@ -578,7 +581,9 @@ describe('Avispa', () => {
             heroEffect: heroReveal.params.effect.type,
             attackType: attack.type,
             enemyType: attack.params.enemyType,
-            enemyCondition: attack.params.condition,
+            title: attack.params.title,
+            locations: attack.params.locations,
+            enemyCondition: attack.params.enemyCondition,
             attackTarget: attack.params.target,
             attackModifier: attack.params.attackModifier,
             fallbackType: surgeIfNoAttack.type,
@@ -595,8 +600,10 @@ describe('Avispa', () => {
             heroAbility: ABILITY_WHEN_REVEALED_HERO,
             heroEffect: EFFECT_CHAINED,
             attackType: EFFECT_ENEMY_ATTACK,
-            enemyType: TARGET_ENEMY,
-            enemyCondition: {name: 'Escarabajo'},
+            enemyType: TARGET_BY_TITLE,
+            title: 'Escarabajo',
+            locations: [PLACE_IN_PLAY],
+            enemyCondition: undefined,
             attackTarget: TARGET_YOU,
             attackModifier: 1,
             fallbackType: EFFECT_DO_IF,
@@ -1264,19 +1271,12 @@ describe('Avispa', () => {
         assert.equal(giantAttack.modifyAttack, 2);
     });
 
-    test('offers Crecimiento rápido from hand in each basic attribute window', async () => {
-        const catalog = await loadCatalog();
-        const wasp = catalog.heroes.find(({_id}) => _id === 'wasp');
-        const configCard = wasp.config.cards.find(({card}) =>
-            card.params.name === 'Crecimiento rápido').card;
-        const match = new Match({
-            mc: {mcSocket: {send() {}}},
-            name: 'wasp-quick-growth-windows',
-        });
+    const createQuickGrowthWindowFixture = async ({initialSide, name}) => {
+        const fixture = await createQuickGrowthFixture({copies: 2, name});
+        const {match, resources, superhero} = fixture;
         const dialogs = [];
-        const resources = [];
         let resourceIndex = 0;
-        let usedGrowthInCurrentWindow = false;
+        superhero.selectedSide = initialSide;
         match.openDialog = async dialog => {
             dialogs.push(dialog);
 
@@ -1289,73 +1289,27 @@ describe('Avispa', () => {
                 };
             }
             if (dialog.dialogType === DIALOG_USE_CARD) {
-                if (usedGrowthInCurrentWindow) {
-                    return {};
-                }
-                usedGrowthInCurrentWindow = true;
+                return {selected: {id: dialog.data.cards[0].id}};
             }
 
             return {selected: {id: dialog.data.cards[0].id}};
         };
-        const superhero = new MatchFactory(match).createSuperhero({
-            ...wasp.config,
-            cards: [],
-            precon: [],
-            nemesis: [],
-        });
-        superhero.selectedSide = 1;
-        superhero.refresh = async () => {};
-        const player = match.createPlayer({
-            name: 'Avispa',
+
+        return {...fixture, dialogs};
+    };
+
+    test('offers both copies of Crecimiento rápido when Wasp starts Tiny', async () => {
+        const {
+            cards,
+            dialogs,
+            match,
+            player,
             superhero,
-            initial: true,
+        } = await createQuickGrowthWindowFixture({
+            initialSide: 1,
+            name: 'wasp-quick-growth-starts-tiny',
         });
-        player.initPlayer();
-        const cardsFactory = new CardsFactory({match});
-        const cards = Array.from({length: 3}, (_, index) =>
-            cardsFactory.createGameCardFromConfig(configCard, {
-                index: index + 1,
-                owner: player,
-            }));
-        resources.push(...Array.from({length: cards.length}, (_, index) =>
-            cardsFactory.createGameCardFromConfig({
-                type: CARD_TYPE_RESOURCE,
-                params: {
-                    name: `Recurso para Crecimiento rápido ${index + 1}`,
-                    resources: [RESOURCE_MENTAL],
-                },
-            }, {owner: player})));
-        const deckCard = cardsFactory.createGameCardFromConfig({
-            type: CARD_TYPE_RESOURCE,
-            params: {
-                name: 'Recurso de prueba',
-                resources: [RESOURCE_MENTAL],
-            },
-        }, {owner: player});
-        player.deck.addToDeck([deckCard]);
-
-        cards.forEach(card => {
-            card.controller = player;
-            player.hand.addCard(card);
-        });
-        player.hand.addCards(resources);
-        await new Promise(resolve => setImmediate(resolve));
-
-        cards.forEach(card => {
-            assert.ok(player.hand.cards.includes(card));
-            assert.equal(
-                card.triggers[TRIGGER_YOU_BASIC_ATTACK][PRIORITY_INTERRUPT].length,
-                1,
-            );
-            assert.equal(
-                card.triggers[TRIGGER_YOU_BASIC_THWART][PRIORITY_INTERRUPT].length,
-                1,
-            );
-            assert.equal(
-                card.triggers[TRIGGER_YOU_BASIC_DEFENSE][PRIORITY_INTERRUPT].length,
-                1,
-            );
-        });
+        assert.equal(superhero.currentSide.id, 'wasp-tiny');
 
         const nonBasicAttack = new DealDamageEffect({
             ability: {isBasic: false},
@@ -1373,60 +1327,62 @@ describe('Avispa', () => {
         assert.equal(dialogs.length, 0);
 
         await superhero.flipToSide(1, {});
-        const basicAttackAbility = new AttackBasicAbility({
+        const attackAbility = new AttackBasicAbility({
             card: superhero.currentSide,
             match,
         });
-        const attackEffect = basicAttackAbility.effect;
+        const attackEffect = attackAbility.effect;
         attackEffect.activation = new Attack({effect: attackEffect});
-        usedGrowthInCurrentWindow = false;
         await attackEffect.triggerInit(attackEffect.getTriggersParams({player}));
 
         assert.equal(superhero.currentSide.id, 'wasp-giant');
-        assert.equal(attackEffect.modifyAttack, 2);
+        assert.equal(attackEffect.modifyAttack, 4);
+        assert.deepEqual(
+            dialogs.filter(dialog => dialog.dialogType === DIALOG_USE_CARD)
+                .map(({data}) => data.cards.length),
+            [2, 1],
+        );
         assert.equal(
-            dialogs.filter(dialog => dialog.dialogType === DIALOG_USE_CARD).length,
+            dialogs.filter(dialog => dialog.dialogType === DIALOG_PAY_COST).length,
             2,
         );
+        assert.ok(cards.every(card => !player.hand.cards.includes(card)));
+        cards.forEach(card => card.endTriggers());
+    });
 
-        await superhero.flipToSide(1, {});
-        const thwartAbility = new ThwartBasicAbility({
+    test('offers both copies of Crecimiento rápido when Wasp starts Giant', async () => {
+        const {
+            cards,
+            dialogs,
+            match,
+            player,
+            superhero,
+        } = await createQuickGrowthWindowFixture({
+            initialSide: 2,
+            name: 'wasp-quick-growth-starts-giant',
+        });
+        assert.equal(superhero.currentSide.id, 'wasp-giant');
+
+        const attackAbility = new AttackBasicAbility({
             card: superhero.currentSide,
             match,
         });
-        const thwartEffect = thwartAbility.effect;
-        thwartEffect.activation = new Thwart({effect: thwartEffect});
-        usedGrowthInCurrentWindow = false;
-        await thwartEffect.triggerInit(thwartEffect.getTriggersParams({player}));
+        const attackEffect = attackAbility.effect;
+        attackEffect.activation = new Attack({effect: attackEffect});
+        await attackEffect.triggerInit(attackEffect.getTriggersParams({player}));
 
         assert.equal(superhero.currentSide.id, 'wasp-giant');
-        assert.equal(thwartEffect.modifyThwart, 2);
-        assert.equal(
-            dialogs.filter(dialog => dialog.dialogType === DIALOG_USE_CARD).length,
-            4,
+        assert.equal(attackEffect.modifyAttack, 4);
+        assert.deepEqual(
+            dialogs.filter(dialog => dialog.dialogType === DIALOG_USE_CARD)
+                .map(({data}) => data.cards.length),
+            [2, 1],
         );
-
-        await superhero.flipToSide(1, {});
-        const enemyAttack = new EnemyAttackEffect({
-            enemy: {isInPlay: true, isVillain: false, name: 'Minion'},
-            match,
-            selectedTarget: player,
-        });
-        enemyAttack.selectAttackDefender = async () => superhero;
-        const setDefender = enemyAttack.setDefender.bind(enemyAttack);
-        enemyAttack.setDefender = (...params) =>
-            setDefender(...params, {exhaust: false});
-        usedGrowthInCurrentWindow = false;
-        await enemyAttack.defense({match, player});
-
-        assert.equal(superhero.currentSide.id, 'wasp-giant');
-        assert.equal(enemyAttack.modifyDefense, 2);
-        assert.equal(enemyAttack.defValue, 5);
-
         assert.equal(
-            dialogs.filter(dialog => dialog.dialogType === DIALOG_USE_CARD).length,
-            5,
+            dialogs.filter(dialog => dialog.dialogType === DIALOG_PAY_COST).length,
+            2,
         );
+        assert.ok(cards.every(card => !player.hand.cards.includes(card)));
         cards.forEach(card => card.endTriggers());
     });
 
@@ -1689,6 +1645,7 @@ describe('Avispa', () => {
             superhero,
             initial: true,
         });
+        player.initPlayer();
         const antMan = matchFactory.cardsFactory.createGameCardFromConfig(card, {
             owner: player,
         });
@@ -2669,13 +2626,15 @@ describe('Avispa', () => {
         assert.deepEqual(training.params.abilities.map(({type, params}) => [
             type,
             params.trigger,
+            params.triggerParams,
             params.condition,
             params.effect.type,
             params.effect.params,
         ]), [
             [
                 ABILITY_CONSTANT,
-                undefined,
+                TRIGGER_CHARACTER_GET_RETALIATE,
+                {target: TARGET_YOUR_SUPERHERO},
                 undefined,
                 EFFECT_ADD_KEYWORD,
                 {
@@ -2687,6 +2646,7 @@ describe('Avispa', () => {
             [
                 ABILITY_CONSTANT,
                 TRIGGER_YOU_ATTACK,
+                undefined,
                 {
                     'effect.ability.isBasic': true,
                     'player.superhero.currentSide.traits': TRAIT_TINY,
@@ -2815,12 +2775,14 @@ describe('Avispa', () => {
         const wings = await addUpgrade('Alas biosintéticas');
         const helmet = await addUpgrade('Casco de la Avispa');
 
+        assert.equal(await superhero.getRetaliateValue({player}), 0);
         assert.equal(superhero.getKeyword('retaliate'), 0);
         assert.equal(await superhero.currentSide.getAttackValue({player}), 2);
         assert.equal(await superhero.currentSide.getThwartValue({player}), 1);
         assert.ok((await superhero.getEffectiveTraits({player})).includes(TRAIT_AERIAL));
 
         superhero.selectedSide = 2;
+        assert.equal(await superhero.getRetaliateValue({player}), 1);
         assert.equal(superhero.getKeyword('retaliate'), 1);
         assert.equal(await superhero.currentSide.getAttackValue({player}), 2);
         assert.equal(await superhero.currentSide.getThwartValue({player}), 3);

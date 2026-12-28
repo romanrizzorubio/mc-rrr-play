@@ -110,23 +110,32 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **tough** | duro |
 | **trait** | rasgo |
 | **aerial (rasgo)** | Aéreo |
+| **accuser corps (rasgo)** | Cuerpo de acusadores |
 | **badoon (rasgo)** | Badoon |
+| **bounty hunter (rasgo)** | Cazarrecompensas |
 | **arrow (rasgo)** | Flecha |
 | **artifact (rasgo)** | Artefacto |
 | **android (rasgo)** | droide |
 | **armor (rasgo)** | Armadura |
 | **attack (rasgo)** | Ataque |
 | **avenger (rasgo)** | Vengador |
+| **black order (rasgo)** | Orden Negra |
 | **brotherhood of mutants (rasgo)** | Hermandad de mutantes |
 | **businessman (rasgo)** | Empresario |
 | **captive (rasgo)** | Cautivo |
 | **condition (rasgo)** | Alteración |
+| **cosmic entity (rasgo)** | Entidad cósmica |
 | **creature (rasgo)** | Criatura |
+| **damaged (rasgo)** | Dañado |
 | **defender (rasgo)** | Defensor |
 | **defense (rasgo)** | Defensa |
 | **droid (rasgo)** | Androide |
+| **elder of the universe (rasgo)** | Primigenio |
 | **elite (rasgo)** | Élite |
+| **fortress (rasgo)** | Fortaleza |
 | **ice (rasgo)** | Hielo |
+| **wounded (rasgo)** | Herido |
+| **illusion (rasgo)** | Ilusión |
 | **location (rasgo)** | Lugar |
 | **leviathon (rasgo)** | Leviatón |
 | **metal (rasgo)** | Metal |
@@ -138,11 +147,14 @@ Esta guía contiene las traducciones oficiales y reglas de estilo para la docume
 | **spy (rasgo)** | Espía |
 | **scientist (rasgo)** | Científico |
 | **soldier (rasgo)** | Soldado |
+| **space knight (rasgo)** | Caballero del espacio |
 | **superpower (rasgo)** | Superpoder |
 | **spell (rasgo)** | Hechizo |
 | **stone (rasgo)** | Piedra |
+| **infinity stone (rasgo)** | Gema del infinito |
 | **tactic (rasgo)** | Táctica |
 | **tech (rasgo)** | Tecnología |
+| **technique (rasgo)** | Técnica |
 | **temporal (rasgo)** | Temporal |
 | **thwart (rasgo)** | Intervención |
 | **title (rasgo)** | Título |
@@ -191,6 +203,8 @@ Al mostrar los rasgos de las cartas, utiliza estas etiquetas en español para lo
 - Mantén las fronteras entre frases y el alcance de las cláusulas. Una coma no es por sí sola un operador de resolución; tampoco añadas un punto o una coma que convierta una cláusula dependiente en una independiente, o viceversa.
 - Distingue una **"y"** que conecta efectos de una que une sustantivos u objetivos. La primera tiene significado de resolución simultánea; la segunda puede ser solo una lista.
 
+En el texto de reglas de cartas, **«mostrar»/«muestra» corresponde a reveal**: una instrucción de mostrar una carta de Encuentro ejecuta su flujo normal de revelación. No lo reduzcas a un diálogo informativo de cartas; `EFFECT_SHOW_CARDS` y `showSelectedCard` solo presentan cartas. Si también se pide mostrar las cartas descartadas por `EFFECT_DISCARD_UNTIL`, usa `showDiscardedCards: true` y revela aparte la carta coincidente con `EFFECT_REVEAL_ENCOUNTER`.
+
 ## Representación de Iconos
 
 | Icono   | Representación | Significado        |
@@ -215,6 +229,7 @@ Al mostrar los rasgos de las cartas, utiliza estas etiquetas en español para lo
     - **Imagen/img**: Ruta o nombre del archivo de imagen (ej. `heroes/she-hulk/01020.webp` o `img: 01021.png`).
     - **Tipo de carta**: Aliado, Evento, Mejora, Apoyo, Identidad de héroe, Identidad de alter ego, etc.
     - **Rasgos**: Lista de rasgos separados por puntos (ej. Vengador. Espía.).
+    - **Identidad adicional**: «Identidad de energía» es la palabra clave `KEYWORD_FORM` con el nombre de identidad `FORM_TYPE_ENERGY` como valor de cadena no vacío, no un rasgo ni un booleano. Las cartas con esta palabra clave conceden identidades adicionales; sus cambios de lado activan los triggers de cambio de identidad, respetan las restricciones de cambio y no consumen el cambio de Héroe/Alter ego de una vez por turno.
     - **Coste / Salud / Atributos**: Valores numéricos. El daño derivado se marca con `[d]`. El ataque se traduce como Attack/ATQ y la intervención como Thwart/INT.
     - **Recursos**: Iconos entre corchetes (ej. `[w]` para universal).
     - **Capacidades**: Texto descriptivo precedido por el tipo (Acción, Respuesta, Interrupción, etc.) y opcionalmente el límite de uso.

@@ -9,6 +9,7 @@ import {
     CALC_ATTACK,
     CALC_COUNT,
     CALC_COUNTERS,
+    CALC_DIFFERENT_ASPECTS,
     CALC_DIFFERENT_CARD_TYPES,
     CALC_DIFFERENT_RESOURCE_TYPE,
     CALC_IF,
@@ -16,11 +17,21 @@ import {
     CALC_PRINTED_RESOURCES,
     CALC_RECOVERY,
     CALC_SUM,
+    CALC_SCHEME,
     CALC_STAGE,
     CALC_THWART,
+    CLASSIFICATION_AGGRESSION,
+    CLASSIFICATION_JUSTICE,
+    CLASSIFICATION_LEADERSHIP,
+    CLASSIFICATION_PROTECTION,
     TARGET_MAIN_SCHEME,
     TARGET_VILLAIN,
-RESOURCE_ENERGY, RESOURCE_MENTAL, RESOURCE_PHYSICAL, RESOURCE_WILD} from 'mc-shared';
+    RESOURCE_ENERGY,
+    RESOURCE_MENTAL,
+    RESOURCE_PHYSICAL,
+    RESOURCE_WILD,
+    hasClassification,
+} from 'mc-shared';
 
 import {checkCondition, path} from './utils.js';
 import {
@@ -33,6 +44,40 @@ import {
 } from '../utils/match-zone-utils.js';
 
 const CALCULATION_MAP = {
+    [CALC_DIFFERENT_ASPECTS]: (source, {target}) => {
+        if (!Array.isArray(source)) {
+            throw new Error(
+                `CALC_DIFFERENT_ASPECTS requiere que "${target}" resuelva a una lista.`
+            );
+        }
+
+        const aspects = [
+            CLASSIFICATION_AGGRESSION,
+            CLASSIFICATION_JUSTICE,
+            CLASSIFICATION_LEADERSHIP,
+            CLASSIFICATION_PROTECTION,
+        ];
+        const distinctAspects = new Set();
+        for (const card of source) {
+            const classification = card?.card?.classification ??
+                card?.classification;
+            if (!card ||
+                (typeof classification !== 'string' &&
+                    !Array.isArray(classification))) {
+                throw new TypeError(
+                    `CALC_DIFFERENT_ASPECTS requiere cartas con clasificación en "${target}".`
+                );
+            }
+
+            aspects.forEach(aspect => {
+                if (hasClassification(classification, aspect)) {
+                    distinctAspects.add(aspect);
+                }
+            });
+        }
+
+        return distinctAspects.size;
+    },
     [CALC_BOOST_ICONS]: source => {
         if (!Array.isArray(source)) {
             throw new Error('CALC_BOOST_ICONS requiere que el objetivo resuelva a una lista.');
@@ -73,12 +118,24 @@ const CALCULATION_MAP = {
 
         return counters;
     },
-    [CALC_SUM]: (source, {target, property}) => {
+    [CALC_SUM]: (source, {target, property, conditions}) => {
         if (!Array.isArray(source)) {
             throw new Error(`CALC_SUM requiere que "${target}" resuelva a una lista.`);
         }
 
+        const filters = conditions ?
+            Array.isArray(conditions) ? conditions : [conditions] :
+            undefined;
+
         return source.reduce((sum, item) => {
+            if (filters && !filters.some(condition =>
+                condition && typeof condition === 'object' ?
+                    checkCondition(item, condition) :
+                    item === condition
+            )) {
+                return sum;
+            }
+
             const value = property ? path(item, property) : item;
             if (!Number.isFinite(value)) {
                 throw new TypeError(
@@ -160,8 +217,18 @@ const CALCULATION_MAP = {
     [CALC_IF]: (source, {ifTrue, ifFalse}) => source ? ifTrue : ifFalse,
     [CALC_MULTIPLY_2]: source => source * 2,
     [CALC_THREAT]: source => source.threat,
-    [CALC_STAGE]: (source, {target}) => {
+    [CALC_STAGE]: (source, {target, defaultValue}) => {
         if (!Number.isFinite(source?.stage)) {
+            if (defaultValue !== undefined) {
+                if (!Number.isFinite(defaultValue)) {
+                    throw new TypeError(
+                        'CALC_STAGE defaultValue must be a finite number.'
+                    );
+                }
+
+                return defaultValue;
+            }
+
             throw new Error(`CALC_STAGE requiere una etapa numérica en "${target}".`);
         }
 
@@ -188,6 +255,27 @@ const CALCULATION_MAP = {
         return source;
     },
     [CALC_ATTACK]: (source, {target}, params) => {
+        if (Array.isArray(source)) {
+            return Promise.all(source.map(async character => {
+                if (!character ||
+                    typeof character.getAttackValue !== 'function') {
+                    throw new Error(
+                        `CALC_ATTACK requiere personajes con ATQ calculable en "${target}".`
+                    );
+                }
+
+                const attack = await character.getAttackValue(params);
+                if (!Number.isFinite(attack)) {
+                    throw new TypeError(
+                        `CALC_ATTACK requiere valores de ATQ numéricos en "${target}".`
+                    );
+                }
+
+                return attack;
+            })).then(attacks =>
+                attacks.reduce((total, attack) => total + attack, 0));
+        }
+
         if (!source || typeof source.getAttackValue !== 'function') {
             throw new Error(`No se encontró un personaje con ATQ calculable en "${target}".`);
         }
@@ -200,6 +288,36 @@ const CALCULATION_MAP = {
             );
         }
         return source.getRecoveryValue(params);
+    },
+    [CALC_SCHEME]: (source, {target}, params) => {
+        if (Array.isArray(source)) {
+            return Promise.all(source.map(async character => {
+                if (!character ||
+                    typeof character.getSchemeValue !== 'function') {
+                    throw new Error(
+                        `CALC_SCHEME requiere personajes con PLA calculable en "${target}".`
+                    );
+                }
+
+                const scheme = await character.getSchemeValue(params);
+                if (!Number.isFinite(scheme)) {
+                    throw new TypeError(
+                        `CALC_SCHEME requiere valores de PLA numéricos en "${target}".`
+                    );
+                }
+
+                return scheme;
+            })).then(schemes =>
+                schemes.reduce((total, scheme) => total + scheme, 0));
+        }
+
+        if (!source || typeof source.getSchemeValue !== 'function') {
+            throw new Error(
+                `No se encontró un personaje con PLA calculable en "${target}".`
+            );
+        }
+
+        return source.getSchemeValue(params);
     },
     [CALC_THWART]: (source, {target}, params) => {
         if (!source || typeof source.getThwartValue !== 'function') {
@@ -229,6 +347,7 @@ export class Calc {
         ifFalse,
         plus,
         multiply,
+        defaultValue,
         invert = false,
     }) {
         this.target = target;
@@ -243,6 +362,7 @@ export class Calc {
         this.ifFalse = ifFalse;
         this.plus = plus;
         this.multiply = multiply;
+        this.defaultValue = defaultValue;
         this.invert = invert;
     }
     differentResourceType(source) {

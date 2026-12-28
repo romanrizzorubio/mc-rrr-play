@@ -73,6 +73,19 @@ test('Transformador sónico can be discarded by spending energy, physical and me
     const player = {
         isHero: true,
         isPlayer: true,
+        async getCardsToPay() {
+            return {
+                generators: [{
+                    abilities: [{
+                        isResource: true,
+                        resources: ['e', 'p', 'm'],
+                    }],
+                    id: 'three-resource-generator',
+                    owner: player,
+                }],
+                hand: [],
+            };
+        },
         async spendResources(resources) {
             assert.deepEqual(resources, ['e', 'p', 'm']);
 

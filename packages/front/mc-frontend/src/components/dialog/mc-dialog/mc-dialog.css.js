@@ -72,6 +72,11 @@ export default css`
     font-size: 24px;
   }
 
+  .title > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .dialog-responsible-player {
     margin: 0 0 12px;
     font-family: var(--mc-font-title, sans-serif);
@@ -80,6 +85,10 @@ export default css`
   .subtitle,
   .footer {
     font-family: var(--mc-font-title, sans-serif);
+  }
+
+  .subtitle {
+    overflow-wrap: anywhere;
   }
   
   .content {

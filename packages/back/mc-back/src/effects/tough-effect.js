@@ -8,7 +8,7 @@ export class ToughEffect extends Effect {
         this.targetCountCalc = params.targetCountCalc;
     }
     async canRun(params) {
-        return this.selectUpTo || super.canRun(params);
+        return super.canRun(params);
     }
     async resolveParams(params) {
         const resolvedParams = await super.resolveParams(params);

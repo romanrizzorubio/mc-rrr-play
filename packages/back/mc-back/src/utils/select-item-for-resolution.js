@@ -11,12 +11,13 @@ export async function selectItemForResolution({
     getText,
     closeOnResponse,
     showSingleCardDialog = false,
+    showCounters = false,
     invalidSelectionMessage = 'La selección del elemento que se resolverá no es válida.',
 }) {
     if (!Array.isArray(items) || items.length === 0) {
         throw new TypeError('selectItemForResolution requires selectable items.');
     }
-    if (items.length > LIST_DIALOG_THRESHOLD) {
+    if (items.length > LIST_DIALOG_THRESHOLD && !showCounters) {
         const response = await openDialog({
             closeOnResponse,
             dialogType: DIALOG_LIST,
@@ -49,6 +50,7 @@ export async function selectItemForResolution({
         title,
         data: {
             cards: items.map(getCard),
+            ...(showCounters ? {showCounters: true} : {}),
         },
     });
     const selectedId = response?.selected?.[0]?.id;

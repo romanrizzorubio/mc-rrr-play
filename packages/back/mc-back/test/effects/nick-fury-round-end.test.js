@@ -8,7 +8,7 @@ import {Engine} from '../../src/engine/engine.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import {PutPlayEffect} from '../../src/effects/put-play-effect.js';
 
-describe('Nick Fury round end', () => test('Nick Fury is discarded at its match round end when another round is current', async () => {
+const createNickFuryGame = () => {
     const discardedCards = [];
     const player = {
         isPlayer: true,
@@ -27,6 +27,7 @@ describe('Nick Fury round end', () => test('Nick Fury is discarded at its match 
             },
             async discard(card) {
                 discardedCards.push(card);
+                this.discardPile.push(card);
             },
             async refresh() {},
         },
@@ -93,23 +94,78 @@ describe('Nick Fury round end', () => test('Nick Fury is discarded at its match 
         controller: player,
         match,
     });
-    await putPlayEffect.runEffect({
-        card: nickFury,
+
+    return {
+        discardedCards,
+        match,
+        nickFury,
         player,
+        putPlayEffect,
+        round,
+    };
+};
+
+describe('Nick Fury round end', () => {
+    test('Nick Fury is discarded at its match round end when another round is current', async () => {
+        const {
+            discardedCards,
+            match,
+            nickFury,
+            player,
+            putPlayEffect,
+            round,
+        } = createNickFuryGame();
+
+        await putPlayEffect.runEffect({
+            card: nickFury,
+            player,
+        });
+
+        assert.equal(round.delayedEffects.length, 0);
+        assert.equal(match.lasting.length, 1);
+        nickFury.tough = 1;
+        nickFury.stunned = 1;
+        nickFury.confused = 1;
+
+        await round.triggerEnds({player});
+
+        assert.equal(player.gameZone.cards.includes(nickFury), false);
+        assert.deepEqual(discardedCards, [nickFury]);
+        assert.equal(match.lasting.length, 0);
+        assert.equal(nickFury.tough, 0);
+        assert.equal(nickFury.stunned, 0);
+        assert.equal(nickFury.confused, 0);
     });
 
-    assert.equal(round.delayedEffects.length, 0);
-    assert.equal(match.lasting.length, 1);
-    nickFury.tough = 1;
-    nickFury.stunned = 1;
-    nickFury.confused = 1;
+    test('does not discard Nick Fury again if he left play before round end', async () => {
+        const {
+            discardedCards,
+            match,
+            nickFury,
+            player,
+            putPlayEffect,
+            round,
+        } = createNickFuryGame();
 
-    await round.triggerEnds({player});
+        await putPlayEffect.runEffect({
+            card: nickFury,
+            player,
+        });
 
-    assert.equal(player.gameZone.cards.includes(nickFury), false);
-    assert.deepEqual(discardedCards, [nickFury]);
-    assert.equal(match.lasting.length, 0);
-    assert.equal(nickFury.tough, 0);
-    assert.equal(nickFury.stunned, 0);
-    assert.equal(nickFury.confused, 0);
-}));
+        let discardCalls = 0;
+        const discard = nickFury.discard.bind(nickFury);
+        nickFury.discard = (...args) => {
+            discardCalls++;
+            return discard(...args);
+        };
+
+        await nickFury.discard({skipWouldDiscardTrigger: true});
+        assert.deepEqual(discardedCards, [nickFury]);
+
+        await round.triggerEnds({player});
+
+        assert.equal(discardCalls, 1);
+        assert.deepEqual(discardedCards, [nickFury]);
+        assert.equal(match.lasting.length, 0);
+    });
+});

@@ -42,6 +42,7 @@ export class Match extends Engine {
         this.villains = [];
         this.players = [];
         this.removedCards = [];
+        this.victoryDisplay = [];
         this.scenario = null;
         this.playing = false;
         this.gameOverReason = null;
@@ -100,11 +101,11 @@ export class Match extends Engine {
         return this.enemies.concat(this.friends);
     }
     get enemies() {
-        const enemies = this.minions;
+        const villains = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.map(zone => zone.currentVillain) :
+            [this.scenario?.villain];
 
-        enemies.push(this.scenario.villain);
-
-        return enemies;
+        return [...new Set([...this.minions, ...villains].filter(Boolean))];
     }
     get friends() {
         let friends = [];
@@ -225,6 +226,10 @@ export class Match extends Engine {
         return !eventZone || sourceZone === eventZone;
     }
     getMainSchemeFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.mainScheme;
+        }
+
         const zone = this.getScenarioZone(player);
         return zone?.currentScheme?.currentSide ??
             zone?.mainScheme?.currentSide ??
@@ -234,6 +239,10 @@ export class Match extends Engine {
             this.scenario?.schemes?.find(scheme => scheme.isMainScheme);
     }
     getVillainFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.villain;
+        }
+
         const zone = this.getScenarioZone(player);
         const villain = zone?.currentVillain ?? zone?.villain;
         if (villain || this.scenario?.separatePlayAreas) {
@@ -243,6 +252,10 @@ export class Match extends Engine {
         return this.scenario?.villain;
     }
     getSchemesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.schemes;
+        }
+
         const zone = this.getScenarioZone(player);
         if (Array.isArray(zone?.schemes)) {
             return zone.schemes;
@@ -253,6 +266,10 @@ export class Match extends Engine {
             this.scenario?.schemes ?? [];
     }
     getSideSchemesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return this.scenario.sideSchemes;
+        }
+
         const zone = this.getScenarioZone(player);
         if (Array.isArray(zone?.sideSchemes)) {
             return zone.sideSchemes;
@@ -278,12 +295,29 @@ export class Match extends Engine {
                 this.players;
     }
     getMinionsFor(player) {
-        return this.getPlayersFor(player).flatMap(zonePlayer =>
+        const engagedMinions = this.getPlayersFor(player).flatMap(zonePlayer =>
             zonePlayer.minions ?? []);
+        const scenarioZones = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones :
+            [this.getScenarioZone(player)].filter(Boolean);
+        const scenarioMinions = scenarioZones.flatMap(zone =>
+            (zone.inPlayCards ?? []).filter(card => card.isMinion));
+
+        return [...new Set([...engagedMinions, ...scenarioMinions])];
     }
     getEnemiesFor(player) {
+        if (this.scenario?.sharedScenarioTracks) {
+            return [...new Set([
+                ...this.getMinionsFor(player),
+                ...this.scenario.zones.map(zone => zone.currentVillain),
+            ])].filter(Boolean);
+        }
+
         if (!this.scenario?.separatePlayAreas) {
-            return this.enemies;
+            return [...new Set([
+                ...this.enemies,
+                ...this.getMinionsFor(player),
+            ])].filter(Boolean);
         }
 
         return [
@@ -300,6 +334,9 @@ export class Match extends Engine {
     }
     getInPlayCardsFor(player) {
         if (!player) {
+            return this.inPlayCards;
+        }
+        if (this.scenario?.sharedScenarioTracks) {
             return this.inPlayCards;
         }
 
@@ -319,12 +356,22 @@ export class Match extends Engine {
         return this.hazardIcons;
     }
     getAccelerationIconsFor(player) {
-        return (this.getScenarioZone(player)?.accelerationIcons ?? 0) +
+        const scenarioIcons = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.accelerationIcons, 0) :
+            (this.getScenarioZone(player)?.accelerationIcons ?? 0);
+
+        return scenarioIcons +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.accelerationIcons, 0);
     }
     getAccelerationTokensFor(player) {
-        return (this.getScenarioZone(player)?.accelerationTokens ?? 0) +
+        const scenarioTokens = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.accelerationTokens, 0) :
+            (this.getScenarioZone(player)?.accelerationTokens ?? 0);
+
+        return scenarioTokens +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.accelerationTokens, 0);
     }
@@ -333,12 +380,21 @@ export class Match extends Engine {
             this.getAccelerationTokensFor(player);
     }
     getAmplificationIconsFor(player) {
-        return (this.getScenarioZone(player)?.amplificationIcons ?? 0) +
+        const scenarioIcons = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.reduce((total, zone) =>
+                total + zone.amplificationIcons, 0) :
+            (this.getScenarioZone(player)?.amplificationIcons ?? 0);
+
+        return scenarioIcons +
             this.getPlayersFor(player).reduce((total, zonePlayer) =>
                 total + zonePlayer.amplificationIcons, 0);
     }
     hasCrisisFor(player) {
-        return Boolean(this.getScenarioZone(player)?.hasCrisis) ||
+        const scenarioHasCrisis = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones.some(zone => zone.hasCrisis) :
+            Boolean(this.getScenarioZone(player)?.hasCrisis);
+
+        return scenarioHasCrisis ||
             this.getPlayersFor(player).some(zonePlayer => zonePlayer.hasCrisis);
     }
     get match() {
@@ -724,11 +780,18 @@ export class Match extends Engine {
             card.controller?.scenarioZone ??
             card.owner?.scenarioZone ??
             this.getScenarioZone();
-        const zonePlayers = zone?.players ?? this.players;
+        const scenarioZones = this.scenario?.sharedScenarioTracks ?
+            this.scenario.zones :
+            [zone].filter(Boolean);
+        const zonePlayers = this.scenario?.sharedScenarioTracks ?
+            this.players :
+            zone?.players ?? this.players;
         const cardsInPlay = [
-            zone?.currentVillain,
-            zone?.currentScheme,
-            ...(zone?.cards ?? []),
+            ...scenarioZones.flatMap(scenarioZone => [
+                scenarioZone.currentVillain,
+                scenarioZone.currentScheme,
+                ...(scenarioZone.cards ?? []),
+            ]),
             ...zonePlayers.flatMap(player => [
                 player.superhero,
                 ...player.gameZone.cards,
@@ -765,6 +828,15 @@ export class Match extends Engine {
     }
     removeCard(card) {
         this.removedCards.push(card);
+    }
+    addToVictoryDisplay(card) {
+        const removedIndex = this.removedCards.indexOf(card);
+        if (removedIndex !== -1) {
+            this.removedCards.splice(removedIndex, 1);
+        }
+        if (!this.victoryDisplay.includes(card)) {
+            this.victoryDisplay.push(card);
+        }
     }
     removeCardFromEncountersDeck(card) {
         this.scenario.removeCardFromDeck(card);
@@ -821,6 +893,13 @@ export class Match extends Engine {
     }
     async resolveSetupDecks() {
         await this.promisesSequential(this.players, async player => {
+            const permanentCards = player.deck.cards.filter(card =>
+                card.permanent);
+            permanentCards.forEach(card => {
+                player.deck.removeCardFromDeck(card);
+                this.scenario.addApart(card);
+            });
+
             const setupCards = player.deck.cards.filter(card =>
                 card.setupKeyword ||
                 card.currentSide.abilities.some(ability => ability.isSetup));
@@ -841,7 +920,8 @@ export class Match extends Engine {
             ...this.scenario.deck.cards,
             ...this.scenario.apart,
         ])].filter(card =>
-            card.setupKeyword ||
+            (card.setupKeyword &&
+                !this.scenario.isSetupKeywordExcluded(card)) ||
             card.currentSide.abilities.some(ability => ability.isSetup));
         await this.promisesSequential(scenarioSetupCards, async card => {
             if (this.scenario.deck.cards.includes(card)) {
@@ -888,6 +968,8 @@ export class Match extends Engine {
             gameOverReason,
             players,
             scenario,
+            removedCards,
+            victoryDisplay,
         } = this;
 
         return {
@@ -918,6 +1000,22 @@ export class Match extends Engine {
             }} : {}),
             players: players.map(player => player.toObj()),
             scenario: scenario && scenario.toObj(),
+            removedCards: removedCards.map(card => {
+                const playerOwner = players.find(player =>
+                    player === card.owner ||
+                    player.superhero?.nemesis?.includes(card));
+                const originalOwner = playerOwner ?
+                    {type: 'player', id: playerOwner.id} :
+                    scenario && card.owner === scenario ?
+                        {type: 'scenario'} :
+                        undefined;
+
+                return {
+                    ...card.toObj(),
+                    ...(originalOwner ? {originalOwner} : {}),
+                };
+            }),
+            victoryDisplay: victoryDisplay.map(card => card.toObj()),
         };
     }
     async toObjWithPlayableHands() {

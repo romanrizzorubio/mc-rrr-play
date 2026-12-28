@@ -175,6 +175,8 @@ Cada jugador tiene permitido controlar un máximo de tres aliados en juego en cu
 
 Un jugador puede jugar o poner en juego aliados más allá de su límite de aliados. Sin embargo, si un jugador alguna vez controla un número de aliados superior a su límite de aliados en juego, debe elegir y descartar inmediatamente del juego las cartas de aliado que controle hasta que tenga un número de aliados en juego igual a su límite de aliados. Esto ocurre antes de las capacidades que se resuelven al entrar en juego.
 
+Si el límite de aliados disminuye mientras un jugador ya controla demasiados aliados, también debe elegir y descartar aliados inmediatamente hasta quedar dentro del límite.
+
 **Véase también**: aliado, descarte, entrar en juego.
 
 ### esbirros (minions)

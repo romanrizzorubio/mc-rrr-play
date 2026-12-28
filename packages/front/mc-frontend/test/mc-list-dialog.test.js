@@ -6,13 +6,48 @@ globalThis.window = {
     customElements: {
         define() {},
     },
+    mcStaticRemote: {
+        getAssetUrl(path) {
+            return path;
+        },
+    },
 };
 
 const {McListDialog} = await import(
     '../src/components/dialog/mc-list-dialog/mc-list-dialog.js'
 );
+import styles from '../src/components/dialog/mc-list-dialog/mc-list-dialog.css.js';
 
 describe('McListDialog option groups', () => {
+    test('sizes image options to show the full image without clipping', () => {
+        const imageRule = styles.cssText.match(
+            /\.option-image\s*\{([^}]*)\}/u
+        )?.[1];
+        const itemRule = styles.cssText.match(
+            /\.image-option\s*\{([^}]*)\}/u
+        )?.[1];
+
+        assert.ok(imageRule);
+        assert.ok(itemRule);
+        assert.match(imageRule, /object-fit:\s*contain/u);
+        assert.match(imageRule, /width:\s*120px/u);
+        assert.match(imageRule, /height:\s*auto/u);
+        assert.match(itemRule, /--md-list-item-one-line-container-height:\s*104px/u);
+        assert.match(itemRule, /--md-list-item-top-space:\s*8px/u);
+        assert.match(itemRule, /--md-list-item-bottom-space:\s*8px/u);
+
+        const dialog = Object.create(McListDialog.prototype);
+        const template = dialog.renderItem({
+            id: 'stunned',
+            text: 'Aturdido',
+            image: 'status/stunned.webp',
+        });
+        const classBinding = template.strings.findIndex(part =>
+            part.includes('class='));
+
+        assert.equal(template.values[classBinding], 'image-option');
+    });
+
     for (const text of [undefined, '']) {
         test(`omits an empty group heading (${String(text)}) without losing choices`, () => {
             const dialog = Object.create(McListDialog.prototype);
@@ -68,6 +103,32 @@ describe('McListDialog option groups', () => {
         });
         const content = dialog.renderContent();
 
+        assert.equal(content.values[1], '');
+    });
+
+    test('shows a context card image even when the dialog has no options', () => {
+        const card = {
+            id: 'removed-card',
+            name: 'Carta retirada',
+            image: 'sets/space-pirates/test-resource.png',
+        };
+        const dialog = Object.assign(Object.create(McListDialog.prototype), {
+            data: {
+                options: [],
+                card,
+                contextCards: [],
+                showCounters: false,
+            },
+        });
+
+        const content = dialog.renderContent();
+        const cardTemplate = content.values[0];
+        const imageIndex = cardTemplate.strings.findIndex(part =>
+            part.includes('image='));
+
+        assert.match(cardTemplate.strings.join(''), /<mc-card/);
+        assert.equal(cardTemplate.values[1], card.image);
+        assert.notEqual(imageIndex, -1);
         assert.equal(content.values[1], '');
     });
 

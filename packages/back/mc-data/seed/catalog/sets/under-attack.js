@@ -2,6 +2,7 @@ import {
     ABILITY_BOOST,
     ABILITY_FORCED_RESPONSE,
     ABILITY_HERO_ACTION,
+    ABILITY_CONSTANT,
     ABILITY_WHEN_REVEALED,
     CARD_TYPE_ATTACHMENT,
     CARD_TYPE_SIDE_SCHEME_SCENARIO,
@@ -9,6 +10,8 @@ import {
     EFFECT_CHOOSE,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
+    EFFECT_FOR_EACH,
+    EFFECT_ADD_KEYWORD,
     EFFECT_EXHAUST,
     EFFECT_PLACE_THREAT,
     EFFECT_SIMULTANEOUS,
@@ -27,6 +30,7 @@ import {
     TRAIT_ARMOR,
     TRAIT_WEAPON,
     TRIGGER_ATTACHED_TAKES_DAMAGE,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 export default {
@@ -53,27 +57,32 @@ export default {
                                 'type': ABILITY_WHEN_REVEALED,
                                 'params': {
                                     'effect': {
-                                        'type': EFFECT_CHOOSE,
+                                        'type': EFFECT_FOR_EACH,
                                         'params': {
-                                            'players': TARGET_ALL_PLAYERS,
-                                            'options': [
-                                                {
-                                                    'type': EFFECT_PLACE_THREAT,
-                                                    'params': {
-                                                        'title': 'Colocar 2 de Amenaza sobre esta carta',
-                                                        'threat': 2,
-                                                        'target': TARGET_CARD,
-                                                    },
+                                            'target': TARGET_ALL_PLAYERS,
+                                            'effect': {
+                                                'type': EFFECT_CHOOSE,
+                                                'params': {
+                                                    'options': [
+                                                        {
+                                                            'type': EFFECT_PLACE_THREAT,
+                                                            'params': {
+                                                                'title': 'Colocar 2 de Amenaza sobre esta carta',
+                                                                'threat': 2,
+                                                                'target': TARGET_CARD,
+                                                            },
+                                                        },
+                                                        {
+                                                            'type': EFFECT_DEAL_DAMAGE,
+                                                            'params': {
+                                                                'title': 'Infligir 3 de Daño a tu Héroe',
+                                                                'damage': 3,
+                                                                'target': TARGET_YOUR_HERO,
+                                                            },
+                                                        },
+                                                    ],
                                                 },
-                                                {
-                                                    'type': EFFECT_DEAL_DAMAGE,
-                                                    'params': {
-                                                        'title': 'Infligir 3 de Daño a tu Héroe',
-                                                        'damage': 3,
-                                                        'target': TARGET_YOUR_HERO,
-                                                    },
-                                                },
-                                            ],
+                                            },
                                         },
                                     },
                                 },
@@ -158,9 +167,6 @@ export default {
                         ],
                         'boost': 1,
                         'attach': TARGET_VILLAIN,
-                        'keywords': {
-                            'retaliate': 1,
-                        },
                         'abilities': [
                             {
                                 'type': ABILITY_HERO_ACTION,
@@ -191,6 +197,20 @@ export default {
                                         'type': EFFECT_DISCARD_GAME,
                                         'params': {
                                             'target': TARGET_THIS,
+                                        },
+                                    },
+                                },
+                            },
+                            {
+                                type: ABILITY_CONSTANT,
+                                params: {
+                                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                                    triggerParams: {target: TARGET_ATTACHED},
+                                    effect: {
+                                        type: EFFECT_ADD_KEYWORD,
+                                        params: {
+                                            target: TARGET_ATTACHED,
+                                            keyword: {retaliate: 1},
                                         },
                                     },
                                 },

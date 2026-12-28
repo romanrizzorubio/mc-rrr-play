@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {describe, test} from 'node:test';
 
 import {
+    ABILITY_CONSTANT,
     ABILITY_BOOST,
     ABILITY_FORCED_RESPONSE,
     ABILITY_HERO_ACTION,
@@ -10,9 +11,11 @@ import {
     CARD_TYPE_SIDE_SCHEME_SCENARIO,
     CARD_TYPE_TREACHERY,
     EFFECT_CHOOSE,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_GAME,
     EFFECT_EXHAUST,
+    EFFECT_FOR_EACH,
     EFFECT_PLACE_THREAT,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
@@ -30,6 +33,7 @@ import {
     TRAIT_ARMOR,
     TRAIT_WEAPON,
     TRIGGER_ATTACHED_TAKES_DAMAGE,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
@@ -41,6 +45,7 @@ const getEntry = (set, name) => {
     return entry;
 };
 
+describe('Under Attack', () => {
 test('Under Attack is registered with the four encounter cards', async () => {
     const {sets} = await loadCatalog();
     const set = sets.find(({_id}) => _id === 'under-attack');
@@ -59,26 +64,33 @@ test('Under Attack is registered with the four encounter cards', async () => {
     assert.deepEqual(scheme.card.params.icons, {crisis: true});
     const [whenRevealed] = scheme.card.params.abilities;
     assert.equal(whenRevealed.type, ABILITY_WHEN_REVEALED);
-    assert.equal(whenRevealed.params.effect.type, EFFECT_CHOOSE);
-    assert.equal(whenRevealed.params.effect.params.players, TARGET_ALL_PLAYERS);
-    assert.deepEqual(whenRevealed.params.effect.params.options, [
-        {
-            type: EFFECT_PLACE_THREAT,
-            params: {
-                title: 'Colocar 2 de Amenaza sobre esta carta',
-                threat: 2,
-                target: TARGET_CARD,
+    assert.equal(whenRevealed.params.effect.type, EFFECT_FOR_EACH);
+    assert.equal(whenRevealed.params.effect.params.target, TARGET_ALL_PLAYERS);
+    assert.equal(
+        whenRevealed.params.effect.params.effect.type,
+        EFFECT_CHOOSE
+    );
+    assert.deepEqual(
+        whenRevealed.params.effect.params.effect.params.options,
+        [
+            {
+                type: EFFECT_PLACE_THREAT,
+                params: {
+                    title: 'Colocar 2 de Amenaza sobre esta carta',
+                    threat: 2,
+                    target: TARGET_CARD,
+                },
             },
-        },
-        {
-            type: EFFECT_DEAL_DAMAGE,
-            params: {
-                title: 'Infligir 3 de Daño a tu Héroe',
-                damage: 3,
-                target: TARGET_YOUR_HERO,
+            {
+                type: EFFECT_DEAL_DAMAGE,
+                params: {
+                    title: 'Infligir 3 de Daño a tu Héroe',
+                    damage: 3,
+                    target: TARGET_YOUR_HERO,
+                },
             },
-        },
-    ]);
+        ]
+    );
 
     const armor = getEntry(set, 'Armadura de Vibránium');
     assert.equal(armor.count, 1);
@@ -124,9 +136,24 @@ test('Under Attack is registered with the four encounter cards', async () => {
     assert.equal(rays.card.params.image, 'sets/under-attack/01153.png');
     assert.deepEqual(rays.card.params.traits, [TRAIT_WEAPON]);
     assert.equal(rays.card.params.attach, TARGET_VILLAIN);
-    assert.deepEqual(rays.card.params.keywords, {retaliate: 1});
-    const [raysAction] = rays.card.params.abilities;
+    assert.equal(rays.card.params.keywords?.retaliate, undefined);
+    const [raysAction, retaliateAbility] = rays.card.params.abilities;
     assert.equal(raysAction.type, ABILITY_HERO_ACTION);
+    assert.equal(retaliateAbility.type, ABILITY_CONSTANT);
+    assert.equal(
+        retaliateAbility.params.trigger,
+        TRIGGER_CHARACTER_GET_RETALIATE
+    );
+    assert.deepEqual(retaliateAbility.params.triggerParams, {
+        target: TARGET_ATTACHED,
+    });
+    assert.deepEqual(retaliateAbility.params.effect, {
+        type: EFFECT_ADD_KEYWORD,
+        params: {
+            target: TARGET_ATTACHED,
+            keyword: {retaliate: 1},
+        },
+    });
     assert.deepEqual(raysAction.params.arrow.params.effects[1].params.resources, [
         RESOURCE_ENERGY,
         RESOURCE_ENERGY,
@@ -195,7 +222,9 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
         owner: {},
     });
     assert.deepEqual(
-        schemeGameCard.abilities[0].effect.options.map(option => option.getTitle()),
+        schemeGameCard.abilities[0].effect.effectDefinition.params.options.map(
+            ({params}) => params.title
+        ),
         [
             'Colocar 2 de Amenaza sobre esta carta',
             'Infligir 3 de Daño a tu Héroe',
@@ -208,7 +237,7 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
 
     const raysEntry = getEntry(set, 'Rayos de fuerza');
     const raysCard = cardsFactory.createCard(raysEntry.card);
-    assert.equal(raysCard.retaliate, 1);
+    assert.equal(raysCard.retaliate, 0);
 
     const treacheryEntry = getEntry(set, 'Descarga fulminante');
     const treacheryCard = cardsFactory.createCard(treacheryEntry.card);
@@ -218,4 +247,5 @@ test('all Under Attack abilities compile to a single effect with canRun', async 
         owner: {},
     });
     assert.equal(treacheryGameCard.boostAbility.effect.effectType, EFFECT_DEAL_DAMAGE);
+});
 });

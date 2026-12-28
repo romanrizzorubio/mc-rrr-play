@@ -1,4 +1,5 @@
 import {
+    DIALOG_ENCOUNTERS_REVEAL,
     PRIORITY_CONSTANT,
     TARGET_FRIENDLY_CHARACTER,
     TARGET_YOU,
@@ -6,10 +7,10 @@ import {
     TRIGGER_INSTANT,
 } from 'mc-shared';
 
-import {AttachEffect} from './attach-effect.js';
 import {DelayedEffect} from './delayed-effect.js';
 import {DiscardFromGameEffect} from './discard-from-game-effect.js';
 import {Effect} from './effect.js';
+import {AttachEffect} from './attach-effect.js';
 import {GetMaxAlliesEffect} from './get-max-allies-effect.js';
 import {enforceRestrictedLimit} from '../utils/enforce-restricted-limit.js';
 import {canPlayCard} from '../utils/card-play-utils.js';
@@ -26,9 +27,12 @@ export class PutPlayEffect extends Effect {
         cardSource,
         cardCondition,
         controller,
+        selectedTarget,
         maxAllyToDiscardId,
         restrictedCardToDiscardId,
         requirePlayable = false,
+        showPutInPlayDialog = false,
+        putInPlayDialogTitle = 'Puesto en juego',
     }) {
         super(arguments[0]);
 
@@ -36,9 +40,14 @@ export class PutPlayEffect extends Effect {
         this.cardSource = cardSource;
         this.cardCondition = cardCondition;
         this.controller = controller;
+        this.hasExplicitAttachTarget = selectedTarget !== undefined ||
+            (Object.hasOwn(arguments[0], 'target') &&
+                arguments[0].target !== TARGET_YOU);
         this.maxAllyToDiscardId = maxAllyToDiscardId;
         this.restrictedCardToDiscardId = restrictedCardToDiscardId;
         this.requirePlayable = requirePlayable;
+        this.showPutInPlayDialog = showPutInPlayDialog;
+        this.putInPlayDialogTitle = putInPlayDialogTitle;
         this.playabilityFailed = false;
     }
     getCard(params = {}) {
@@ -47,7 +56,11 @@ export class PutPlayEffect extends Effect {
         }
 
         if (this.cardSource) {
-            const sourceCards = path(params, this.cardSource);
+            const sourceCards = path({
+                ...params,
+                match: params.match ?? this.match,
+                ability: this.ability ?? params.ability,
+            }, this.cardSource);
             if (sourceCards === undefined || sourceCards === null) {
                 return undefined;
             }
@@ -81,6 +94,7 @@ export class PutPlayEffect extends Effect {
             const controller = path({
                 ...params,
                 match: params.match ?? this.match,
+                ability: this.ability ?? params.ability,
             }, this.controller);
             if (!controller) {
                 throw new TypeError(
@@ -94,21 +108,7 @@ export class PutPlayEffect extends Effect {
         return this.controller;
     }
     getCardForEnterPlayTrigger(params = {}) {
-        if (this.card) {
-            return this.card;
-        }
-        if (this.cardSource === undefined) {
-            return undefined;
-        }
-
-        const source = typeof this.cardSource === 'string' ?
-            path(params, this.cardSource) :
-            this.cardSource;
-        const cards = Array.isArray(source) ? source : [source];
-
-        return cards.find(card =>
-            card &&
-            (!this.cardCondition || checkCondition(card, this.cardCondition)));
+        return this.getCard(params);
     }
     async canRun(params) {
         const card = this.getCard(params);
@@ -165,6 +165,7 @@ export class PutPlayEffect extends Effect {
     }
     async triggerInit(params) {
         const card = this.getCard(params);
+
         if (card &&
             !card.isInPlay &&
             card.abilities?.some(ability => ability.workBeforeEnterPlay)) {
@@ -207,6 +208,19 @@ export class PutPlayEffect extends Effect {
             isEnteringPlay,
             params
         );
+        if (isEnteringPlay && card.isInPlay && this.showPutInPlayDialog) {
+            const responsiblePlayer = controller?.isPlayer ?
+                controller :
+                params.player;
+            await this.openPublicDialog({
+                dialogType: DIALOG_ENCOUNTERS_REVEAL,
+                title: this.putInPlayDialogTitle,
+                data: {
+                    card: card.toObj(params),
+                    horizontal: Boolean(card.isMainScheme || card.isSideScheme),
+                },
+            }, responsiblePlayer);
+        }
     }
     async resolvePrepared(effectParams, triggersParams) {
         await super.resolvePrepared(effectParams, triggersParams);
@@ -344,16 +358,23 @@ export class PutPlayEffect extends Effect {
         }
     }
     async attachCard(card, controller, selectedTarget, params) {
-        if (!card.isAttachable || card.card.attach === TARGET_YOU) {
+        const printedCard = card.currentSide?.card ?? card.card;
+        if (!card.isAttachable || printedCard?.attach === TARGET_YOU) {
             return;
         }
 
-        const attachEffect = new AttachEffect({
-            card,
-            selectedTarget,
-            player: controller,
-            match: this.match,
-        });
+        if (this.hasExplicitAttachTarget && !selectedTarget) {
+            return;
+        }
+
+        const attachEffect = this.hasExplicitAttachTarget ?
+            new AttachEffect({
+                card,
+                selectedTarget,
+                player: controller,
+                match: this.match,
+            }) :
+            printedCard.createAttachEffect(card);
         await attachEffect.runEffect(params);
     }
     async enforceRestrictedCardLimit(card, controller) {

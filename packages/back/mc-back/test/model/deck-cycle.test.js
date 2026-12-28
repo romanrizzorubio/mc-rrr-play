@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
+import {
+    PRIORITY_FORCED_RESPONSE,
+    PRIORITY_RESPONSE,
+    TRIGGER_YOUR_DECK_EMPTY,
+} from 'mc-shared';
 import {Deck} from '../../src/model/match/deck.js';
 import {Match} from '../../src/model/match/match.js';
 
@@ -84,5 +89,56 @@ describe('Deck cycling', () => {
         assert.deepEqual(deck.cards.map(deckCard => deckCard.id), [card.id]);
         assert.deepEqual(deck.discardPile, []);
         assert.equal(mainScheme.accelerationTokens, 1);
+    });
+
+    test('a player deck publishes its empty event before cycling, once per depletion', async () => {
+        const match = new Match({name: 'player-deck-empty-response'});
+        match.refresh = async () => {};
+        match.drawEncounterCards = async () => [];
+        const player = {
+            id: 'player',
+            match,
+            gameZone: {
+                dealEncounterCard() {},
+                async refresh() {},
+            },
+        };
+        const deck = new Deck({owner: player, isPlayerDeck: true});
+        const events = [];
+        player.deck = deck;
+        deck.addToDeck([{id: 'drawn'}]);
+        deck.discardPile = [{id: 'discarded'}];
+        deck.refresh = async () => {};
+        deck.trigger = async (priority, trigger, params) => {
+            events.push({priority, trigger, params});
+        };
+        deck.cycle = function() {
+            events.push('cycle');
+            this.addToDeck(this.discardPile.splice(0));
+        };
+
+        assert.deepEqual(await deck.draw(1), [{id: 'drawn'}]);
+        assert.deepEqual(events, [
+            {
+                priority: PRIORITY_FORCED_RESPONSE,
+                trigger: TRIGGER_YOUR_DECK_EMPTY,
+                params: {effect: {}, player},
+            },
+            {
+                priority: PRIORITY_RESPONSE,
+                trigger: TRIGGER_YOUR_DECK_EMPTY,
+                params: {effect: {}, player},
+            },
+            'cycle',
+        ]);
+        assert.deepEqual(deck.cards, [{id: 'discarded'}]);
+
+        await deck.draw(1);
+        await deck.checkCycle();
+        assert.deepEqual(events.slice(3).map(event =>
+            typeof event === 'string' ? event : event.priority), [
+            PRIORITY_FORCED_RESPONSE,
+            PRIORITY_RESPONSE,
+        ]);
     });
 });

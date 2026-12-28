@@ -18,14 +18,33 @@ export class McRevealCardsDialog extends McDialog {
             data: {
                 ...super.defaultProperties.data,
                 cards: [],
+                groups: [],
                 rotatePlanCards: false,
                 playFromPlace: null,
                 selectable: false,
             },
         };
     }
+    renderCardInfo(card) {
+        if (!card.displayInfo?.length) {
+            return '';
+        }
+
+        return html`
+            <div class="revealed-card-info">
+                ${card.displayInfo.map(({label, value}) => html`
+                    <span>
+                        ${label ? html`<strong>${label}:</strong> ` : ''}
+                        ${value}
+                    </span>
+                `)}
+            </div>
+        `;
+    }
     renderContent() {
-        const {data: {cards, rotatePlanCards, playFromPlace, selectable}} = this;
+        const {
+            data: {cards, groups, rotatePlanCards, playFromPlace, selectable},
+        } = this;
         const cardsWithPlayability = playFromPlace ?
             cards.map(card => ({
                 ...card,
@@ -34,15 +53,46 @@ export class McRevealCardsDialog extends McDialog {
             })) :
             cards;
 
-        return html`
+        const renderCardList = cardsToRender => html`
             <mc-card-list
-                .cards="${cardsWithPlayability}"
+                .cards="${cardsToRender}"
                 .disabledCards="${[]}"
                 .highlightPlayable="${Boolean(playFromPlace)}"
                 .rotatePlanCards="${rotatePlanCards}"
                 .selectOnClick="${Boolean(playFromPlace || selectable)}"
                 @card-list-select="${this.handleSelectCard.bind(this)}"
             ></mc-card-list>
+        `;
+        if (groups?.length) {
+            return html`
+                <div class="revealed-card-groups">
+                    ${groups.map(({title, cards: groupCards}) => html`
+                        <section
+                            class="revealed-card-group"
+                            role="group"
+                            aria-label="${title}"
+                        >
+                            <h3 class="revealed-card-group-title">${title}</h3>
+                            ${renderCardList(groupCards)}
+                        </section>
+                    `)}
+                </div>
+            `;
+        }
+
+        if (!cardsWithPlayability.some(card => card.displayInfo?.length)) {
+            return renderCardList(cardsWithPlayability);
+        }
+
+        return html`
+            <div class="revealed-cards-with-info">
+                ${cardsWithPlayability.map(card => html`
+                    <div class="revealed-card-with-info">
+                        ${this.renderCardInfo(card)}
+                        ${renderCardList([card])}
+                    </div>
+                `)}
+            </div>
         `;
     }
     handleSelectCard(e) {

@@ -35,17 +35,16 @@ import {
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SEARCH_CARDS,
     EFFECT_SHOW_CARDS,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SIMULTANEOUS,
     EFFECT_SPEND,
     EFFECT_STORE_BOOST,
+    KEYWORD_STALWART,
     PLACE_ENCOUNTER_DECK_CARDS,
     PLACE_ENCOUNTER_DISCARD,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     TARGET_ALL_PLAYERS,
     TARGET_ATTACHED,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENVIRONMENT,
     TARGET_MINION,
@@ -59,7 +58,7 @@ import {
     TRAIT_BADOON,
     TRAIT_VEHICLE,
     TRAIT_WEAPON,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_ENGAGE_PLAYER,
     TRIGGER_THIS_ACTIVATES,
     TRIGGER_THIS_SCHEME,
@@ -69,6 +68,7 @@ import {
 const SET = 'brotherhood-of-badoon';
 const SHIP_COMMAND_SET = 'ship-command';
 const SHIP_NAME = 'Nave badoon';
+const DRANG_NAME = 'Drang';
 const SPEAR_NAME = 'Lanza de Drang';
 
 const resolveCannons = {
@@ -196,7 +196,7 @@ const setupBadoonShip = {
 const drangStageOne = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16058.png`,
         traits: [TRAIT_BADOON],
@@ -220,7 +220,7 @@ const drangStageOne = {
 const drangStageTwo = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16059.png`,
         traits: [TRAIT_BADOON],
@@ -260,10 +260,6 @@ const drangStageTwo = {
                                                 ],
                                             },
                                         },
-                                        {
-                                            type: EFFECT_SHUFFLE_DECK,
-                                            params: {target: TARGET_SCENARIO},
-                                        },
                                     ],
                                 },
                             },
@@ -285,7 +281,7 @@ const drangStageTwo = {
 const drangStageThree = {
     type: CARD_TYPE_VILLAIN,
     params: {
-        name: 'Drang',
+        name: DRANG_NAME,
         set: SET,
         image: `scenarios/${SET}/16060.png`,
         traits: [TRAIT_BADOON],
@@ -500,8 +496,8 @@ const drangSpear = {
         unique: true,
         traits: [TRAIT_WEAPON],
         attach: {
-            target: TARGET_CONDITION_CARD,
-            condition: {name: 'Drang'},
+            target: TARGET_VILLAIN,
+            condition: {name: DRANG_NAME},
         },
         attack: 1,
         boost: 3,
@@ -509,14 +505,15 @@ const drangSpear = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
-                    trigger: TRIGGER_CARD_ENTER_PLAY,
+                    trigger: TRIGGER_CHARACTER_GET_KEYWORD,
                     triggerParams: {
-                        cardCondition: {name: SPEAR_NAME},
+                        target: TARGET_ATTACHED,
+                        keyword: KEYWORD_STALWART,
                     },
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
-                            keyword: {stalwart: true},
+                            keyword: {[KEYWORD_STALWART]: true},
                             target: TARGET_ATTACHED,
                         },
                     },

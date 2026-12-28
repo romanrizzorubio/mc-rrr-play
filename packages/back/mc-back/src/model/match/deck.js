@@ -1,3 +1,9 @@
+import {
+    PRIORITY_FORCED_RESPONSE,
+    PRIORITY_RESPONSE,
+    TRIGGER_PLAYER_DECK_CYCLED,
+    TRIGGER_YOUR_DECK_EMPTY,
+} from 'mc-shared';
 import {CycleEffect} from '../../effects/cycle-effect.js';
 import {Engine} from '../../engine/engine.js';
 import {checkCondition, path} from '../../engine/utils.js';
@@ -39,6 +45,7 @@ export class Deck extends Engine {
         this.cards = [];
         this.discardPile = [];
         this.knownCards = [];
+        this.emptyEventResolved = true;
     }
     get match() {
         return path(this, 'owner.match');
@@ -53,8 +60,38 @@ export class Deck extends Engine {
     }
     addToDeck(cards) {
         this.cards = this.cards.concat(cards);
+        if (cards.length) {
+            this.emptyEventResolved = false;
+        }
     }
-    checkCycle() {
+    async checkCycle() {
+        if (this.cards.length) {
+            this.emptyEventResolved = false;
+
+            return;
+        }
+
+        if (this.isPlayerDeck &&
+            !this.emptyEventResolved &&
+            this.match) {
+            this.emptyEventResolved = true;
+            const params = {
+                effect: {},
+                player: this.owner,
+            };
+
+            await this.trigger(
+                PRIORITY_FORCED_RESPONSE,
+                TRIGGER_YOUR_DECK_EMPTY,
+                params
+            );
+            await this.trigger(
+                PRIORITY_RESPONSE,
+                TRIGGER_YOUR_DECK_EMPTY,
+                params
+            );
+        }
+
         if (!this.cards.length && this.discardPile.length) {
             const cycleEffect = new CycleEffect({
                 selectedTarget: this,
@@ -64,24 +101,64 @@ export class Deck extends Engine {
             return cycleEffect.runEffect({});
         }
     }
-    cycle() {
-        this.addToDeck(this.discardPile.splice(0, this.discardPile.length));
+    async cycle() {
+        const cards = this.discardPile.splice(0, this.discardPile.length);
+        this.addToDeck(cards);
 
-        this.shuffle();
+        await this.shuffle();
+
+        if (cards.length && this.isPlayerDeck && this.match) {
+            const params = {
+                effect: {},
+                player: this.owner,
+            };
+
+            await this.trigger(
+                PRIORITY_FORCED_RESPONSE,
+                TRIGGER_PLAYER_DECK_CYCLED,
+                params
+            );
+            await this.trigger(
+                PRIORITY_RESPONSE,
+                TRIGGER_PLAYER_DECK_CYCLED,
+                params
+            );
+        }
     }
-    async discard(card) {
+    async discard(card, {asBoost = false, checkCycle = true} = {}) {
         if (this.discardTarget) {
-            await this.discardTarget.discard(card);
+            await this.discardTarget.discard(card, {asBoost, checkCycle});
             return;
         }
 
-        if (Array.isArray(card)) {
-            this.discardPile = this.discardPile.concat(card);
-        } else {
-            this.discardPile.push(card);
+        const cards = Array.isArray(card) ? card : [card];
+        const playerCardsToReturn = this.isScenarioDeck && !asBoost ?
+            cards.filter(card => card?.isPlayerCardInEncounterDeck) :
+            [];
+        const playerCardsToReturnSet = new Set(playerCardsToReturn);
+        const encounterCards = cards.filter(card =>
+            !playerCardsToReturnSet.has(card));
+
+        this.discardPile = this.discardPile.concat(encounterCards);
+        if (cards.length) {
+            this.knownCards = this.knownCards.filter(card =>
+                !cards.includes(card));
         }
 
-        await this.checkCycle();
+        for (const playerCard of playerCardsToReturn) {
+            playerCard.inEncounterDeck = false;
+            playerCard.isResolvingFromEncounterDeck = false;
+            if (!playerCard.owner?.deck) {
+                throw new Error(
+                    `No se pudo encontrar el mazo propietario para "${playerCard.name}".`
+                );
+            }
+            await playerCard.owner.deck.discard(playerCard);
+        }
+
+        if (checkCycle) {
+            await this.checkCycle();
+        }
     }
     async discardTopCards(count) {
         const discarded = this.cards.splice(0, count);
@@ -91,7 +168,8 @@ export class Deck extends Engine {
         return discarded;
     }
     async discardUntil(condition, removeFromDiscard = false, discardedCards) {
-        const {cards, discardPile} = this;
+        const {cards} = this;
+        const cardsToDiscard = [];
 
         if (discardedCards !== undefined && !Array.isArray(discardedCards)) {
             throw new TypeError('Deck.discardUntil discardedCards must be an array.');
@@ -106,17 +184,20 @@ export class Deck extends Engine {
                 found = card;
 
                 if (!removeFromDiscard) {
-                    discardPile.push(card);
+                    cardsToDiscard.push(card);
                 }
                 discardedCards?.push(card);
 
                 break;
             } else {
-                discardPile.push(card);
+                cardsToDiscard.push(card);
                 discardedCards?.push(card);
             }
         }
 
+        if (cardsToDiscard.length) {
+            await this.discard(cardsToDiscard, {checkCycle: false});
+        }
         await this.checkCycle();
 
         return found;
@@ -139,6 +220,7 @@ export class Deck extends Engine {
     }
     initDeck(cards) {
         this.cards = cards;
+        this.emptyEventResolved = !cards.length;
 
         this.cards.forEach(card => {
             if (!card.owner) {
@@ -200,7 +282,7 @@ export class Deck extends Engine {
             this.discardPile.splice(index, 1);
         }
     }
-    shuffle() {
+    async shuffle() {
         this.cards.sort(() => Math.random() - 0.5);
         this.cards.sort(() => Math.random() - 0.5);
         this.cards.sort(() => Math.random() - 0.5);
@@ -245,6 +327,15 @@ export class Deck extends Engine {
             topCardFaceUp,
         } = this;
         const knownCards = new Set(this.knownCards || []);
+        const params = arguments[0];
+        const serializedCards = cards.map((card, index) => {
+            const isVisible = knownCards.has(card) ||
+                topCardFaceUp && index === 0;
+
+            return this.isScenarioDeck && !isVisible ?
+                {faceDown: true} :
+                card.toObj(params);
+        });
 
         return {
             name,
@@ -256,16 +347,20 @@ export class Deck extends Engine {
             isScenarioDeck,
             isScenarioExtraDeck,
             topCardFaceUp,
-            cards: cards.map(card => card.toObj(arguments[0])),
+            ...(isScenarioDeck ? {
+                topCardIsPlayerCard:
+                    cards[0]?.isPlayerCardInEncounterDeck === true,
+            } : {}),
+            cards: serializedCards,
             ...(topCardFaceUp && cards[0] ? {
-                topCard: cards[0].toObj(arguments[0]),
+                topCard: cards[0].toObj(params),
             } : {}),
             ...(hasDiscard ? {
-                discard: discardPile.map(card => card.toObj(arguments[0])),
+                discard: discardPile.map(card => card.toObj(params)),
             } : {}),
             knownCards: cards
                 .filter(card => knownCards.has(card))
-                .map(card => card.toObj(arguments[0])),
+                .map(card => card.toObj(params)),
         };
     }
 }

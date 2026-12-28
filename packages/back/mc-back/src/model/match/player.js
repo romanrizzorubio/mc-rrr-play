@@ -444,18 +444,18 @@ export class Player extends Engine {
         resourceUsage,
         {
             costOnlyResourceUsage,
-            includeGenerators = true,
+            excludeGenerators = false,
             printedResources = false,
         } = {}
     ) {
         return {
-            generators: includeGenerators ?
+            generators: excludeGenerators ?
+                [] :
                 await this.getResourceGenerators(
                     cardToPlay,
                     resourceType,
                     excludedCardIds
-                ) :
-                [],
+                ),
             hand: this.hand.getCardsToPay(
                 cardToPlay,
                 resourceType,
@@ -484,6 +484,7 @@ export class Player extends Engine {
         resourceUsage,
         resourceType,
         source,
+        excludeGenerators = false,
     } = {}) {
         if (!cardId ||
             (source !== 'hand' && source !== 'generators')) {
@@ -494,7 +495,8 @@ export class Player extends Engine {
             cardToPay,
             resourceType,
             excludedCardIds,
-            resourceUsage
+            resourceUsage,
+            {excludeGenerators}
         );
         const candidates = source === 'hand' ? cards.hand : cards.generators;
         const selected = candidates.find(card => card.id === cardId);
@@ -858,6 +860,7 @@ export class Player extends Engine {
 
         const params = {
             player: this,
+            match: this.match,
             abilityIndex,
             ...(resourcePayment !== undefined ? {resourcePayment} : {}),
         };
@@ -880,6 +883,9 @@ export class Player extends Engine {
                 card,
                 match: this.match,
             };
+            await ability.effect.activation?.prepareTargetValidation?.(
+                abilityParams
+            );
             const validTargets = await ability.effect.getValidTarget(abilityParams);
             const selectedTarget = validTargets.find(target =>
                 target.id === targetId || target.parentId === targetId);
@@ -954,6 +960,7 @@ export class Player extends Engine {
         const revealEncounterEffect = new RevealEncounterEffect({
             selectedTarget: card,
             match: this.match,
+            fromEncounterDeck: true,
         });
 
         return revealEncounterEffect.runEffect({
@@ -1018,19 +1025,31 @@ export class Player extends Engine {
         cardToPay,
         excludedCardIds = new Set(),
         {
+            allowOverpay = false,
             allowPartial = false,
             showCancel = !allowPartial,
             differentTypes = false,
             isCost = false,
+            minResources = 0,
             sameType = false,
             resourceUsage,
+            excludeGenerators = false,
         } = {}
     ) {
+        if (!Number.isSafeInteger(minResources) ||
+            minResources < 0 ||
+            minResources > resources.length) {
+            throw new TypeError(
+                'Minimum resource payment must be a non-negative integer no greater than its resource count.'
+            );
+        }
+
         const cardsToPay = await this.getCardsToPay(
             cardToPay,
             resources,
             excludedCardIds,
-            resourceUsage
+            resourceUsage,
+            {excludeGenerators}
         );
         if (isCost &&
             !allowPartial &&
@@ -1063,9 +1082,11 @@ export class Player extends Engine {
             data: {
                 allowPartial,
                 differentTypes,
+                minResources,
                 sameType,
                 resourcePaymentMode: RESOURCE_PAYMENT_MODE_PAYMENT,
-                resourceSelectionMode: resourceUsage !== undefined,
+                resourceSelectionMode: resourceUsage !== undefined ||
+                    allowOverpay,
                 cost: resources.length,
                 requirement: resources,
                 card: cardToPay ? cardToPay.toObj() : undefined,
@@ -1081,8 +1102,89 @@ export class Player extends Engine {
         });
 
         if (response) {
-            const {paid, resources: paidResources, fullyPaid} = response;
-            const isFullyPaid = fullyPaid ?? !allowPartial;
+            const {
+                paid = {},
+                resources: paidResources,
+                fullyPaid,
+            } = response;
+            if (minResources > 0 &&
+                (!Array.isArray(paidResources) ||
+                    paidResources.length < minResources ||
+                    paidResources.length > resources.length)) {
+                return undefined;
+            }
+
+            const generators = (paid.generators || []).map(card => {
+                const generator = cardsToPay.generators.find(candidate =>
+                    candidate.id === card.id);
+                if (!generator) {
+                    throw new Error(
+                        'El generador seleccionado ya no está disponible para el pago.'
+                    );
+                }
+
+                return generator;
+            });
+            const paymentHand = (paid.hand || []).map(card => {
+                const handCard = cardsToPay.hand.find(candidate =>
+                    candidate.id === card.id);
+                if (!handCard) {
+                    throw new Error(
+                        'La carta seleccionada ya no está disponible para el pago.'
+                    );
+                }
+
+                return handCard;
+            });
+            const paymentSources = [...paymentHand];
+            generators.forEach(generator => {
+                (generator.abilities || [])
+                    .filter(({isResource}) => isResource)
+                    .forEach(ability => {
+                        const resourcePlayer = generator.controller ||
+                            generator.owner ||
+                            this;
+                        const generatedResources =
+                            typeof ability.getGeneratedResources === 'function' ?
+                                ability.getGeneratedResources({
+                                    card: generator,
+                                    cardToPay,
+                                    player: resourcePlayer,
+                                }) :
+                                ability.resources ||
+                                    (ability.resource ?
+                                        [ability.resource] :
+                                        []);
+                        if (!Array.isArray(generatedResources)) {
+                            throw new TypeError(
+                                'Generated resource icons must resolve to an array.'
+                            );
+                        }
+
+                        paymentSources.push({
+                            resources: generatedResources,
+                        });
+                    });
+            });
+            const selectedResourcesCoverCost = Array.isArray(paidResources) &&
+                Boolean(findResourceAssignment(
+                    [{resources: paidResources}],
+                    resources,
+                    undefined,
+                    {cardToPay}
+                )) &&
+                Boolean(findResourceAssignment(
+                    paymentSources,
+                    resources,
+                    undefined,
+                    {cardToPay}
+                ));
+            const isFullyPaid = (fullyPaid ?? selectedResourcesCoverCost) &&
+                selectedResourcesCoverCost;
+            if (!allowPartial && !isFullyPaid) {
+                return undefined;
+            }
+
             if (differentTypes &&
                 new Set(paidResources || []).size < resources.length) {
                 throw new Error('El pago requiere recursos de tipos distintos.');
@@ -1094,17 +1196,6 @@ export class Player extends Engine {
                 (paidResources?.length ?? 0) !== resources.length) {
                 throw new Error('El pago no cubre todos los recursos del mismo tipo.');
             }
-            const generators = paid.generators.map(card => {
-                const generator = cardsToPay.generators.find(candidate =>
-                    candidate.id === card.id);
-                if (!generator) {
-                    throw new Error(
-                        'El generador seleccionado ya no está disponible para el pago.'
-                    );
-                }
-
-                return generator;
-            });
             const sharedPaymentContributors =
                 await this.confirmSharedResourceContributions(
                     generators,
@@ -1113,8 +1204,8 @@ export class Player extends Engine {
             if (sharedPaymentContributors === undefined) {
                 return undefined;
             }
-            const hand = paid.hand.map(card => {
-                const handCard = this.hand.getCard(card.id);
+            const hand = paymentHand.map(({id}) => {
+                const handCard = this.hand.getCard(id);
                 if (!handCard) {
                     throw new Error(
                         'La carta seleccionada ya no está en la mano.'
@@ -1384,7 +1475,12 @@ export class Player extends Engine {
             await this.canFlip({card: superhero});
         const handSize = await this.getHandSize();
         const abilities = await getAbilitiesWithAvailability(superhero, this);
-        const attached = await Promise.all(superhero.getAttachedCards().map(card =>
+        const attachedCards = new Set([
+            ...(superhero.parent?.attached ?? []),
+            ...(superhero.attached ?? []),
+            ...(superhero.currentSide?.attached ?? []),
+        ]);
+        const attached = await Promise.all([...attachedCards].map(card =>
             card.toObjWithAbilityAvailability(this)));
         const hand = await this.hand.toObjWithPlayability();
         const gameZone = this.gameZone ?

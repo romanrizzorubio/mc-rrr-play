@@ -138,6 +138,7 @@ describe('Team-Up deck catalog data', () => {
             match,
             hand: {cards: []},
             canPlayCard: async () => true,
+            canPayEventResourceCost: async () => true,
         };
         const gameCard = cardsFactory.createGameCard({
             card: printedCard,

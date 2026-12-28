@@ -8,9 +8,10 @@ import {
     DIALOG_SELECT_CARD,
     EFFECT_ENEMY_ATTACK,
     EFFECT_TAKE_DAMAGE,
+    PLACE_IN_PLAY,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
-    TARGET_CONDITION_CARD,
+    TARGET_BY_TITLE,
     TARGET_YOU,
     TARGET_YOUR_HERO,
     TRIGGER_THIS_ATTACK,
@@ -31,6 +32,9 @@ import {StunEffect} from '../../src/effects/stun-effect.js';
 import {TakeDamageEffect} from '../../src/effects/take-damage-effect.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import {CostPaymentSession} from '../../src/utils/cost-payment-session.js';
+
+const SCORPION_NAME = 'Escorpión';
+const TAIL_SWEEP_NAME = 'Barrido de cola';
 
 const createHandCard = (id, resources) => ({
     id,
@@ -63,7 +67,7 @@ function createPlayer(cards) {
 
 function createTailSweep(match) {
     const tailSweepConfig = aMessOfThings.config.cards.find(({card}) =>
-        card.params.name === 'Barrido de cola').card;
+        card.params.name === TAIL_SWEEP_NAME).card;
     const factory = new CardsFactory({match});
 
     return factory.createGameCard({
@@ -216,17 +220,6 @@ describe('modular encounter context', () => {
     });
 
     test('Barrido de cola stuns if its single forced attack does not resolve', async () => {
-        const condition = {
-            isMinion: true,
-            isInPlay: true,
-            name: 'Escorpión',
-        };
-        const scorpion = {
-            abilities: [],
-            isInPlay: true,
-            isMinion: true,
-            name: 'Escorpión',
-        };
         const resolveTailSweep = async ({
             attackResolves,
             hasScorpion,
@@ -236,13 +229,19 @@ describe('modular encounter context', () => {
                 activationsFactory: {
                     createActivation: () => ({filterTarget: () => true}),
                 },
+                minions: hasScorpion ? [{
+                    isEncounterCard: true,
+                    isInPlay: true,
+                    isMinion: true,
+                    name: SCORPION_NAME,
+                    set: 'a-mess-of-things',
+                }] : [],
+                searchCards(condition) {
+                    return this.minions.filter(minion =>
+                        minion.name === condition.name);
+                },
                 players: [],
                 triggerCards: {},
-                searchCards(searchCondition) {
-                    assert.deepEqual(searchCondition, condition);
-
-                    return hasScorpion ? [scorpion] : [];
-                },
             };
             const card = createTailSweep(match);
             const effect = card.abilities[0].effect;
@@ -285,7 +284,11 @@ describe('modular encounter context', () => {
         assert.ok(failedAttackFallback.effect instanceof StunEffect);
         assert.equal(attack.effectType, EFFECT_ENEMY_ATTACK);
         assert.equal(attack.target, TARGET_YOUR_HERO);
-        assert.equal(attack.enemyType, TARGET_CONDITION_CARD);
+        assert.equal(attack.enemyType, TARGET_BY_TITLE);
+        assert.equal(attack.title, SCORPION_NAME);
+        assert.deepEqual(attack.locations, [PLACE_IN_PLAY]);
+        assert.equal(attack.enemyCondition, undefined);
+        assert.equal(attack.condition, undefined);
         assert.deepEqual(failedAttackFallback.condition, {
             'effects.0.resolved': false,
         });
@@ -331,9 +334,11 @@ describe('modular encounter context', () => {
     test('Barrido de cola selects Scorpion for its enemy attack', async () => {
         const scorpion = {
             abilities: [],
+            isEncounterCard: true,
             isInPlay: true,
             isMinion: true,
-            name: 'Escorpión',
+            name: SCORPION_NAME,
+            set: 'a-mess-of-things',
             async getAttackValue() {
                 return 3;
             },
@@ -362,22 +367,17 @@ describe('modular encounter context', () => {
             },
         };
         const dialogs = [];
-        const condition = {
-            isMinion: true,
-            isInPlay: true,
-            name: 'Escorpión',
-        };
         const match = {
             activationsFactory: {
                 createActivation: () => ({filterTarget: () => true}),
             },
+            minions: [scorpion],
+            searchCards(condition) {
+                return this.minions.filter(minion =>
+                    minion.name === condition.name);
+            },
             players: [],
             triggerCards: {},
-            searchCards(searchCondition) {
-                assert.deepEqual(searchCondition, condition);
-
-                return [scorpion];
-            },
             async openDialog(dialog) {
                 dialogs.push(dialog);
 
@@ -416,7 +416,7 @@ describe('modular encounter context', () => {
         assert.equal(attack.target, TARGET_YOUR_HERO);
         assert.strictEqual(attack.getDefenders(), player.defenders);
         assert.equal(dialogs[0].dialogType, DIALOG_ACTIVATE);
-        assert.equal(dialogs[0].title, 'Escorpión ataca a Spider-Man');
+        assert.equal(dialogs[0].title, `${SCORPION_NAME} ataca a Spider-Man`);
         attack.toObj = () => ({character: {}});
         await attack.defense({player});
 
@@ -697,6 +697,7 @@ describe('modular encounter context', () => {
     test('Impedimentos names the required resources in its discard dialog', async () => {
         const match = {triggerCards: {}, players: []};
         const factory = new CardsFactory({match});
+        match.effectsFactory = factory.abilitiesFactory.effectsFactory;
         const schemeConfig = runningInterference.config.cards.find(({card}) =>
             card.params.name === 'Impedimentos').card;
         const scheme = factory.createGameCard({
@@ -704,7 +705,8 @@ describe('modular encounter context', () => {
             owner: {},
         });
         const [whenRevealed] = scheme.abilities;
-        const [discardEffect, threatEffect] = whenRevealed.effect.options;
+        const chooseEffect = whenRevealed.effect.createTargetEffect();
+        const [discardEffect, threatEffect] = chooseEffect.options;
         const mentalResource = createHandCard('mental', [RESOURCE_MENTAL]);
         const physicalResource = createHandCard('physical', [RESOURCE_PHYSICAL]);
         const {player, discarded} = createPlayer([
@@ -828,7 +830,7 @@ describe('modular encounter context', () => {
         const match = {triggerCards: {}, players: []};
         const factory = new CardsFactory({match});
         const scorpionConfig = aMessOfThings.config.cards.find(({card}) =>
-            card.params.name === 'Escorpión').card;
+            card.params.name === SCORPION_NAME).card;
         const scorpion = factory.createGameCard({
             card: factory.createCard(scorpionConfig),
             owner: {},

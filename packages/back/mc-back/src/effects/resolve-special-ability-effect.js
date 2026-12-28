@@ -3,81 +3,119 @@ import {
     TARGET_YOU,
 } from 'mc-shared';
 import {SpecialAbility} from '../abilities/misc/special-ability.js';
-import {checkCondition} from '../engine/utils.js';
+import {checkCondition, path} from '../engine/utils.js';
 import {selectItemForResolution} from '../utils/select-item-for-resolution.js';
 
 import {Effect} from './effect.js';
 
-const SELECT_SPECIAL_ABILITY_TITLE = '¿Qué capacidad especial quieres resolver?';
+const SELECT_SPECIAL_ABILITY_TITLE = '¿Qué capacidad Especial quieres resolver?';
 
 export class ResolveSpecialAbilityEffect extends Effect {
     constructor({
+        cards: cardsSource,
         locations = [PLACE_IN_PLAY],
         filter = {},
         resolveAll = false,
         target = TARGET_YOU,
         deckId,
         position,
+        selectionTitle = SELECT_SPECIAL_ABILITY_TITLE,
+        nextSelectionTitle = selectionTitle,
+        showSingleCardDialog = false,
     }) {
         super({...arguments[0], target});
+        this.cardsSource = cardsSource;
         this.locations = locations;
         this.filter = filter;
         this.resolveAll = resolveAll;
         this.deckId = deckId;
         this.position = position;
+        this.selectionTitle = selectionTitle;
+        this.nextSelectionTitle = nextSelectionTitle;
+        this.showSingleCardDialog = showSingleCardDialog;
+        this.cards = [];
     }
 
-    async getAvailableAbilities(params, resolvedCards, isLastStep) {
+    getCardsToResolve(params) {
+        if (this.cardsSource === undefined) {
+            return undefined;
+        }
+
+        const effectParams = {
+            ...params,
+            match: params.match ?? this.match,
+        };
+        const cards = typeof this.cardsSource === 'string' ?
+            path(effectParams, this.cardsSource) :
+            this.cardsSource;
+        if (!Array.isArray(cards)) {
+            throw new TypeError(
+                'ResolveSpecialAbilityEffect cards must resolve to a card list.'
+            );
+        }
+
+        return cards.slice();
+    }
+
+    async getAvailableAbilities(
+        params,
+        resolvedCards,
+        isLastStep,
+        cardsToResolve
+    ) {
         const {player} = params;
         const available = [];
         const abilityParams = {
             ...params,
+            match: params.match ?? this.match,
             isLastStep,
         };
 
-        const selectedCard = this.selectedTarget?.isCard ?
-            this.selectedTarget :
-            undefined;
-        const locations = selectedCard ? [selectedCard] : this.locations;
+        const selectedCards = Array.isArray(this.selectedTarget) ?
+            this.selectedTarget.filter(card => card?.isCard) :
+            this.selectedTarget?.isCard ?
+                [this.selectedTarget] :
+                undefined;
+        const cards = selectedCards ??
+            cardsToResolve ??
+            this.locations.flatMap(location =>
+                location === PLACE_IN_PLAY ?
+                    player.gameZone.cards :
+                    []
+            );
 
-        for (const location of locations) {
-            let cards = selectedCard ? [selectedCard] : [];
-            if (!selectedCard && location === PLACE_IN_PLAY) {
-                cards = player.gameZone.cards;
+        for (const gameCard of cards) {
+            if (resolvedCards.has(gameCard) ||
+                (cardsToResolve && !gameCard.isInPlay) ||
+                !checkCondition(gameCard.card, this.filter)) {
+                continue;
             }
-            // Podríamos añadir más localizaciones si fuera necesario
 
-            for (const gameCard of cards) {
-                if (resolvedCards.has(gameCard) ||
-                    !checkCondition(gameCard.card, this.filter)) {
-                    continue;
-                }
+            const ability = gameCard.abilities.find(candidate =>
+                candidate instanceof SpecialAbility);
+            if (!ability) {
+                continue;
+            }
 
-                const ability = gameCard.abilities.find(candidate =>
-                    candidate instanceof SpecialAbility);
-                if (!ability) {
-                    continue;
-                }
-
-                ability.prepareEffect();
-                if (await ability.canRun(abilityParams)) {
-                    available.push({gameCard, ability});
-                }
+            ability.prepareEffect();
+            if (await ability.canRun(abilityParams)) {
+                available.push({gameCard, ability});
             }
         }
 
         return available;
     }
 
-    async selectAbility(available, closeOnResponse, player) {
+    async selectAbility(available, closeOnResponse, player, title) {
         return selectItemForResolution({
             items: available,
             openDialog: dialog => this.openDialog(dialog),
             targetPlayer: player,
-            title: SELECT_SPECIAL_ABILITY_TITLE,
+            title,
             getCard: ({gameCard}) => gameCard.toObj(),
             getText: ({gameCard}) => gameCard.card.name,
             closeOnResponse,
+            showSingleCardDialog: this.showSingleCardDialog,
             invalidSelectionMessage:
                 'La selección de la capacidad especial no es válida.',
         });
@@ -85,13 +123,16 @@ export class ResolveSpecialAbilityEffect extends Effect {
 
     async execute(params) {
         const resolvedCards = new Set();
+        const cardsToResolve = this.getCardsToResolve(params);
+        this.cards = cardsToResolve ?? [];
 
         while (true) {
             let isLastStep = !this.resolveAll;
             let available = await this.getAvailableAbilities(
                 params,
                 resolvedCards,
-                isLastStep
+                isLastStep,
+                cardsToResolve
             );
             if (available.length === 0) {
                 return;
@@ -101,7 +142,8 @@ export class ResolveSpecialAbilityEffect extends Effect {
                 const lastStepAvailable = await this.getAvailableAbilities(
                     params,
                     resolvedCards,
-                    true
+                    true,
+                    cardsToResolve
                 );
                 if (lastStepAvailable.length === 0) {
                     return;
@@ -115,7 +157,10 @@ export class ResolveSpecialAbilityEffect extends Effect {
             const selected = await this.selectAbility(
                 available,
                 isLastStep,
-                params.player
+                params.player,
+                resolvedCards.size === 0 ?
+                    this.selectionTitle :
+                    this.nextSelectionTitle
             );
             params.selectedCard = selected.gameCard;
             params.selectedCards = [selected.gameCard];

@@ -33,9 +33,10 @@ export class Activation extends Engine {
     createDelayedEffect(effect) {
         this.effect.createDelayedEffect(effect);
     }
-    async canRun() {
-        return !this.checkStatus();
+    async canRun(params) {
+        return !await this.checkStatus(params);
     }
+    async prepareTargetValidation() {}
     checkStatus() {
         return true;
     }

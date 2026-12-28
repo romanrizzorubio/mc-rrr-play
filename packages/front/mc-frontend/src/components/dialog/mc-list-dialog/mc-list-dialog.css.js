@@ -68,14 +68,20 @@ export default css`
     padding-left: 16px;
   }
 
+  .image-option {
+    --md-list-item-one-line-container-height: 104px;
+    --md-list-item-top-space: 8px;
+    --md-list-item-bottom-space: 8px;
+  }
+
   .option-image {
     display: block;
     flex: 0 0 auto;
-    width: 64px;
+    width: 120px;
     max-width: 100%;
-    height: 90px;
+    height: auto;
     border-radius: 4px;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   .option-content {

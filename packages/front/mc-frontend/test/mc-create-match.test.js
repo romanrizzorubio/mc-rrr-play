@@ -33,6 +33,7 @@ const createComponent = properties => Object.assign(
         scenariosList: [],
         modularSetsList: [],
         selectedModularSets: ['goblin-gimmicks'],
+        modularSetFilter: '',
         ...properties,
     }
 );
@@ -196,5 +197,67 @@ describe('match creation form', () => {
         assert.doesNotMatch(markup, /Obligatorio<\/span>/);
         assert.doesNotMatch(markup, /aria-label="Quitar Armas experimentales"/);
         assert.match(markup, /aria-label="Quitar Asalto de Hydra"/);
+    });
+
+    test('filters available modular sets while typing without case or accent sensitivity', () => {
+        const component = createComponent({
+            modularSetsList: [
+                {id: 'mission', name: 'Misión de la Señora Hydra'},
+                {id: 'invasion', name: 'Invasión Kree'},
+                {id: 'goblin', name: 'Artilugios de Duende'},
+            ],
+            selectedModularSets: [],
+        });
+
+        component.handleModularSetFilter({target: {value: 'MISION'}});
+        assert.deepEqual(
+            component.filteredAvailableModularSets.map(({id}) => id),
+            ['mission']
+        );
+
+        component.handleModularSetFilter({target: {value: 'senora'}});
+        assert.deepEqual(
+            component.filteredAvailableModularSets.map(({id}) => id),
+            ['mission']
+        );
+
+        component.handleModularSetFilter({target: {value: 'INVA'}});
+        assert.deepEqual(
+            component.filteredAvailableModularSets.map(({id}) => id),
+            ['invasion']
+        );
+
+        component.handleModularSetFilter({target: {value: 'no existe'}});
+        const markup = flattenTemplate(component.renderModularSets());
+        assert.match(markup, /label="Buscar conjuntos disponibles"/u);
+        assert.match(markup, /type="search"/u);
+        assert.match(markup, /No hay conjuntos que coincidan con el filtro/u);
+    });
+
+    test('clears the modular set filter using its clear control', () => {
+        const component = createComponent({
+            modularSetsList: [
+                {id: 'mission', name: 'Misión de la Señora Hydra'},
+                {id: 'invasion', name: 'Invasión Kree'},
+            ],
+            selectedModularSets: [],
+            modularSetFilter: 'MISION',
+        });
+
+        const filteredMarkup = flattenTemplate(component.renderModularSets());
+        assert.match(filteredMarkup, /aria-label="Limpiar filtro"/u);
+        assert.match(filteredMarkup, />×<\/button>/u);
+
+        component.clearModularSetFilter();
+
+        assert.equal(component.modularSetFilter, '');
+        assert.deepEqual(
+            component.filteredAvailableModularSets.map(({id}) => id),
+            ['invasion', 'mission']
+        );
+        assert.doesNotMatch(
+            flattenTemplate(component.renderModularSets()),
+            /aria-label="Limpiar filtro"/u
+        );
     });
 });

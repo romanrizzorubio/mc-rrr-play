@@ -35,6 +35,7 @@ import {
     DIALOG_SELECT_TARGET,
     MATCH_END_REASON_ALL_HEROES_DEFEATED,
     MATCH_END_REASON_MAIN_SCHEME_COMPLETED,
+    MATCH_END_REASON_SCENARIO_FAILED,
     MATCH_END_REASON_VILLAIN_DEFEATED,
     PLACE_DISCARD_PILE,
     PLACE_TUCKED,
@@ -765,6 +766,150 @@ class McApp extends router(navigator(outlet(LitElement))) {
             tableInspection: this.tableConsultationMode,
         });
     }
+    handleViewVictoryDisplay() {
+        const cards = this.match?.victoryDisplay || [];
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Zona de victoria',
+            subtitle: cards.length ?
+                'Cartas en la zona de victoria.' :
+                'No hay cartas en la zona de victoria.',
+            data: {cards},
+            callback: () => {},
+            tableInspection: this.tableConsultationMode,
+        });
+    }
+    handleViewRemovedCards() {
+        const cards = this.match?.removedCards || [];
+        const players = this.match?.players || [];
+        const groups = players.flatMap(player => {
+            const playerCards = cards.filter(card =>
+                card.originalOwner?.type === 'player' &&
+                card.originalOwner.id === player.id);
+            if (!playerCards.length) {
+                return [];
+            }
+
+            const superheroName = player.superhero?.mainName ||
+                player.superhero?.name ||
+                player.name;
+
+            return [{
+                title: superheroName,
+                cards: playerCards,
+            }];
+        });
+        const scenarioCards = cards.filter(card =>
+            card.originalOwner?.type === 'scenario');
+        if (scenarioCards.length) {
+            groups.push({
+                title: this.match?.scenario?.villain?.name ||
+                    this.match?.scenario?.name ||
+                    'Escenario',
+                cards: scenarioCards,
+            });
+        }
+
+        const groupedCards = new Set(groups.flatMap(group => group.cards));
+        const otherCards = cards.filter(card => !groupedCards.has(card));
+        if (otherCards.length) {
+            groups.push({
+                title: 'Otras cartas retiradas',
+                cards: otherCards,
+            });
+        }
+
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Retiradas',
+            data: {cards, groups},
+            callback: () => {},
+            hideResponsiblePlayer: true,
+            tableInspection: this.tableConsultationMode,
+        });
+    }
+    handleViewSetAsideCards() {
+        const cards = this.match?.scenario?.apart || [];
+        const groups = (this.match?.players || []).flatMap(player => {
+            const playerCards = cards.filter(card =>
+                card.nemesisOwnerId === player.id);
+            if (!playerCards.length) {
+                return [];
+            }
+
+            const superheroName = player.superhero?.mainName ||
+                player.superhero?.name ||
+                player.name;
+
+            return [{
+                title: `Archienemigos de ${superheroName}`,
+                cards: playerCards,
+            }];
+        });
+        const groupedCards = new Set(groups.flatMap(group => group.cards));
+        const otherCards = cards.filter(card => !groupedCards.has(card));
+        if (otherCards.length) {
+            groups.push({
+                title: 'Otras cartas apartadas',
+                cards: otherCards,
+            });
+        }
+
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: 'Apartadas',
+            data: {cards, groups},
+            callback: () => {},
+            hideResponsiblePlayer: true,
+            tableInspection: this.tableConsultationMode,
+        });
+    }
+    handleViewAdditionalZone(e) {
+        const zoneId = e.detail?.zoneId;
+        const scenario = this.match?.scenario;
+        const zone = scenario?.additionalZones?.[zoneId];
+        if (!zone) {
+            return;
+        }
+
+        const cards = (zone.cards || []).map(card => ({
+            ...card,
+            displayInfo: (zone.displayCardInfo || []).flatMap(info => {
+                const scenarioOwner =
+                    card.additionalInfo?.scenarioOwner === scenario.name;
+                const ownerInfo = info.id === 'owner' ||
+                    info.id === 'scenarioOwner';
+                if (ownerInfo &&
+                    ((info.id === 'owner' && scenarioOwner) ||
+                        (info.id === 'scenarioOwner' && !scenarioOwner))) {
+                    return [];
+                }
+
+                const value = info.id === 'scenarioOwner' ?
+                    scenario.villain?.name :
+                    card.additionalInfo?.[info.id];
+                if (value === undefined || value === null || value === '') {
+                    return [];
+                }
+
+                return [{
+                    label: ownerInfo ? '' : info.label,
+                    value,
+                }];
+            }),
+        }));
+        this.openDialog({
+            dialogType: DIALOG_REVEAL_CARDS,
+            title: zone.name,
+            hideResponsiblePlayer: true,
+            data: {
+                cards,
+                rotatePlanCards: true,
+            },
+            callback: () => {},
+            tableInspection: this.tableConsultationMode,
+        });
+    }
     showAlert(msg) {
         this.alert = {
             msg,
@@ -835,6 +980,22 @@ class McApp extends router(navigator(outlet(LitElement))) {
             data: {
                 basicActivation,
                 cancelText: 'Cancelar',
+            },
+            callback,
+        });
+    }
+    handleAbilityConfirmation(e) {
+        const {card, abilityName, callback} = e.detail;
+
+        this.openDialog({
+            dialogType: 'confirm',
+            showCancel: true,
+            title: 'Confirmar acción',
+            subtitle: `¿Quieres usar la acción «${abilityName}»?`,
+            data: {
+                card,
+                cancelText: 'Cancelar',
+                okText: 'Usar acción',
             },
             callback,
         });
@@ -1212,6 +1373,8 @@ class McApp extends router(navigator(outlet(LitElement))) {
                 '¡Has ganado la partida! Has derrotado al villano.',
             [MATCH_END_REASON_ALL_HEROES_DEFEATED]:
                 'Has perdido la partida porque todos los superhéroes han sido derrotados.',
+            [MATCH_END_REASON_SCENARIO_FAILED]:
+                'Has perdido la partida porque el escenario ha fracasado.',
         };
         const gameOverMessage = gameOverMessages[match.gameOverReason];
         if (gameOverMessage && this.gameOverNotice !== gameOverNotice) {
@@ -1603,12 +1766,17 @@ class McApp extends router(navigator(outlet(LitElement))) {
                                   .firstPlayerTokenUrl="${this.firstPlayerTokenUrl}"
                                   @change-menu="${this.handleChangeMenu.bind(this)}"
                                   @basic-activation-confirmation="${this.handleBasicActivationConfirmation.bind(this)}"
+                                  @ability-confirmation="${this.handleAbilityConfirmation.bind(this)}"
                                   @turn-end-confirmation="${this.handleTurnEndConfirmation.bind(this)}"
                                   @change-match="${this.handleMatchChanged.bind(this)}"
                                   @view-discard="${this.handleViewDiscard.bind(this)}"
                                   @view-known-cards="${this.handleViewKnownCards.bind(this)}"
                                   @view-tucked-cards="${this.handleViewTuckedCards.bind(this)}"
                                   @view-player-hand="${this.handleViewPlayerHand.bind(this)}"
+                                  @view-victory-display="${this.handleViewVictoryDisplay.bind(this)}"
+                                  @view-removed-cards="${this.handleViewRemovedCards.bind(this)}"
+                                  @view-set-aside-cards="${this.handleViewSetAsideCards.bind(this)}"
+                                  @view-additional-zone="${this.handleViewAdditionalZone.bind(this)}"
                                   @communication-error="${this.handleCommunicationError.bind(this)}"
                                   @dialog-deck-target-select="${this.handleDeckTargetDialogSelect.bind(this)}"
                               ></mc-match-page>

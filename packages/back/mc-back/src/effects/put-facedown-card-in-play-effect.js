@@ -71,7 +71,6 @@ export class PutFacedownCardInPlayEffect extends Effect {
                 const putInPlayEffect = facedownCard.isMinion ?
                     new EngageEffect({
                         card: facedownCard,
-                        controller: player,
                         selectedTarget: player,
                         target: TARGET_YOU,
                         match: this.match,

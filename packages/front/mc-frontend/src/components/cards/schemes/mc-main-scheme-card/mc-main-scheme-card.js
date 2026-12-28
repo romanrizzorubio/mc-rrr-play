@@ -86,7 +86,7 @@ export class MainSchemeCardComponent extends LitElement {
     handleCardMenuClick(e) {
         e.stopPropagation();
 
-        const {option} = e.detail;
+        const {option, menuWasShown} = e.detail;
         const abilityIndex = option.substring(ABILITY_ID.length);
 
         this.dispatchEvent(new CustomEvent('ability', {
@@ -95,6 +95,7 @@ export class MainSchemeCardComponent extends LitElement {
             detail: {
                 card: this.card,
                 ability: parseInt(abilityIndex),
+                ...(menuWasShown ? {menuWasShown: true} : {}),
             },
         }));
     }

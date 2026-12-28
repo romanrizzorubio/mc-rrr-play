@@ -97,7 +97,7 @@ describe('explicit damage prevention', () => {
     });
 
     for (const [incomingDamage, selectedDamage, maxDamage] of [
-        [2, 0, 2],
+        [2, 1, 2],
         [2, 2, 2],
         [8, 3, 5],
     ]) {
@@ -123,7 +123,7 @@ describe('explicit damage prevention', () => {
             await effect.runEffect(params);
 
             assert.equal(selectionDialog.dialogType, DIALOG_SELECT_NUMBER);
-            assert.equal(selectionDialog.data.min, 0);
+            assert.equal(selectionDialog.data.min, 1);
             assert.equal(selectionDialog.data.max, maxDamage);
             assert.equal(selectionDialog.data.step, 1);
             assert.equal(selectionDialog.data.label, 'Daño que quieres evitar');
@@ -135,6 +135,46 @@ describe('explicit damage prevention', () => {
             assert.equal(incoming.takenDamage, incomingDamage - selectedDamage);
         });
     }
+
+    test('rejects selecting zero damage to prevent', async () => {
+        const {match, incoming, params} = createContext({damage: 2});
+        match.openDialog = async () => ({value: 0});
+        const effect = match.effectsFactory.createEffect({
+            type: EFFECT_PREVENT_DAMAGE,
+            params: {
+                target: TARGET_EFFECT,
+                damage: 5,
+                selectDamage: true,
+            },
+        });
+
+        await assert.rejects(effect.runEffect(params), {
+            message: 'PreventDamageEffect received an invalid selected damage amount.',
+        });
+        assert.equal(incoming.preventDamage, 0);
+        assert.equal(incoming.takenDamage, 2);
+    });
+
+    test('does not ask for a number when no damage can be prevented', async () => {
+        const {match, params} = createContext({damage: 0});
+        let dialogOpened = false;
+        match.openDialog = async () => {
+            dialogOpened = true;
+
+            return {value: 0};
+        };
+        const effect = match.effectsFactory.createEffect({
+            type: EFFECT_PREVENT_DAMAGE,
+            params: {
+                target: TARGET_EFFECT,
+                damage: 5,
+                selectDamage: true,
+            },
+        });
+
+        assert.equal(await effect.selectPreventionDamage(params, 0), 0);
+        assert.equal(dialogOpened, false);
+    });
 
     test('reports only the remaining damage this effect prevents', async () => {
         const {match, incoming, params} = createContext({

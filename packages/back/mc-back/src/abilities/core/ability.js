@@ -51,10 +51,14 @@ export class Ability extends Engine {
         abilityType,
         match,
         hideDialog = false,
+        hideDialogIfSoleTrigger = false,
         workInHand = false,
+        while: whileCondition,
         workBeforeEnterPlay = false,
         globalScope = false,
+        uncancellable = false,
         aspectMarker,
+        requiresConfirmation = false,
     }) {
         super(arguments[0]);
 
@@ -67,10 +71,14 @@ export class Ability extends Engine {
         this.card = card;
         this.abilityType = abilityType;
         this.hideDialog = hideDialog;
+        this.hideDialogIfSoleTrigger = hideDialogIfSoleTrigger;
         this.workInHand = workInHand;
+        this.whileCondition = whileCondition;
         this.workBeforeEnterPlay = workBeforeEnterPlay;
         this.globalScope = globalScope;
+        this.uncancellable = uncancellable;
         this.aspectMarker = aspectMarker;
+        this.requiresConfirmation = requiresConfirmation;
         this.match = match;
         this.costs = new AbilityCosts({
             ability: this,
@@ -228,6 +236,14 @@ export class Ability extends Engine {
             return false;
         }
 
+        if (this.whileCondition &&
+            !await checkConditionWithEffectiveTraits({
+                ...params,
+                ability: this,
+            }, this.whileCondition)) {
+            return false;
+        }
+
         if (isOptional && !isForced &&
             this.match?.isPlayerRestrictedByPeril?.(player)) {
             return false;
@@ -292,6 +308,7 @@ export class Ability extends Engine {
             ...params,
             ability: this,
             abilityEffect: effect,
+            card: this.card ?? params.card,
         })) {
             return false;
         }
@@ -389,9 +406,9 @@ export class Ability extends Engine {
             preselectedTarget: true,
         };
     }
-    useLimit() {
+    useLimit(params) {
         if (this.limit) {
-            this.limit.use();
+            this.limit.use(params);
         }
     }
     async resolveAbility(params, effect) {
@@ -547,6 +564,29 @@ export class Ability extends Engine {
             );
 
             if (canRun) {
+                const hasCancelableTargetSelection =
+                    !arrowPaid &&
+                    resolutionEffect?.showCancel &&
+                    resolutionEffect.hasExplicitTarget &&
+                    !hasPreselectedResolutionTarget &&
+                    !resolutionEffect.validTarget.isAllTarget({
+                        target: resolutionEffect.target,
+                    });
+                if (hasCancelableTargetSelection) {
+                    const selectedTarget = await resolutionEffect.selectTarget({
+                        ...resolutionParams,
+                        ability: this,
+                        showCancel: true,
+                    });
+                    if (selectedTarget === null ||
+                        selectedTarget === undefined) {
+                        this.paymentCancelled = true;
+                        return;
+                    }
+
+                    resolutionEffect.selectedTarget = selectedTarget;
+                }
+
                 const canConfirmBeforeResolve =
                     typeof resolutionEffect?.confirmBeforeResolve === 'function';
                 const confirmationAccepted =
@@ -603,7 +643,7 @@ export class Ability extends Engine {
                     } else {
                         this.resolved = true;
                     }
-                    this.useLimit();
+                    this.useLimit(params);
                 }
             } else if (ifNotEffect) {
                 await ifNotEffect.runEffect({
@@ -640,13 +680,20 @@ export class Ability extends Engine {
     }
 
     toObj() {
-        const {name, isAction, isBasic, isResource} = this;
+        const {
+            name,
+            isAction,
+            isBasic,
+            isResource,
+            requiresConfirmation,
+        } = this;
 
         return {
             name,
             isAction,
             isBasic,
             isResource,
+            ...(requiresConfirmation ? {requiresConfirmation: true} : {}),
             //arrow: arrow && arrow.toObj(arguments[0]),
             //effect: effect && effect.toObj(arguments[0]),
         };

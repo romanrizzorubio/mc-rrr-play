@@ -27,7 +27,14 @@ export class McCreateMatch extends LitElement {
             scenariosList: {type: Array},
             modularSetsList: {type: Array},
             selectedModularSets: {type: Array},
+            modularSetFilter: {type: String},
         };
+    }
+
+    static normalizeSearchText(text) {
+        return text.normalize('NFD')
+            .replace(/[\u0300-\u036f]/gu, '')
+            .toLocaleLowerCase('es');
     }
 
     constructor() {
@@ -42,6 +49,7 @@ export class McCreateMatch extends LitElement {
         this.scenariosList = [];
         this.modularSetsList = [];
         this.selectedModularSets = [];
+        this.modularSetFilter = '';
     }
     get disabled() {
         return !this.validate();
@@ -153,10 +161,26 @@ export class McCreateMatch extends LitElement {
         return this.sortedModularSets.filter(({id}) =>
             !selected.has(id) && !required.has(id));
     }
+    get filteredAvailableModularSets() {
+        const filter = McCreateMatch.normalizeSearchText(this.modularSetFilter.trim());
+
+        if (!filter) {
+            return this.availableModularSets;
+        }
+
+        return this.availableModularSets.filter(({name}) =>
+            McCreateMatch.normalizeSearchText(name).includes(filter));
+    }
     get chosenModularSets() {
         const selected = new Set(this.selectedModularSets);
 
         return this.sortedModularSets.filter(({id}) => selected.has(id));
+    }
+    handleModularSetFilter(event) {
+        this.modularSetFilter = event.target.value;
+    }
+    clearModularSetFilter() {
+        this.modularSetFilter = '';
     }
     addModularSet(id) {
         if (this.selectedModularSets.includes(id) ||
@@ -288,6 +312,9 @@ export class McCreateMatch extends LitElement {
             `;
         }
 
+        const availableModularSets = this.availableModularSets;
+        const filteredAvailableModularSets = this.filteredAvailableModularSets;
+
         return html`
             <mc-panel title="Conjuntos modulares">
                 ${this.requiredSets.length ? html`
@@ -301,9 +328,26 @@ export class McCreateMatch extends LitElement {
                 <div class="modular-sets">
                     <section aria-labelledby="available-sets-title">
                         <h3 id="available-sets-title">Disponibles</h3>
-                        ${this.availableModularSets.length ? html`
+                        <md-filled-text-field
+                            class="modular-set-filter"
+                            label="Buscar conjuntos disponibles"
+                            type="search"
+                            .value="${this.modularSetFilter}"
+                            @input="${this.handleModularSetFilter.bind(this)}"
+                        >
+                            ${this.modularSetFilter ? html`
+                                <button
+                                    class="clear-modular-set-filter"
+                                    slot="trailing-icon"
+                                    type="button"
+                                    aria-label="Limpiar filtro"
+                                    @click="${this.clearModularSetFilter.bind(this)}"
+                                >×</button>
+                            ` : ''}
+                        </md-filled-text-field>
+                        ${availableModularSets.length ? filteredAvailableModularSets.length ? html`
                             <ul class="modular-set-list">
-                                ${this.availableModularSets.map(set => html`
+                                ${filteredAvailableModularSets.map(set => html`
                                     <li>
                                         <button
                                             type="button"
@@ -316,6 +360,10 @@ export class McCreateMatch extends LitElement {
                                     </li>
                                 `)}
                             </ul>
+                        ` : html`
+                            <p class="empty-list" role="status">
+                                No hay conjuntos que coincidan con el filtro.
+                            </p>
                         ` : html`<p class="empty-list">No hay conjuntos disponibles.</p>`}
                     </section>
                     <section aria-labelledby="selected-sets-title">

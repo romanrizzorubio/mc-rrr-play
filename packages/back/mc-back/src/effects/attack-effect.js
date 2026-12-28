@@ -1,4 +1,9 @@
-import {DAMAGE_TYPE_DIRECT} from 'mc-shared';
+import {
+    DAMAGE_TYPE_DIRECT,
+    KEYWORD_OVERKILL,
+    KEYWORD_PIERCING,
+    KEYWORD_RANGED,
+} from 'mc-shared';
 
 export const AttackEffect = BaseEffect => class extends BaseEffect {
     constructor(params) {
@@ -37,13 +42,13 @@ export const AttackEffect = BaseEffect => class extends BaseEffect {
         });
     }
     get overkill() {
-        return this.getAttackKeyword('overkill');
+        return this.getAttackKeyword(KEYWORD_OVERKILL);
     }
     get piercing() {
-        return this.getAttackKeyword('piercing');
+        return this.getAttackKeyword(KEYWORD_PIERCING);
     }
     get ranged() {
-        return this.getAttackKeyword('ranged');
+        return this.getAttackKeyword(KEYWORD_RANGED);
     }
     getAttackKeyword(name) {
         const value = this.attackKeywordModifiers.reduce((current, modifier) => {

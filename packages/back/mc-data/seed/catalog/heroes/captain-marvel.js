@@ -62,12 +62,12 @@ import {
     TARGET_ALTEREGO_SIDE,
     TARGET_ANY_PLAYER,
     TARGET_CARD,
-    TARGET_CONDITION_CARD,
     TARGET_EFFECT,
     TARGET_ENEMY,
     TARGET_MAIN_SCHEME,
     TARGET_PLAYER,
     TARGET_SCHEME,
+    TARGET_SIDE_SCHEME,
     TARGET_THIS,
     TARGET_VILLAIN,
     TARGET_YOU,
@@ -94,6 +94,8 @@ import {
     TRIGGER_THIS_ATTACK,
     TRIGGER_CARD_ENTER_PLAY,
 } from 'mc-shared';
+
+const PSYCHOMAGNETRON_NAME = 'El psicomagnetrón';
 
 export default {
     '_id': 'captain-marvel',
@@ -815,7 +817,7 @@ export default {
                 'card': {
                     'type': CARD_TYPE_SIDE_SCHEME_SCENARIO,
                     'params': {
-                        'name': 'El psicomagnetrón',
+                        'name': PSYCHOMAGNETRON_NAME,
                         'set': 'Captain Marvel',
                         'image': 'heroes/captain-marvel/01176.png',
                         'boost': 3,
@@ -870,9 +872,9 @@ export default {
                                         'type': EFFECT_PLACE_THREAT,
                                         'params': {
                                             'threat': 1,
-                                            'target': TARGET_CONDITION_CARD,
+                                            'target': TARGET_SIDE_SCHEME,
                                             'condition': {
-                                                'name': 'El psicomagnetrón'
+                                                'name': PSYCHOMAGNETRON_NAME
                                             }
                                         }
                                     }

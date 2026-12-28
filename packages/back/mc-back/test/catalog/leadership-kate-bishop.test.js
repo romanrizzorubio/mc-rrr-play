@@ -10,6 +10,7 @@ import {
     EFFECT_EXHAUST,
     EFFECT_SELECT_DISCARD_CARD,
     EFFECT_SIMULTANEOUS,
+    RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     RESOURCE_WILD,
     TARGET_THIS,
@@ -17,6 +18,7 @@ import {
     TRAIT_AVENGER,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
+import {Calc} from '../../src/engine/calc.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 
 describe('Kate Bishop Leadership Ally', () => {
@@ -50,14 +52,23 @@ describe('Kate Bishop Leadership Ally', () => {
         assert.deepEqual(reference, {id: kateBishop._id, count: 1});
     });
 
-    test('counts only printed icons on El poder del liderazgo', async () => {
-        const {aspects} = await loadCatalog();
+    async function createKateGame({cardsInHand, selectedCardName}) {
+        const {aspects, heroes} = await loadCatalog();
         const kateBishop = aspects.find(({_id}) =>
             _id === 'leadership-ojo-de-halcon-kate-bishop');
         const leadershipPower = aspects.find(({_id}) =>
             _id === 'leadership-el-poder-del-liderazgo');
+        const todosJuntos = aspects.find(({_id}) =>
+            _id === 'leadership-todos-juntos');
+        const rocketRacoon = heroes.find(({_id}) =>
+            _id === 'rocket-racoon');
+        const reuseParts = rocketRacoon?.config.cards.find(({card}) =>
+            card.params.name === 'Reutilizar piezas')?.card;
+
         assert.ok(kateBishop);
         assert.ok(leadershipPower);
+        assert.ok(todosJuntos);
+        assert.ok(reuseParts);
 
         const enemy = {
             abilities: [],
@@ -105,14 +116,6 @@ describe('Kate Bishop Leadership Ally', () => {
         };
         const cardsFactory = new CardsFactory({match});
         match.effectsFactory = cardsFactory.abilitiesFactory.effectsFactory;
-        match.openDialog = async ({dialogType, data}) => {
-            assert.equal(dialogType, DIALOG_DISCARD_HAND);
-            assert.equal(data.count, 1);
-
-            return {
-                selected: [{id: discardedCard.id}],
-            };
-        };
 
         const ally = cardsFactory.createGameCardFromConfig(
             kateBishop.card,
@@ -122,18 +125,70 @@ describe('Kate Bishop Leadership Ally', () => {
         ally.refresh = async () => {};
         player.gameZone.cards.push(ally);
 
-        const discardedCard = cardsFactory.createGameCardFromConfig(
-            leadershipPower.card,
-            {owner: player}
-        );
-        assert.deepEqual(
-            discardedCard.card.getPrintedResources(),
-            [RESOURCE_WILD]
-        );
-        player.hand.cards.push(discardedCard);
+        const cards = {
+            todosJuntos: cardsFactory.createGameCardFromConfig(
+                todosJuntos.card,
+                {owner: player}
+            ),
+            singleResource: cardsFactory.createGameCardFromConfig(
+                leadershipPower.card,
+                {owner: player}
+            ),
+            doubleResource: cardsFactory.createGameCardFromConfig(
+                reuseParts,
+                {owner: player}
+            ),
+        };
+        player.hand.cards.push(...cardsInHand.map(name => cards[name]));
+        const selectedCard = cards[selectedCardName];
+        match.openDialog = async ({dialogType, data}) => {
+            assert.ok(selectedCard, 'No discard dialog is expected');
+            assert.equal(dialogType, DIALOG_DISCARD_HAND);
+            assert.equal(data.count, 1);
+            assert.deepEqual(
+                data.cards.map(({id}) => id),
+                [cards.singleResource.id, cards.doubleResource.id]
+            );
+
+            return {
+                selected: [{id: selectedCard.id}],
+            };
+        };
 
         const ability = ally.abilities.find(({arrow}) =>
             arrow?.cost?.effectType === EFFECT_SIMULTANEOUS);
+        assert.ok(ability);
+
+        return {ability, ally, cards, enemy, match, player};
+    }
+
+    test('treats Todos juntos as zero printed icons and excludes it as a target', async () => {
+        const {ability, ally, cards, match, player} = await createKateGame({
+            cardsInHand: ['todosJuntos'],
+        });
+
+        assert.deepEqual(
+            cards.todosJuntos.card.getPrintedResources(),
+            []
+        );
+        assert.equal(await new Calc({
+            target: 'cards',
+            formula: CALC_PRINTED_RESOURCES,
+        }).calculate({cards: [cards.todosJuntos]}), 0);
+        assert.equal(await ability.canRun({match, player, card: ally}), false);
+    });
+
+    test('counts one printed icon and excludes cards with no printed resources', async () => {
+        const {ability, ally, cards, enemy, match, player} =
+            await createKateGame({
+                cardsInHand: [
+                    'todosJuntos',
+                    'singleResource',
+                    'doubleResource',
+                ],
+                selectedCardName: 'singleResource',
+            });
+
         assert.ok(ability);
         assert.equal(ability.name, 'Descarta una carta para infligir daño');
         assert.equal(ability.effect.effectType, EFFECT_DEAL_DAMAGE);
@@ -152,14 +207,51 @@ describe('Kate Bishop Leadership Ally', () => {
         assert.equal(ability.arrow.cost.effects[0].target, TARGET_THIS);
         assert.equal(ability.arrow.cost.effects[1].target, TARGET_YOU);
         assert.equal(typeof ability.effect.canRun, 'function');
+        assert.deepEqual(
+            cards.todosJuntos.card.getPrintedResources(),
+            []
+        );
+        assert.deepEqual(
+            cards.singleResource.card.getPrintedResources(),
+            [RESOURCE_WILD]
+        );
+        assert.deepEqual(
+            cards.doubleResource.card.getPrintedResources(),
+            [RESOURCE_MENTAL, RESOURCE_WILD]
+        );
 
         assert.equal(await ability.canRun({match, player, card: ally}), true);
         await ability.resolveAbility({match, player, card: ally});
 
         assert.equal(ally.exhausted, true);
-        assert.deepEqual(player.hand.cards, []);
-        assert.deepEqual(player.deck.discardPile, [discardedCard]);
+        assert.deepEqual(
+            player.hand.cards,
+            [cards.todosJuntos, cards.doubleResource]
+        );
+        assert.deepEqual(player.deck.discardPile, [cards.singleResource]);
         assert.equal(enemy.damage, 1);
         assert.equal(ally.damage, 0);
+    });
+
+    test('counts both printed icons on a double-resource card', async () => {
+        const {ability, ally, cards, enemy, match, player} =
+            await createKateGame({
+                cardsInHand: [
+                    'todosJuntos',
+                    'singleResource',
+                    'doubleResource',
+                ],
+                selectedCardName: 'doubleResource',
+            });
+
+        assert.equal(await ability.canRun({match, player, card: ally}), true);
+        await ability.resolveAbility({match, player, card: ally});
+
+        assert.equal(enemy.damage, 2);
+        assert.deepEqual(
+            player.hand.cards,
+            [cards.todosJuntos, cards.singleResource]
+        );
+        assert.deepEqual(player.deck.discardPile, [cards.doubleResource]);
     });
 });

@@ -5,6 +5,7 @@ import {REFRESH_EVENTS} from 'mc-endpoints';
 import {
     CARD_TYPE_MAIN_SCHEME_B_CARD,
     DIALOG_PAY_COST,
+    DIALOG_SELECT_TARGET,
     RESOURCE_MENTAL,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
@@ -15,8 +16,8 @@ import {MainSchemeBCard} from '../../src/model/printed/main-scheme-b-card.js';
 import {ResourceCost} from '../../src/model/costs/resource-cost.js';
 import {SchemeGameCard} from '../../src/model/cards/scheme-game-card.js';
 
-describe('Bajo vigilancia drag-and-drop', () => {
-    test('preserves the dropped main scheme through payment and attaches', async () => {
+describe('Bajo vigilancia attachment targets', () => {
+    test('chooses among main schemes and preserves a dropped target through payment', async () => {
         const {heroes, aspects} = await loadCatalog();
         const cardConfig = aspects.find(({_id}) =>
             _id === 'justice-bajo-vigilancia').card;
@@ -34,29 +35,60 @@ describe('Bajo vigilancia drag-and-drop', () => {
             name: 'bajo-vigilancia-drag-and-drop',
         });
         const matchFactory = new MatchFactory(match);
-        const printedScheme = new MainSchemeBCard({
-            name: 'Plan principal de prueba',
-            set: 'test',
-            image: 'test.png',
-            type: CARD_TYPE_MAIN_SCHEME_B_CARD,
-            value: 10,
-            startingThreat: 0,
-        });
-        printedScheme.match = match;
-        const mainScheme = new SchemeGameCard({
-            card: printedScheme,
-            match,
-        });
-        mainScheme.id = 'main-scheme';
-        const scenarioZone = {
-            cards: [],
-            mainScheme,
-            async refresh() {},
+        const createMainScheme = (id, name) => {
+            const printedScheme = new MainSchemeBCard({
+                name,
+                set: 'test',
+                image: 'test.png',
+                type: CARD_TYPE_MAIN_SCHEME_B_CARD,
+                value: 10,
+                startingThreat: 0,
+            });
+            printedScheme.match = match;
+            const scheme = new SchemeGameCard({
+                card: printedScheme,
+                match,
+            });
+            scheme.id = id;
+            const zone = {
+                cards: [],
+                mainScheme: scheme,
+                schemes: [scheme],
+                async refresh() {},
+            };
+            scheme.scenarioZone = zone;
+
+            return {scheme, zone};
         };
-        mainScheme.scenarioZone = scenarioZone;
+        const {scheme: mainScheme, zone: scenarioZone} =
+            createMainScheme('main-scheme', 'Plan principal de prueba');
+        const {scheme: otherMainScheme, zone: otherScenarioZone} =
+            createMainScheme(
+                'other-main-scheme',
+                'Segundo plan principal de prueba'
+            );
+        const sideScheme = {
+            attached: [],
+            id: 'side-scheme',
+            isMainScheme: false,
+            isScheme: true,
+            isSideScheme: true,
+            name: 'Plan secundario de prueba',
+            toObj() {
+                return {
+                    id: this.id,
+                    isMainScheme: this.isMainScheme,
+                    isScheme: this.isScheme,
+                    name: this.name,
+                };
+            },
+        };
         match.scenario = {
             gameZone: scenarioZone,
             mainScheme,
+            sharedScenarioTracks: true,
+            schemes: [mainScheme, sideScheme, otherMainScheme],
+            zones: [scenarioZone, otherScenarioZone],
         };
 
         const superhero = matchFactory.createSuperhero({
@@ -120,6 +152,66 @@ describe('Bajo vigilancia drag-and-drop', () => {
                 resources: [RESOURCE_MENTAL, RESOURCE_MENTAL],
             };
         };
+
+        const secondUpgrade = matchFactory.cardsFactory.createGameCardFromConfig(
+            cardConfig,
+            {owner: player}
+        );
+        secondUpgrade.refresh = async () => {};
+        player.hand.cards.push(secondUpgrade);
+
+        let targetDialog;
+        match.openDialog = async dialog => {
+            assert.equal(dialog.dialogType, DIALOG_SELECT_TARGET);
+            targetDialog = dialog;
+
+            return {selected: {id: otherMainScheme.id}};
+        };
+
+        const secondPlayCardEffect = new PlayCardEffect({
+            card: secondUpgrade,
+            match,
+        });
+        secondPlayCardEffect.getResourceCost = async () => new ResourceCost({
+            amount: 2,
+            card: secondUpgrade,
+            match,
+            playCardEffect: secondPlayCardEffect,
+        });
+        secondPlayCardEffect.openDialog = async ({dialogType}) => {
+            assert.equal(dialogType, DIALOG_PAY_COST);
+
+            return {
+                paid: {
+                    generators: [{id: resourceGenerator.id}],
+                    hand: [],
+                },
+                resources: [RESOURCE_MENTAL, RESOURCE_MENTAL],
+            };
+        };
+        const validTargets = await secondPlayCardEffect.getValidTarget({
+            card: secondUpgrade,
+            match,
+            player,
+        });
+
+        await secondPlayCardEffect.runEffect({
+            card: secondUpgrade,
+            match,
+            player,
+        });
+
+        assert.deepEqual(
+            validTargets.map(({id}) => id),
+            [mainScheme.id, otherMainScheme.id]
+        );
+        assert.ok(targetDialog);
+        assert.deepEqual(
+            targetDialog.data.cards.map(({id}) => id),
+            [mainScheme.id, otherMainScheme.id]
+        );
+        assert.strictEqual(secondUpgrade.attachedTo, otherMainScheme);
+        assert.equal(otherMainScheme.value, 14);
 
         await playCardEffect.runEffect({card: upgrade, match, player});
 

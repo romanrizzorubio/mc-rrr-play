@@ -6,7 +6,7 @@ import {
     TARGET_ALL_CHARACTERS,
     TARGET_YOUR_HERO,
     TRIGGER_CONDITION_GET_DEFENSE,
-    TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import captainAmerica from '../../../mc-data/seed/catalog/heroes/captain-america.js';
 import {AddKeywordEffect} from '../../src/effects/add-keyword-effect.js';
@@ -24,6 +24,7 @@ function createHero() {
             defense: 2,
             hitPoints: 10,
             image: 'test.png',
+            isCharacter: true,
             keywords: {guard: false, piercing: false, retaliate: 0},
             name: 'Test hero',
             recovery: 3,
@@ -67,6 +68,47 @@ describe('add keyword effect', () => {
 
         sourceCard.isInPlay = false;
         assert.equal(hero.retaliate, 0);
+    });
+
+    test('Stalwart removes existing statuses when its effective keyword is first checked', async () => {
+        const hero = createHero();
+        hero._stunned = 1;
+        hero._confused = 1;
+        const sourceCard = {isInPlay: true};
+        const effect = new AddKeywordEffect({
+            ability: {card: sourceCard},
+            keyword: {stalwart: true},
+            match: {lasting: []},
+            selectedTarget: hero,
+            target: TARGET_YOUR_HERO,
+        });
+
+        await effect.execute({});
+
+        assert.equal(hero.stunned, 1);
+        assert.equal(hero.confused, 1);
+        assert.equal(hero.getKeyword('stalwart'), true);
+        assert.equal(hero.stunned, 0);
+        assert.equal(hero.confused, 0);
+
+        sourceCard.isInPlay = false;
+        assert.equal(hero.getKeyword('stalwart'), false);
+    });
+
+    test('an inactive Stalwart source does not remove statuses during keyword calculation', () => {
+        const hero = createHero();
+        hero._stunned = 1;
+        hero._confused = 1;
+        hero.addKeywordModifier(
+            {isInPlay: false},
+            {},
+            {stalwart: true},
+            false
+        );
+
+        assert.equal(hero.getKeyword('stalwart'), false);
+        assert.equal(hero.stunned, 1);
+        assert.equal(hero.confused, 1);
     });
 
     test('added Retaliate combines with printed and attached Retaliate values', () => {
@@ -172,7 +214,10 @@ describe('add keyword effect', () => {
 
         assert.equal(shield.attach, undefined);
         assert.deepEqual(shield.keywords, {restricted: true});
-        assert.equal(keywordAbility.params.trigger, TRIGGER_CARD_ENTER_PLAY);
+        assert.equal(
+            keywordAbility.params.trigger,
+            TRIGGER_CHARACTER_GET_RETALIATE
+        );
         assert.equal(
             keywordAbility.params.effect.params.target,
             TARGET_ALL_CHARACTERS

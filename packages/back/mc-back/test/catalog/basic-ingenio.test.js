@@ -28,10 +28,13 @@ describe('Ingenio', () => {
         assert.equal(cardConfig.card.params.cost, 1);
         assert.deepEqual(cardConfig.card.params.resources, [RESOURCE_WILD]);
         assert.equal(cardConfig.card.params.classification, CLASSIFICATION_BASIC);
-        assert.equal(
-            heroes.some(({config}) => config.precon?.some(({cardRefs}) =>
-                cardRefs.some(({id}) => id === cardConfig._id))),
-            false
+        assert.deepEqual(
+            heroes.flatMap(({_id, config}) =>
+                (config.precon ?? []).flatMap(({cardRefs = []}) =>
+                    cardRefs
+                        .filter(({id}) => id === cardConfig._id)
+                        .map(({count}) => ({heroId: _id, count})))),
+            [{heroId: 'venom', count: 3}],
         );
 
         const [abilityConfig] = cardConfig.card.params.abilities;

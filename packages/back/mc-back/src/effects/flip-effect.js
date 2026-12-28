@@ -8,6 +8,7 @@ import {
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_THIS_FLIP,
     TRIGGER_YOUR_SUPERHERO_FLIPS,
+    FORM_TYPE_ENERGY,
 } from 'mc-shared';
 import {ValidTarget} from '../targets/valid-target.js';
 
@@ -15,32 +16,74 @@ import {Effect} from './effect.js';
 import {RevealEncounterEffect} from './reveal-encounter-effect.js';
 
 export class FlipEffect extends Effect {
-    constructor({
-        formTarget,
-        selectedFormTarget,
-    }) {
-        super(arguments[0]);
-
-        this.formTarget = formTarget;
-        this.selectedFormTarget = selectedFormTarget;
-        this.blocked = false;
-    }
-    async canFlipTarget(target, params) {
+    static async canFlipTarget(target, params, sideIndex) {
         if (!target) {
-            return true;
-        }
-
-        const owner = target.owner;
-
-        if (!owner?.isPlayer || typeof owner.canFlip !== 'function') {
             return true;
         }
 
         const card = target.parent?.sides?.includes(target) ?
             target.parent :
             target;
+        const selectedSide = Number.isInteger(sideIndex) ?
+            card.sides?.[sideIndex] :
+            undefined;
+        if (card.isForm &&
+            card.currentSide?.form === FORM_TYPE_ENERGY &&
+            selectedSide &&
+            selectedSide.form !== FORM_TYPE_ENERGY) {
+            return true;
+        }
+
+        if (!card.isSuperhero && !card.isForm) {
+            return true;
+        }
+
+        const owner = card.owner;
+        if (!owner?.isPlayer || typeof owner.canFlip !== 'function') {
+            return true;
+        }
 
         return owner.canFlip({...params, card});
+    }
+    constructor({
+        deferTriggers = false,
+        formTarget,
+        identityChange = false,
+        selectedFormTarget,
+        sideIndex,
+    }) {
+        super(arguments[0]);
+
+        if (sideIndex !== undefined &&
+            (!Number.isInteger(sideIndex) || sideIndex < 0)) {
+            throw new TypeError('FlipEffect sideIndex must be a non-negative integer.');
+        }
+
+        this.deferTriggers = deferTriggers;
+        this.formTarget = formTarget;
+        this.identityChange = identityChange;
+        this.selectedFormTarget = selectedFormTarget;
+        this.sideIndex = sideIndex;
+        this.blocked = false;
+    }
+    async canFlipTarget(target, params) {
+        const card = target.parent?.sides?.includes(target) ?
+            target.parent :
+            target;
+        const sideIndex = this.sideIndex ??
+            (this.selectedFormTarget ?
+                card.sides?.indexOf(this.selectedFormTarget) :
+                undefined);
+
+        return FlipEffect.canFlipTarget(target, params, sideIndex);
+    }
+    getTargetDialogCard(target) {
+        if (this.formTarget !== TARGET_SIDE || !target.isForm) {
+            return undefined;
+        }
+
+        return target.sides?.find(side =>
+            side.isForm && side !== target.currentSide);
     }
     filterTarget(card) {
         if (super.filterTarget.apply(this, arguments)) {
@@ -63,6 +106,17 @@ export class FlipEffect extends Effect {
 
     async prepare(params) {
         await super.prepare(params);
+
+        if (this.sideIndex !== undefined) {
+            this.selectedFormTarget = this.selectedTarget?.sides?.[this.sideIndex];
+            if (!this.selectedFormTarget) {
+                throw new RangeError(
+                    `FlipEffect sideIndex ${this.sideIndex} is not available on the selected card.`
+                );
+            }
+
+            return;
+        }
 
         if (!this.selectedFormTarget) {
             const {formTarget} = this;
@@ -113,7 +167,7 @@ export class FlipEffect extends Effect {
             return;
         }
 
-        if (own) {
+        if (own && selectedTarget.isSuperhero) {
             selectedTarget.flipped = true;
         }
 
@@ -147,7 +201,11 @@ export class FlipEffect extends Effect {
         }
 
         const triggerTypes = [TRIGGER_THIS_FLIP];
-        if (owner?.isPlayer) {
+        const isSuperhero = selectedTarget.isSuperhero;
+        const changesForm = isSuperhero || selectedTarget.isForm;
+        const changesIdentity = isSuperhero ||
+            (this.identityChange && selectedTarget.isForm);
+        if (owner?.isPlayer && changesIdentity) {
             triggerTypes.push(
                 TRIGGER_SUPERHERO_FLIPS,
                 TRIGGER_YOUR_SUPERHERO_FLIPS,
@@ -157,12 +215,30 @@ export class FlipEffect extends Effect {
             ...this.getTriggersParams(params),
             card: selectedTarget,
             triggeredCard: selectedTarget,
-            ...(owner?.isPlayer ? {player: owner} : {}),
+            ...(owner?.isPlayer && changesForm ? {player: owner} : {}),
         };
 
-        await this.trigger(PRIORITY_CONSTANT, triggerTypes, triggerParams);
-        await this.trigger(PRIORITY_FORCED_RESPONSE, triggerTypes, triggerParams);
-        await this.trigger(PRIORITY_RESPONSE, triggerTypes, triggerParams);
+        const resolveTriggers = async () => {
+            await this.trigger(PRIORITY_CONSTANT, triggerTypes, triggerParams);
+            await this.trigger(
+                PRIORITY_FORCED_RESPONSE,
+                triggerTypes,
+                triggerParams
+            );
+            await this.trigger(PRIORITY_RESPONSE, triggerTypes, triggerParams);
+        };
+        if (this.deferTriggers) {
+            const callbacks = params.deferredTriggerCallbacks;
+            if (!Array.isArray(callbacks)) {
+                throw new TypeError(
+                    'FlipEffect deferTriggers requires an enclosing simultaneous effect.'
+                );
+            }
+
+            callbacks.push(resolveTriggers);
+        } else {
+            await resolveTriggers();
+        }
     }
     isResolved() {
         return !this.blocked;

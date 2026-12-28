@@ -1,4 +1,6 @@
 import {Effect} from './effect.js';
+import {DiscardFromGameEffect} from './discard-from-game-effect.js';
+import {schedulePlayerCardLimitEnforcement} from '../utils/enforce-player-card-limits.js';
 
 export class BlankTextEffect extends Effect {
     constructor({
@@ -64,5 +66,18 @@ export class BlankTextEffect extends Effect {
         }
 
         await selectedTarget.refresh();
+        const player = selectedTarget.controller;
+        if (player?.isPlayer) {
+            await schedulePlayerCardLimitEnforcement(
+                params,
+                player,
+                this.match,
+                card => DiscardFromGameEffect.discardCardForPlayerLimit(
+                    card,
+                    this.match,
+                    player
+                )
+            );
+        }
     }
 }

@@ -25,8 +25,8 @@ import {
     PLACE_ENCOUNTER_DISCARD,
     TARGET_ALL_ALLIES_YOU_CONTROL,
     TARGET_ALL_HEROES,
-    TARGET_CONDITION_CARD,
     TARGET_ENCOUNTER_DECK,
+    TARGET_MINION,
     TARGET_ENGAGED_HERO,
     TARGET_INITIAL_PLAYER,
     TARGET_THIS,
@@ -246,10 +246,8 @@ test('Señores del mal is listed as a selectable modular set', async () => {
     const [attacksConfig, fallbackConfig] = chaosAbilityConfig.params.effect.params.effects;
     assert.equal(attacksConfig.type, EFFECT_SEVERAL_ATTACKS);
     assert.equal(attacksConfig.params.attackTarget, TARGET_ENGAGED_HERO);
-    assert.equal(attacksConfig.params.enemiesType, TARGET_CONDITION_CARD);
+    assert.equal(attacksConfig.params.enemiesType, TARGET_MINION);
     assert.deepEqual(attacksConfig.params.condition, {
-        isMinion: true,
-        isInPlay: true,
         traits: [TRAIT_MASTERS_OF_EVIL],
     });
     assert.equal(

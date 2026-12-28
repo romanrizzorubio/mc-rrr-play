@@ -387,7 +387,7 @@ describe('Sin poderes', () => {
             'card.classification': CLASSIFICATION_HERO,
         });
         assert.deepEqual(
-            action.arrow.cost.getEligibleCards(player),
+            await action.arrow.cost.getEligibleCards(player),
             [heroCard]
         );
         assert.equal(action.effect.effectType, EFFECT_DISCARD_GAME);

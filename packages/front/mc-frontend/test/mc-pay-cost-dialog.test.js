@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {describe, test} from 'node:test';
 
 import {
     RESOURCE_ANY,
@@ -32,6 +32,7 @@ function createDialog(hand, wilds, overrides = {}) {
     dialog.data = {
         allowPartial: true,
         cost: 3,
+        minResources: 0,
         requirement: [
             RESOURCE_ENERGY,
             RESOURCE_MENTAL,
@@ -57,6 +58,7 @@ function createDialog(hand, wilds, overrides = {}) {
     return dialog;
 }
 
+describe('Payment cost dialog resource selection', () => {
 test('automatically assigns wild resources to outstanding mandatory requirements and allows manual changes', () => {
     const wildCard = {
         id: 'wild',
@@ -586,4 +588,5 @@ test('discard mode renders printed wild icons without a conversion control', () 
 
     assert.match(rendered.strings.join(''), /resource-unit/);
     assert.doesNotMatch(rendered.strings.join(''), /<mc-resource/);
+});
 });

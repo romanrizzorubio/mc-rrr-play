@@ -57,7 +57,30 @@ export function getResourceIcons(card, {printed = false, cardToPay} = {}) {
             throw new TypeError('Card resources must resolve to an array.');
         }
 
-        return [...resources];
+        const generatedResources = !printed && card?.isResource ?
+            (card.abilities || [])
+                .filter(ability => ability.isResource)
+                .flatMap(ability => {
+                    if (typeof ability.getGeneratedResources !== 'function') {
+                        return ability.resource ? [ability.resource] : [];
+                    }
+
+                    const generated = ability.getGeneratedResources({
+                        card,
+                        cardToPay,
+                        player: card.controller || card.owner,
+                    });
+                    if (!Array.isArray(generated)) {
+                        throw new TypeError(
+                            'Generated resource icons must resolve to an array.'
+                        );
+                    }
+
+                    return generated;
+                }) :
+            [];
+
+        return [...resources, ...generatedResources];
     }
 
     const resources = printedCard?.resources ?? card?.resources ?? [];

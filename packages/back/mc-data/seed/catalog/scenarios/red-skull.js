@@ -29,6 +29,7 @@ import {
     EFFECT_CREATE_EXTRA_DECK,
     EFFECT_DEAL_BOOST,
     EFFECT_DEAL_ENCOUNTER,
+    EFFECT_ADD_KEYWORD,
     EFFECT_DISCARD_GAME,
     EFFECT_DISCARD_FROM_DECK,
     EFFECT_ENGAGE,
@@ -57,12 +58,13 @@ import {
     RESOURCE_PHYSICAL,
     TARGET_ALL_PLAYERS,
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
+    TARGET_ATTACHED,
     TARGET_ALL_SCHEMES,
     TARGET_ACTIVATION,
-    TARGET_CONDITION_CARD,
     TARGET_EFFECT,
     TARGET_INITIAL_PLAYER,
     TARGET_MAIN_SCHEME,
+    TARGET_MINION,
     TARGET_SCENARIO,
     TARGET_SIDE_SCHEME,
     TARGET_THIS,
@@ -81,6 +83,7 @@ import {
     TRIGGER_VILLAIN_ACTIVATES,
     TRIGGER_VILLAIN_ATTACKS,
     TRIGGER_VILLAIN_PHASE_STEP,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 const SET = 'red-skull';
@@ -487,10 +490,8 @@ const hydraReinforcements = {
                     effect: {
                         type: EFFECT_DISCARD_GAME,
                         params: {
-                            target: TARGET_CONDITION_CARD,
+                            target: TARGET_MINION,
                             condition: {
-                                isMinion: true,
-                                isInPlay: true,
                                 not: {traits: TRAIT_ELITE},
                             },
                         },
@@ -665,9 +666,6 @@ const redSkullRightHook = {
         traits: [TRAIT_SKILL],
         boost: 3,
         attach: TARGET_VILLAIN,
-        keywords: {
-            retaliate: 1,
-        },
         abilities: [
             {
                 type: ABILITY_HERO_ACTION,
@@ -686,6 +684,20 @@ const redSkullRightHook = {
                         type: EFFECT_DISCARD_GAME,
                         params: {
                             target: TARGET_THIS,
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_ATTACHED},
+                    effect: {
+                        type: EFFECT_ADD_KEYWORD,
+                        params: {
+                            target: TARGET_ATTACHED,
+                            keyword: {retaliate: 1},
                         },
                     },
                 },

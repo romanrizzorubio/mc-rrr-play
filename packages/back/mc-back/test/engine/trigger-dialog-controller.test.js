@@ -11,6 +11,66 @@ import {Engine} from '../../src/engine/engine.js';
 import {Trigger} from '../../src/triggers/base/trigger.js';
 
 describe('trigger dialog controller', () => {
+    test('declining an optional card dialog ends that trigger opportunity', async () => {
+        const player = {
+            hand: {cards: []},
+            isPlayer: true,
+        };
+        const cards = ['first', 'second'].map(id => ({
+            id,
+            name: id,
+            owner: player,
+            toObj() {
+                return {id: this.id, name: this.name};
+            },
+        }));
+        cards.forEach((card, index) => {
+            const trigger = new Trigger({
+                ability: {
+                    canTrigger: async () => true,
+                    effect: {
+                        isChoose: false,
+                        isChooseAbility: false,
+                    },
+                    hideDialog: false,
+                    isEndLasting: false,
+                    name: `Response ${index}`,
+                },
+                card,
+                trigger: TRIGGER_ENCOUNTER_REVEAL,
+            });
+            card.triggers = {
+                [TRIGGER_ENCOUNTER_REVEAL]: {
+                    [PRIORITY_INTERRUPT]: [trigger],
+                },
+            };
+        });
+        const dialogs = [];
+        const engine = new Engine();
+        engine.match = {
+            triggerCards: Object.fromEntries(cards.map(card => [card.id, card])),
+        };
+        engine.openDialog = async dialog => {
+            dialogs.push(dialog);
+            return {};
+        };
+
+        await engine.trigger(
+            PRIORITY_INTERRUPT,
+            [TRIGGER_ENCOUNTER_REVEAL],
+            {effect: {}, player}
+        );
+
+        assert.deepEqual(
+            dialogs[0].data.cards.map(({id}) => id),
+            ['first', 'second']
+        );
+        assert.equal(
+            dialogs.filter(({dialogType}) => dialogType === DIALOG_USE_CARD).length,
+            1
+        );
+    });
+
     test('routes choices to the trigger controller without replacing the event player', async () => {
         const revealingPlayer = {
             hand: {

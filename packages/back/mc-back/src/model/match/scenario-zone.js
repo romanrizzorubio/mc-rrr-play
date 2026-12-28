@@ -11,6 +11,8 @@ export class ScenarioZone extends GameZone {
         this.players = [];
         this.currentVillain = null;
         this.currentScheme = null;
+        this.villainSequenceName = undefined;
+        this.villainSequenceComplete = false;
     }
     addPlayer(player) {
         if (player.scenarioZone && player.scenarioZone !== this) {
@@ -35,6 +37,8 @@ export class ScenarioZone extends GameZone {
             this.currentVillain.endTriggers();
         }
         this.currentVillain = villain;
+        this.villainSequenceName = villain.name;
+        this.villainSequenceComplete = false;
         villain.scenarioZone = this;
     }
     addScheme(scheme) {
@@ -127,6 +131,8 @@ export class ScenarioZone extends GameZone {
             players: this.players.map(player => player.name),
             villain: this.currentVillain?.toObj(arguments[0]),
             mainScheme: this.currentScheme?.currentSide?.toObj(arguments[0]),
+            villainSequenceName: this.villainSequenceName,
+            villainSequenceComplete: this.villainSequenceComplete,
         };
     }
     async toObjWithAbilityAvailability(player) {
@@ -146,6 +152,8 @@ export class ScenarioZone extends GameZone {
             players: this.players.map(zonePlayer => zonePlayer.name),
             villain,
             mainScheme,
+            villainSequenceName: this.villainSequenceName,
+            villainSequenceComplete: this.villainSequenceComplete,
         };
     }
 }

@@ -92,6 +92,17 @@ const getReferenceNames = condition => {
         }))];
 };
 
+const hasExplicitSetCondition = condition => {
+    const conditions = Array.isArray(condition) ? condition : [condition];
+
+    return conditions.some(candidate =>
+        candidate &&
+        typeof candidate === 'object' &&
+        (Object.hasOwn(candidate, 'set') ||
+            Object.hasOwn(candidate, 'card.set'))
+    );
+};
+
 export const hasReferentialTargetCondition = (condition, referenceCard) =>
     getReferenceNames(condition).length > 0 &&
     Boolean(getReferenceCardType(referenceCard));
@@ -121,7 +132,8 @@ export const filterReferentialTargets = (
 ) => {
     const names = getReferenceNames(condition);
     const referenceCardType = getReferenceCardType(referenceCard);
-    if (!names.length || !referenceCard || !referenceCardType) {
+    if (!names.length || !referenceCard || !referenceCardType ||
+        hasExplicitSetCondition(condition)) {
         return targets;
     }
     if (!targets.some(target =>

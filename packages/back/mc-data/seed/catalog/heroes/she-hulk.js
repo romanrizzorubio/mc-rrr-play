@@ -95,10 +95,13 @@ import {
     TRIGGER_YOU_BASIC_ATTACK
 } from 'mc-shared';
 
+const HULKA_NAME = 'Hulka';
+const TITANIA_NAME = 'Titania';
+
 export default {
     '_id': 'she-hulk',
     'order': 1,
-    'name': 'Hulka',
+    'name': HULKA_NAME,
     'folder': 'she-hulk',
     'config': {
         'sides': [
@@ -146,7 +149,7 @@ export default {
             {
                 'type': CARD_TYPE_HERO,
                 'params': {
-                    'name': 'Hulka',
+                    'name': HULKA_NAME,
                     'set': 'Hulka',
                     'image': 'heroes/she-hulk/01019a.png',
                     'traits': [
@@ -287,7 +290,7 @@ export default {
                                         'params': {
                                             'target': TARGET_BY_TITLE,
                                             'locations': [PLACE_IN_PLAY],
-                                            'title': 'Hulka'
+                                            'title': HULKA_NAME
                                         }
                                     }
                                 }
@@ -765,7 +768,7 @@ export default {
                 'card': {
                     'type': CARD_TYPE_MINION,
                     'params': {
-                        'name': 'Titania',
+                        'name': TITANIA_NAME,
                         'unique': true,
                         'nemesis': true,
                         'image': 'heroes/she-hulk/01162.png',
@@ -842,7 +845,7 @@ export default {
                                         'params': {
                                             'target': TARGET_BY_TITLE,
                                             'locations': [PLACE_IN_PLAY],
-                                            'title': 'Titania',
+                                            'title': TITANIA_NAME,
                                             'targetTo': TARGET_YOUR_HERO
                                         }
                                     },
@@ -855,7 +858,7 @@ export default {
                                                     'params': {
                                                         'target': TARGET_BY_TITLE,
                                                         'locations': [PLACE_IN_PLAY],
-                                                        'title': 'Titania',
+                                                        'title': TITANIA_NAME,
                                                         'damage': 0,
                                                         'paramsCalc': {
                                                             'formula': CALC_ALL,

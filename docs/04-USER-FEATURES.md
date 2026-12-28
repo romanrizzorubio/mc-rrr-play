@@ -122,7 +122,7 @@ Elegir el villano y escenario contra el que jugarán.
 
 ### Elegir Conjuntos Modulares
 
-Al crear una partida, las listas de conjuntos modulares muestran a la izquierda los disponibles en orden alfabético y a la derecha los seleccionados para la partida. Los conjuntos modulares configurados por el escenario aparecen seleccionados por defecto. Se pueden añadir o quitar conjuntos antes de crear la partida; los conjuntos estándar del escenario se conservan automáticamente.
+Al crear una partida, las listas de conjuntos modulares muestran a la izquierda los disponibles en orden alfabético y a la derecha los seleccionados para la partida. La lista de disponibles incluye un filtro en tiempo real que ignora mayúsculas y tildes y una X para limpiarlo. Los conjuntos modulares configurados por el escenario aparecen seleccionados por defecto. Se pueden añadir o quitar conjuntos antes de crear la partida; los conjuntos estándar del escenario se conservan automáticamente.
 
 ## Jugabilidad
 
@@ -302,6 +302,7 @@ La defensa básica agota el personaje: un héroe resta su DEF y un aliado recibe
 - Mostrados en la zona del jugador
 - Contador en tiempo real
 - Al pagar, los recursos universales se asignan automáticamente a los requisitos específicos pendientes y, después, a los tipos de recurso que activan bonificaciones de la carta (como Arremetida o Golpe contundente). Si una bonificación exige pagar todo con un único tipo de recurso, los universales restantes se asignan a ese tipo; puedes cambiar la asignación haciendo clic en el icono, incluso cuando el pago permite elegir unidades concretas.
+- En un pago que exige recursos del mismo tipo, el primer recurso no universal seleccionado fija el tipo: el diálogo deja disponibles solo recursos de ese tipo y universales, y asigna los universales al tipo elegido. Si primero se selecciona un universal, siguen disponibles todos los tipos hasta que se elija un recurso no universal.
 - Si no hay recursos suficientes de los tipos requeridos para pagar un coste, aparece un aviso con los iconos de esos recursos en el texto, en lugar del diálogo de pago.
 
 ## Sistema de Turno

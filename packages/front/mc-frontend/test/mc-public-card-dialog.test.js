@@ -50,13 +50,18 @@ describe('public card dialogs', () => {
                     isFacedownCard: true,
                     canPeekFacedown: true,
                 },
-                cards: [{
+                cards: Component === McBoostDealtDialog ? [{
                     card: {
                         name: 'Aumento',
                         image: 'boost.png',
                         isFacedownCard: true,
                         canPeekFacedown: true,
                     },
+                }] : [{
+                    name: 'Aumento',
+                    image: 'boost.png',
+                    isFacedownCard: true,
+                    canPeekFacedown: true,
                 }],
                 cardCount: 1,
                 allowHideFuture: true,

@@ -47,6 +47,9 @@ describe('Avispa precon cards', () => {
             gameZone: {
                 currentScheme: undefined,
                 cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
             },
         };
         const matchFactory = new MatchFactory(match);

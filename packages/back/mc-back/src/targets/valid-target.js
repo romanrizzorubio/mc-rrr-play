@@ -12,6 +12,7 @@ import {DIALOG_SELECT_TARGET,
     TARGET_ALL_SUPPORTS,
     TARGET_ALL_UPGRADES_YOU_CONTROL,
     TARGET_ALL_HEROES_ALLIES, TARGET_ALL_ENGAGED_MINIONS,
+    TARGET_BY_TITLE,
     TARGET_PARENT,
     TARGET_SELECTED_PLAYER_CHARACTERS,
 } from 'mc-shared';
@@ -34,6 +35,7 @@ import {
     isExcludedTarget,
     splitTargetCondition,
 } from '../utils/target-condition-utils.js';
+import {getCardEffectiveTraits} from '../utils/has-effective-traits.js';
 import {targetMap} from './index.js';
 
 const findSelectedTarget = (targets, selected) => {
@@ -87,6 +89,9 @@ export class ValidTarget extends Engine {
         this.getValidationParams = getValidationParams;
 
         getConditionExcludePaths(condition);
+    }
+    get sharedTraitsWith() {
+        return splitTargetCondition(this.condition).sharedTraitsWith;
     }
     filter(card, params) {
         if (!card) {
@@ -213,11 +218,41 @@ export class ValidTarget extends Engine {
             triggeredCard: params.triggeredCard,
         }) : [];
     }
-    getReferentialTargetsAcrossZones(params, target, condition, referenceCard) {
+    static withTitleName(condition, title) {
+        return {
+            ...(condition && typeof condition === 'object' &&
+                !Array.isArray(condition) ? condition : {}),
+            name: title,
+        };
+    }
+    getReferentialCondition(target, condition) {
+        const title = this.effect?.title;
+        if (target !== TARGET_BY_TITLE ||
+            typeof title !== 'string' || !title) {
+            return condition;
+        }
+
+        return Array.isArray(condition) ?
+            condition.length ?
+                condition.map(candidate =>
+                    ValidTarget.withTitleName(candidate, title)) :
+                [ValidTarget.withTitleName(undefined, title)] :
+            ValidTarget.withTitleName(condition, title);
+    }
+    getReferentialTargetsAcrossZones(
+        params,
+        target,
+        condition,
+        referentialCondition,
+        referenceCard
+    ) {
         const match = this.match ?? params.match;
         const {scenario} = match ?? {};
         if (!scenario?.separatePlayAreas ||
-            !hasReferentialTargetCondition(condition, referenceCard)) {
+            !hasReferentialTargetCondition(
+                referentialCondition,
+                referenceCard
+            )) {
             return [];
         }
 
@@ -238,16 +273,61 @@ export class ValidTarget extends Engine {
 
             return (priority === REFERENCE_PRIORITY_SOURCE_CARD ||
                 priority === REFERENCE_PRIORITY_ASSOCIATED_SET) &&
-                isReferentialNameTarget(candidate, condition);
+                isReferentialNameTarget(candidate, referentialCondition);
         });
+    }
+    async filterBySharedTraits(targets, sharedTraitsWith, params) {
+        if ((typeof sharedTraitsWith !== 'string' &&
+            !Array.isArray(sharedTraitsWith)) ||
+            (Array.isArray(sharedTraitsWith) &&
+                !sharedTraitsWith.every(target =>
+                    typeof target === 'string'))) {
+            throw new TypeError(
+                'condition sharedTraitsWith must be a target selector or a list of target selectors.'
+            );
+        }
+
+        const referenceTargets = this.getTargetCandidates(
+            {
+                ...params,
+                target: sharedTraitsWith,
+            },
+            sharedTraitsWith
+        ).flat(Infinity);
+        const referenceTraits = new Set();
+        for (const reference of referenceTargets) {
+            const traits = await getCardEffectiveTraits(
+                reference,
+                params.player
+            );
+            traits?.forEach(trait => referenceTraits.add(trait));
+        }
+        if (!referenceTraits.size) {
+            return [];
+        }
+
+        const matches = await Promise.all(targets.map(async target => {
+            const traits = await getCardEffectiveTraits(
+                target,
+                params.player
+            );
+
+            return traits?.some(trait => referenceTraits.has(trait)) ?? false;
+        }));
+
+        return targets.filter((_target, index) => matches[index]);
     }
     getValidTarget(params) {
         const excludedTargets = getExcludedTargets(
             getConditionExcludePaths(this.condition),
             params
         );
-        const {condition, selectionConditions} =
+        const {condition, selectionConditions, sharedTraitsWith} =
             splitTargetCondition(this.condition);
+        const referentialCondition = this.getReferentialCondition(
+            params.target,
+            condition
+        );
         const referenceCard = this.effect?.referenceCard ??
             params.ability?.card ??
             params.effect?.ability?.card ??
@@ -261,32 +341,46 @@ export class ValidTarget extends Engine {
             params,
             params.target,
             condition,
+            referentialCondition,
             referenceCard
         );
         const targets = [...new Set([...localTargets, ...crossZoneTargets])];
         const validTargets = targets.filter(target =>
             !isExcludedTarget(target, excludedTargets) &&
                 this.filter(target, params));
-        const referentialTargets = filterReferentialTargets(
-            validTargets,
-            condition,
-            referenceCard,
-            this.match || params.match
-        );
+        const filterSelections = candidates => {
+            const referentialTargets = filterReferentialTargets(
+                candidates,
+                referentialCondition,
+                referenceCard,
+                this.match || params.match
+            );
 
-        return filterTargetCandidates(
-            referentialTargets,
-            selectionConditions
-        );
+            return filterTargetCandidates(
+                referentialTargets,
+                selectionConditions
+            );
+        };
+
+        return sharedTraitsWith === undefined ?
+            filterSelections(validTargets) :
+            this.filterBySharedTraits(
+                validTargets,
+                sharedTraitsWith,
+                params
+            ).then(filterSelections);
     }
     resolveSelectedTargets(selectedTarget, params) {
         const validTargets = this.getValidTarget(params);
         const selectedTargets = Array.isArray(selectedTarget) ?
             selectedTarget :
             [selectedTarget];
+        const resolve = targets => selectedTargets.map(selected =>
+            findSelectedTarget(targets, selected));
 
-        return selectedTargets.map(selected =>
-            findSelectedTarget(validTargets, selected));
+        return validTargets && typeof validTargets.then === 'function' ?
+            validTargets.then(resolve) :
+            resolve(validTargets);
     }
     isAllTarget(params) {
         const {target} = params;
@@ -319,9 +413,38 @@ export class ValidTarget extends Engine {
     isMultipleTarget(params) {
         return Boolean(this.multipleTarget || this.isAllTarget(params));
     }
+    static getAdditionalZoneOwnerName(target, scenario) {
+        const owner = target.owner;
+        if (owner?.isPlayer) {
+            const superhero = owner.superhero;
+            return superhero?.mainName ??
+                superhero?.currentSide?.name ??
+                superhero?.name ??
+                owner.name ??
+                'Propietario desconocido';
+        }
+        if (owner === scenario) {
+            return scenario.villain?.name ??
+                scenario.name ??
+                'Propietario desconocido';
+        }
+
+        return owner?.name ?? 'Propietario desconocido';
+    }
+    static getConfiguredTargetDialogCard(target) {
+        const card = target?.parent?.sides?.includes(target) ?
+            target.parent :
+            target;
+
+        return card?.sides?.find(side => side.card?.showInTargetDialog);
+    }
     async getTargetDialogData(targets, params) {
+        const effect = this.effect || params.effect;
         const cards = await Promise.all(targets.map(async target => {
-            const card = targetToObj(target, params);
+            const displayTarget = ValidTarget.getConfiguredTargetDialogCard(target) ??
+                effect?.getTargetDialogCard?.(target, params) ??
+                target;
+            const card = targetToObj(displayTarget, params);
             const character = target.isPlayer ? target.superhero : target;
 
             if (typeof character?.getEffectiveStats !== 'function') {
@@ -336,6 +459,33 @@ export class ValidTarget extends Engine {
 
             return {...card, ...stats};
         }));
+        const scenario = (this.match || params.match)?.scenario;
+        const additionalZoneTargets = targets.length > 0 &&
+            targets.every(target =>
+                scenario?.findAdditionalZoneForCard?.(target));
+        if (additionalZoneTargets) {
+            const groupsByOwner = new Map();
+            targets.forEach((target, index) => {
+                const ownerName = ValidTarget.getAdditionalZoneOwnerName(
+                    target,
+                    scenario
+                );
+                const title = `Propietario: ${ownerName}`;
+                let group = groupsByOwner.get(title);
+                if (!group) {
+                    group = {title, cards: []};
+                    groupsByOwner.set(title, group);
+                }
+
+                group.cards.push(cards[index]);
+            });
+
+            return {
+                cards,
+                groups: [...groupsByOwner.values()],
+            };
+        }
+
         const villains = [];
         const minionsByPlayer = new Map();
         const otherTargets = [];
@@ -391,12 +541,19 @@ export class ValidTarget extends Engine {
     async selectFrom(candidates, params) {
         const validTargets = candidates.filter(card =>
             this.filter(card, params));
+        const selectedTargets = this.sharedTraitsWith === undefined ?
+            validTargets :
+            await this.filterBySharedTraits(
+                validTargets,
+                this.sharedTraitsWith,
+                params
+            );
         const referenceCard = this.effect?.referenceCard ??
             params.ability?.card ??
             params.effect?.ability?.card ??
             this.effect?.ability?.card;
         const referentialTargets = filterReferentialTargets(
-            validTargets,
+            selectedTargets,
             this.condition,
             referenceCard,
             this.match || params.match
@@ -406,7 +563,7 @@ export class ValidTarget extends Engine {
     }
     async selectTarget(params) {
         const validTarget = params.targetCandidates ??
-            this.getValidTarget(params);
+            await this.getValidTarget(params);
         const {
             selectCount,
             selectUpTo,
@@ -432,7 +589,7 @@ export class ValidTarget extends Engine {
             const count = selectUpTo ?
                 Math.min(validTarget.length, selectCount ?? validTarget.length) :
                 selectCount;
-            const minCount = selectUpTo ? 0 : count;
+            const minCount = selectUpTo ? 1 : count;
             const targetDialogData = await this.getTargetDialogData(
                 validTarget,
                 params

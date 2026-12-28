@@ -9,6 +9,7 @@ import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 test('Cuenta atrás para el olvido cannot be thwarted while other schemes remain valid targets', async () => {
     const match = {
         hasCrisis: false,
+        hasCrisisFor: () => false,
         schemes: [],
         triggerCards: {},
     };

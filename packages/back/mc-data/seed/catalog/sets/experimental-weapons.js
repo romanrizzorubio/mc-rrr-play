@@ -5,12 +5,14 @@ import {
     CARD_TYPE_ATTACHMENT,
     EFFECT_DISCARD_GAME,
     EFFECT_SELECT_DISCARD_CARD,
+    EFFECT_ADD_KEYWORD,
     EFFECT_MODIFY_ATTACK,
     EFFECT_SPEND,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     TARGET_EFFECT,
+    TARGET_ATTACHED,
     TARGET_THIS,
     TARGET_YOU,
     TARGET_VILLAIN,
@@ -18,6 +20,7 @@ import {
     TRAIT_WEAPON,
     TRIGGER_VILLAIN_ATTACKS,
     TRIGGER_THIS_ATTACK,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 const discardThis = () => ({
@@ -99,9 +102,6 @@ export default {
                         traits: experimentalWeaponTraits,
                         boost: 2,
                         attach: TARGET_VILLAIN,
-                        keywords: {
-                            retaliate: 1,
-                        },
                         abilities: [
                             {
                                 type: ABILITY_HERO_ACTION,
@@ -109,6 +109,20 @@ export default {
                                     RESOURCE_ENERGY,
                                     RESOURCE_MENTAL,
                                 ]),
+                            },
+                            {
+                                type: ABILITY_CONSTANT,
+                                params: {
+                                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                                    triggerParams: {target: TARGET_ATTACHED},
+                                    effect: {
+                                        type: EFFECT_ADD_KEYWORD,
+                                        params: {
+                                            target: TARGET_ATTACHED,
+                                            keyword: {retaliate: 1},
+                                        },
+                                    },
+                                },
                             },
                         ],
                     },

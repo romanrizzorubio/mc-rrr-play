@@ -22,6 +22,7 @@ import {
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_MODIFY_HAND_SIZE,
     EFFECT_MODIFY_COST,
+    EFFECT_MODIFY_MAX_RESTRICTED,
     EFFECT_MODIFY_RECOVERY_VALUE,
     EFFECT_MODIFY_ATTACK_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
@@ -66,6 +67,7 @@ import {
     TRAIT_TITLE,
     TRAIT_WEAPON,
     TRAIT_MYSTIC,
+    TRAIT_ITEM,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_BOOST_REVEALED,
     TRIGGER_CONDITION_GET_TRAITS,
@@ -73,7 +75,9 @@ import {
     TRIGGER_GET_HAND_SIZE,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
     TRIGGER_SURGE,
+    TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
+    TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED,
     TRIGGER_YOU_PLAY_CARD,
 } from 'mc-shared';
 
@@ -892,6 +896,138 @@ export default [
                                         },
                                     ],
                                 },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'basic-pistolera-de-cinto',
+        'classification': 'basic',
+        'order': 20021,
+        'card': {
+            'type': CARD_TYPE_UPGRADE,
+            'params': {
+                'name': 'Pistolera de cinto',
+                'set': CLASSIFICATION_BASIC,
+                'image': 'aspect/basic/upgrades/20021.png',
+                'traits': [TRAIT_ITEM],
+                'cost': 0,
+                'resources': [RESOURCE_PHYSICAL],
+                'classification': CLASSIFICATION_BASIC,
+                'controllerTarget': TARGET_ANY_PLAYER,
+                'maximum': {
+                    'count': 1,
+                    'target': TARGET_PLAYER,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_CONSTANT,
+                        'params': {
+                            'hideDialog': true,
+                            'trigger': TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED,
+                            'effect': {
+                                'type': EFFECT_MODIFY_MAX_RESTRICTED,
+                                'params': {
+                                    'count': 1,
+                                    'requiredTraits': [TRAIT_WEAPON],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        '_id': 'basic-pistola-de-plasma',
+        'classification': 'basic',
+        'order': 20022,
+        'card': {
+            'type': CARD_TYPE_UPGRADE,
+            'params': {
+                'name': 'Pistola de plasma',
+                'set': CLASSIFICATION_BASIC,
+                'image': 'aspect/basic/upgrades/20022.png',
+                'traits': [TRAIT_TECH, TRAIT_WEAPON],
+                'cost': 2,
+                'resources': [RESOURCE_ENERGY],
+                'classification': CLASSIFICATION_BASIC,
+                'keywords': {
+                    'restricted': true,
+                    'uses': 3,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'name': 'Disparar',
+                            'arrow': {
+                                'type': EFFECT_SIMULTANEOUS,
+                                'params': {
+                                    'effects': [
+                                        {
+                                            'type': EFFECT_EXHAUST,
+                                            'params': {
+                                                'target': TARGET_THIS,
+                                            },
+                                        },
+                                        {
+                                            'type': EFFECT_REMOVE_COUNTER,
+                                            'params': {
+                                                'target': TARGET_THIS,
+                                                'count': 1,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                            'effect': {
+                                'type': EFFECT_DEAL_DAMAGE,
+                                'params': {
+                                    'target': TARGET_ENEMY,
+                                    'damage': 1,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'basic-en-pie-de-guerra',
+        classification: CLASSIFICATION_BASIC,
+        order: 21022,
+        card: {
+            type: CARD_TYPE_UPGRADE,
+            params: {
+                name: 'En pie de guerra',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/resources/21022.png',
+                traits: [TRAIT_CONDITION],
+                cost: 1,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_BASIC,
+                controllerTarget: TARGET_ANY_PLAYER,
+                maximum: {
+                    count: 1,
+                    target: TARGET_PLAYER,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_YOUR_SUPERHERO_FLIPS,
+                            arrow: {
+                                type: EFFECT_DISCARD_GAME,
+                                params: {target: TARGET_THIS},
+                            },
+                            effect: {
+                                type: EFFECT_READY,
+                                params: {target: TARGET_YOUR_HERO},
                             },
                         },
                     },

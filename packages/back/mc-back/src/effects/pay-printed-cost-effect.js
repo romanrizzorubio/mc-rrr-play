@@ -15,6 +15,38 @@ export class PayPrintedCostEffect extends Effect {
         this.position = position;
         this.isPaid = false;
         this.resourceCost = undefined;
+        this.resourceCostSession = undefined;
+        this.playCardEffect = undefined;
+        this.outputParams = ['playCardEffect'];
+    }
+
+    getResourceCost(card) {
+        return new ResourceCost({
+            amount: card.cost,
+            allowOverpay: card.card?.allowOverpay ??
+                card.allowOverpay ??
+                false,
+        });
+    }
+    setPlayCardEffect(params, resourceCost, payment) {
+        const resourcesPaid = payment?.resources ?? [];
+        const isVariableCost = resourceCost.amount === RESOURCES_X;
+        const requiredResourceCount = isVariableCost ?
+            resourcesPaid.length :
+            Math.max(
+                resourceCost.getRequiredResources().length,
+                resourceCost.requirement.length
+            );
+
+        this.playCardEffect = {
+            isPrintedCostPayment: true,
+            resourcesPaid,
+            resourcesOverpaid: !isVariableCost && resourceCost.allowOverpay ?
+                Math.max(0, resourcesPaid.length - requiredResourceCount) :
+                0,
+            ...(isVariableCost ? {xValue: resourcesPaid.length} : {}),
+        };
+        params.playCardEffect = this.playCardEffect;
     }
 
     isResolved() {
@@ -37,16 +69,43 @@ export class PayPrintedCostEffect extends Effect {
     }
     getCostPaymentEffects(params) {
         const card = this.getCard(params);
+        const allowOverpay = card?.card?.allowOverpay ??
+            card?.allowOverpay ??
+            false;
         if (!card ||
-            (!(card.cost > 0) && card.cost !== RESOURCES_X)) {
+            (!(card.cost > 0) &&
+                card.cost !== RESOURCES_X &&
+                !allowOverpay)) {
             this.resourceCost = undefined;
 
             return [];
         }
 
-        this.resourceCost = new ResourceCost({amount: card.cost});
+        if (this.resourceCostSession !== params.costPaymentSession) {
+            this.resourceCost = undefined;
+            this.resourceCostSession = params.costPaymentSession;
+        }
+        if (!this.resourceCost) {
+            this.resourceCost = this.getResourceCost(card);
+        }
 
         return this.resourceCost.requiresPayment ? [this] : [];
+    }
+    applyCostReduction(reduction) {
+        if (!this.resourceCost ||
+            this.resourceCost.amount === RESOURCES_X ||
+            !Number.isSafeInteger(reduction) ||
+            reduction < 0) {
+            return 0;
+        }
+
+        const appliedReduction = Math.min(
+            this.resourceCost.amount,
+            reduction
+        );
+        this.resourceCost.amount -= appliedReduction;
+
+        return appliedReduction;
     }
     getCostPaymentTitle(params) {
         const card = this.getCard(params);
@@ -56,8 +115,16 @@ export class PayPrintedCostEffect extends Effect {
     async preparePayment(params, session) {
         const {player} = params;
         const card = this.getCard(params);
-        const cost = this.resourceCost ??
-            new ResourceCost({amount: card.cost});
+        const cost = this.resourceCost ?? this.getResourceCost(card);
+        if (!cost.requiresPayment) {
+            return {
+                generators: [],
+                hand: [],
+                resourceRequirements: [],
+                resources: [],
+            };
+        }
+
         const excludedCardIds = session.getResourcePaymentExcludedCardIds();
         const resourceUsage = session.getRemainingResources();
         const payment = cost.amount === RESOURCES_X ?
@@ -74,6 +141,7 @@ export class PayPrintedCostEffect extends Effect {
                 card,
                 excludedCardIds,
                 {
+                    allowOverpay: cost.allowOverpay,
                     isCost: true,
                     showCancel: true,
                     resourceUsage,
@@ -94,6 +162,7 @@ export class PayPrintedCostEffect extends Effect {
         const card = this.getCard(params);
 
         this.isPaid = false;
+        this.playCardEffect = undefined;
         
         if (!card) {
             this.isPaid = true;
@@ -101,8 +170,12 @@ export class PayPrintedCostEffect extends Effect {
         }
 
         const resourceCost = this.resourceCost ??
-            new ResourceCost({amount: card.cost});
+            this.getResourceCost(card);
         if (!resourceCost.requiresPayment) {
+            if (params.costPaymentSession?.hasPayment(this)) {
+                params.costPaymentSession.getPayment(this);
+            }
+            this.setPlayCardEffect(params, resourceCost);
             this.isPaid = true;
             return;
         }
@@ -122,7 +195,10 @@ export class PayPrintedCostEffect extends Effect {
                     resourceCost.getRequiredResources(),
                     card,
                     new Set(),
-                    {isCost: true}
+                    {
+                        allowOverpay: resourceCost.allowOverpay,
+                        isCost: true,
+                    }
                 );
 
         if (paid) {
@@ -134,6 +210,7 @@ export class PayPrintedCostEffect extends Effect {
             });
 
             await payCostEffect.runEffect(params);
+            this.setPlayCardEffect(params, resourceCost, paid);
             this.isPaid = true;
         } else {
             this.paymentCancelled = true;

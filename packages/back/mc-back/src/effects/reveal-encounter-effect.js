@@ -30,6 +30,7 @@ export class RevealEncounterEffect extends Effect {
             card,
             player,
             putInPlay = false,
+            fromEncounterDeck = false,
         } = params;
         super({
             ...params,
@@ -37,11 +38,18 @@ export class RevealEncounterEffect extends Effect {
                 (card?.isEncounterCard ? card : undefined),
         });
 
+        if (typeof fromEncounterDeck !== 'boolean') {
+            throw new TypeError(
+                'RevealEncounterEffect fromEncounterDeck must be a boolean.'
+            );
+        }
+
         this.card = card ?? params.selectedTarget;
         this.cardSource = card;
         this.player = player;
         this.playerConfig = player;
         this.putInPlay = putInPlay;
+        this.fromEncounterDeck = fromEncounterDeck;
 
         this.surge = false;
         this.canceled = CANCEL_ENCOUNTER_NOT;
@@ -96,6 +104,7 @@ export class RevealEncounterEffect extends Effect {
                 selectedTarget: resolveSurgeEffect.card,
                 player,
                 match: this.match,
+                fromEncounterDeck: true,
             });
             const delayed = new DelayedEffect({
                 selectedTarget: this,
@@ -125,6 +134,9 @@ export class RevealEncounterEffect extends Effect {
         try {
             await super.runEffect(params);
         } finally {
+            if (this.selectedTarget) {
+                this.selectedTarget.isResolvingFromEncounterDeck = false;
+            }
             if (this.perilResolution) {
                 this.match.endPerilResolution(this.perilResolution);
                 this.perilResolution = undefined;
@@ -137,6 +149,25 @@ export class RevealEncounterEffect extends Effect {
                 TRIGGER_ENCOUNTER_REVEAL,
                 TRIGGER_TREACHERY_REVEAL,
             ]);
+    }
+    isFromEncounterDeck(params) {
+        if (this.fromEncounterDeck || params.fromEncounterDeck === true) {
+            return true;
+        }
+
+        const encounterDeck = (params.match ?? this.match)?.scenario?.deck;
+        if (!encounterDeck) {
+            return false;
+        }
+
+        const nestedDecks = path(params, 'effects.*.selectedCardDeck') ?? [];
+        const selectedDecks = [
+            params.selectedCardDeck,
+            params.effect?.selectedCardDeck,
+            ...nestedDecks,
+        ].flat(Infinity);
+
+        return selectedDecks.includes(encounterDeck);
     }
     async triggerInit(params) {
         const shouldResolve = await super.triggerInit(params);
@@ -154,6 +185,7 @@ export class RevealEncounterEffect extends Effect {
         }
 
         this.selectedTarget = card;
+        card.isResolvingFromEncounterDeck = this.isFromEncounterDeck(params);
         if (card.peril) {
             if (!params.player?.isPlayer) {
                 throw new TypeError(
@@ -243,6 +275,7 @@ export class RevealEncounterEffect extends Effect {
             reveal: this,
             revealPlayer: params.player,
             isFirstTreacheryReveal: this.isFirstTreacheryReveal,
+            fromEncounterDeck: this.isFromEncounterDeck(params),
         };
     }
     async execute(params) {
@@ -263,7 +296,7 @@ export class RevealEncounterEffect extends Effect {
             effect: getSurgeEffect,
             player,
         });
-        this.surge = getSurgeEffect.surge;
+        this.surge = this.surge || getSurgeEffect.surge;
 
         let engageEffect;
         if (selectedTarget.isMain) {
@@ -301,7 +334,8 @@ export class RevealEncounterEffect extends Effect {
                     );
                     return;
                 }
-            } else if (!selectedTarget.isTreachery) {
+            } else if (!selectedTarget.isTreachery &&
+                !selectedTarget.isPlayerCardInEncounterDeck) {
                 let target;
                 let controller = this.match.scenario;
                 let attachTarget;
@@ -387,6 +421,8 @@ export class RevealEncounterEffect extends Effect {
         }
 
         if (selectedTarget.isTreachery) {
+            await selectedTarget.discard();
+        } else if (selectedTarget.isPlayerCardInEncounterDeck) {
             await selectedTarget.discard();
         }
 

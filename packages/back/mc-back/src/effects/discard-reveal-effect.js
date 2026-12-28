@@ -21,6 +21,7 @@ export class DiscardRevealEffect extends Effect {
             selectedTarget: card,
             player,
             match: this.match,
+            fromEncounterDeck: true,
         });
 
         await revealEncounterEffect.runEffect(params);

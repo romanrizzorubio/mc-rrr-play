@@ -1,5 +1,6 @@
 import {
     DIALOG_SELECT_TARGET,
+    KEYWORD_STALWART,
     STATUS_CONFUSED,
     STATUS_STALWART,
     STATUS_STUNNED,
@@ -8,6 +9,7 @@ import {
 } from 'mc-shared';
 
 import {STATUS_OPTIONS} from '../constants/status-options.js';
+import {calculateKeywordForCards} from '../utils/keyword-utils.js';
 import {selectStatusOption} from '../utils/status-dialog.js';
 import {Effect} from './effect.js';
 
@@ -44,6 +46,12 @@ export class ReplaceStatusEffect extends Effect {
             super.filterTarget.apply(this, arguments);
     }
     async canRun(params) {
+        await calculateKeywordForCards(
+            this.match?.inPlayCards || [],
+            KEYWORD_STALWART,
+            {...params, match: this.match},
+        );
+
         if (!await super.canRun(params)) {
             return false;
         }
@@ -52,10 +60,12 @@ export class ReplaceStatusEffect extends Effect {
             this.getAvailableStatuses(this.selectedTarget)
                 .some(([status]) =>
                     this.hasReplacement(this.selectedTarget, status)) :
-            this.getValidTarget(params).length > 0;
+            (await this.getValidTarget(params)).length > 0;
     }
     async selectTarget(params) {
-        const validTargets = this.getValidTarget(params).flat(Infinity);
+        const validTargets = (
+            await this.getValidTarget(params)
+        ).flat(Infinity);
         if (!validTargets.length) {
             return null;
         }

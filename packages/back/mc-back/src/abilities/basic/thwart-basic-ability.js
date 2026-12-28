@@ -1,4 +1,5 @@
 import {
+    KEYWORD_STALWART,
     LABEL_THWART,
     TARGET_SCHEME,
 } from 'mc-shared';
@@ -42,21 +43,25 @@ export class ThwartBasicAbility extends BasicAbility {
         return super.canRun(params);
     }
     async canRunEffect(params, effect) {
+        if (typeof params.card?.getKeywordValue === 'function') {
+            await params.card.getKeywordValue(KEYWORD_STALWART, params);
+        }
+
         if (params.card?.isConfused) {
             return true;
         }
 
         return super.canRunEffect(params, effect);
     }
-    applyConsequencial() {
+    applyConsequential() {
         const {card} = this;
 
         if (card.thwartConsequential) {
-            return super.applyConsequencial({player: card.controller}, card.thwartConsequential);
+            return super.applyConsequential({player: card.controller}, card.thwartConsequential);
         }
     }
     async getThwartValue(params) {
-        const card = this.getCurrentCard();
+        const card = this.getCurrentCharacter();
 
         const getThwartEffect = new GetThwartEffect({
             selectedTarget: card,

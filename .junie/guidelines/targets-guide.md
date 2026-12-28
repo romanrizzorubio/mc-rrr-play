@@ -9,6 +9,8 @@ Esta guía describe los selectores de objetivo disponibles para las capacidades 
 - Los `params.target` de capacidades y efectos requieren un resolver en `targetMap`. `limit.target` y `maximum.target` son metadatos de ámbito y no requieren resolver; `limit` se aplica a la instancia de su capacidad y `maximum` agrupa todas las cartas con el mismo nombre.
 - Las constantes declaradas en `packages/core/mc-shared/constants/targets.js` no son necesariamente selectores resolubles. El motor solo reconoce como `params.target` los valores registrados en `targetMap`, compuesto en `packages/back/mc-back/src/targets/index.js`.
 - Cada resolver devuelve una lista de candidatos. Un resultado vacío significa que no hay objetivo disponible.
+- El selector define el alcance de candidatos por tipo de carta, zona, control o relación; `condition` filtra ese resultado por nombre y otras características. Para buscar una carta por su nombre impreso exacto en ubicaciones conocidas, usa `TARGET_BY_TITLE` con `title` y una lista explícita de `locations`; `title` también aplica la prioridad referencial, así que no repitas el mismo nombre en `condition.name`. Usa `condition` solo para filtros adicionales. No prefiltre esa búsqueda con un selector de tipo como `TARGET_MINION`. `TARGET_CARD` solo resuelve la carta presente en el contexto y no busca por nombre. Reserva `TARGET_CONDITION_CARD` para búsquedas genéricas por condición cuyo alcance de tipos o ubicaciones no pueda representarse con un selector más estrecho o con `TARGET_BY_TITLE`.
+- Todos los selectores resolubles deben aplicar la `condition` configurada a sus candidatos, incluido `TARGET_VILLAIN`. Mantén en `condition` los filtros de nombre, atributos y demás requisitos para que se evalúen junto con el selector.
 - En escenarios con zonas separadas, los planes secundarios revelados o puestos en juego pertenecen a la zona del jugador que resuelve la entrada, no a la zona central del controlador del escenario. Las caras del Plan principal heredan la zona de su carta principal; solo su cara activa está en juego. La Crisis y los objetivos de intervención se calculan en esa zona.
 - En escenarios con zonas separadas, los objetivos de Villano, enemigo, esbirro y plan, los cálculos de sus colecciones y los defensores ofrecidos durante un ataque se limitan a la zona del jugador afectado. Una zona general visible no convierte su Villano en objetivo de otra zona.
 - Las validaciones de las capacidades constantes se aplican a cada candidato antes de mostrar o resolver objetivos, incluidos los objetivos múltiples y preseleccionados. Se consultan tanto las validaciones de la propia carta objetivo como las de capacidades constantes de cartas en juego; así, una carta fuente puede prohibir que otras cartas sean objetivos mientras permanezca en juego. `EFFECT_CANNOT_TARGET` puede filtrar por tipo/categoría de efecto, presencia de cartas en juego y propiedades de la carta objetivo.
@@ -26,17 +28,21 @@ Que un selector devuelva varios candidatos no significa que el efecto se aplique
 - Si devuelve varios, normalmente se muestra el diálogo de selección de objetivo.
 - En objetivos de doble cara, el diálogo devuelve el `id` del lado mostrado y su `parentId`; la selección se resuelve contra el candidato de la partida usando el ID directo o el ID del padre.
 - `ValidTarget.isAllTarget()` identifica los selectores `TARGET_ALL_*` que resuelven todos los candidatos válidos sin pedir una selección.
-- Usa `multipleTarget: true` para que una habilidad pueda seleccionar varios objetivos y no preseleccione uno antes de pagar costes. Limita la selección con `selectCount`, `selectUpTo` o un recuento dinámico; sin un recuento explícito, sigue eligiendo un solo objetivo. Para afectar a todos los candidatos que cumplen los requisitos, usa un selector `TARGET_ALL_*` con `condition`, o un selector de grupo específico como `TARGET_ALL_ENGAGED_MINIONS`; no uses `multipleTarget` como sustituto de "todos".
+- Usa `multipleTarget: true` para que una habilidad pueda seleccionar varios objetivos y no preseleccione uno antes de pagar costes. Limita la selección con `selectCount`, `selectUpTo` o un recuento dinámico; `selectUpTo` permite elegir entre 1 y el máximo indicado, y la confirmación permanece deshabilitada hasta elegir al menos un objetivo. Si no hay objetivos disponibles o el máximo es 0, la capacidad no puede ejecutarse. Sin un recuento explícito, sigue eligiendo un solo objetivo. Para afectar a todos los candidatos que cumplen los requisitos, usa un selector `TARGET_ALL_*` con `condition`, o un selector de grupo específico como `TARGET_ALL_ENGAGED_MINIONS`; no uses `multipleTarget` como sustituto de "todos".
 
 Que un selector devuelva una colección de candidatos no significa por sí solo que el efecto se aplique a todos.
 
 Todos los selectores resolubles `TARGET_ALL_*` aplican el efecto al conjunto completo que cumpla `condition`, sin elegir uno. Sus equivalentes `ANY` o singulares (`TARGET_CHARACTER`, `TARGET_ENEMY`, `TARGET_MINION`, `TARGET_SCHEME`, `TARGET_SIDE_SCHEME`, `TARGET_ALLY_YOU_CONTROL`, etc.) seleccionan uno del conjunto filtrado. Una condición puede combinar propiedades, rutas, negaciones y alternativas OR; las condiciones agregadas conservan los empates después de comprobar la elegibilidad. `selectCount` o `selectUpTo` explícitos permiten elegir un subconjunto cuando el texto lo indique.
 
+`condition.sharedTraitsWith` restringe los candidatos a los que comparten al menos un rasgo efectivo con el objetivo indicado por un selector `TARGET_*` o una lista de selectores. Se aplica al filtrar objetivos de costes y efectos, después de resolver el selector principal; puede combinarse con otras propiedades de `condition`. Los rasgos efectivos incluyen cambios otorgados por capacidades, no solo los rasgos impresos.
+
 `TARGET_ALLY` significa un aliado, no un grupo `ALL`; es el alias de `TARGET_ALLY_YOU_CONTROL`. Ambos selectores de aliados controlados, singular y plural, usan el controlador de la fuente cuando existe. `TARGET_ANY`, empleado como comodín de recursos, no es un selector de objetivos registrado en `targetMap`.
 
-Para resolver un efecto individualmente por cada candidato, usa `EFFECT_FOR_EACH` con `target` y, cuando corresponda, `condition`. Este efecto filtra los candidatos, conserva el orden del selector y el contexto del candidato actual; no aplica un orden especial según el tipo de selector.
+Para resolver un efecto individualmente por cada candidato, usa `EFFECT_FOR_EACH` con `target` y, cuando corresponda, `condition`. Este efecto filtra los candidatos y conserva el orden del selector y el contexto del candidato actual. Si `target` es `TARGET_ALL_PLAYERS`, las iteraciones siguen el orden de turno desde `match.initialPlayer`.
 
 `TARGET_ALL_PLAYERS` aplica el efecto a todos los jugadores que cumplan `condition`, sin elegir un beneficiario. `TARGET_ANY_PLAYER` parte de ese mismo total filtrado, pero elige uno (automáticamente si solo queda uno). Ambos admiten condiciones sobre propiedades del jugador o rutas de su superhéroe, condiciones negativas y condiciones agregadas de selección. En escenarios con zonas de juego separadas, ambos selectores se limitan a los jugadores de la zona del jugador que inicia el efecto, incluso si la capacidad procede de una carta de la zona común del escenario o tiene `globalScope: true`. La excepción son `TARGET_INITIAL_PLAYER` y `TARGET_INITIAL_PLAYER_SUPERHERO`, que siempre resuelven al jugador inicial y su superhéroe, independientemente de la zona. Un robo para todos se configura directamente como `EFFECT_DRAW_CARD` con `target: TARGET_ALL_PLAYERS`; no necesita `EFFECT_FOR_EACH`. Reserva este último para composiciones que deban ejecutarse con un contexto distinto por jugador, como búsquedas o elecciones independientes.
+
+`maximum.condition` permite que un máximo por jugador abarque cartas distintas que cumplan la misma condición; al jugar una carta, se comprueba tanto contra las cartas que ya controla el jugador como contra los máximos activos de esas cartas. Por ejemplo, `maximum: {count: 1, target: TARGET_PLAYER, condition: {traits: TRAIT_GROUP}}` limita a una carta con el rasgo Grupo, aunque sus nombres sean distintos.
 
 Cuando una habilidad de carta identifica un objetivo por `condition.name` o `condition['card.name']`, el motor aplica automáticamente la regla de referencia a los candidatos válidos: primero la propia carta fuente, después las cartas asociadas al mismo superhéroe/conjunto y, por último, las cartas de la misma categoría que la fuente (jugador o encuentro). Solo permanecen las coincidencias del nivel más alto disponible, y se conservan todas las coincidencias de ese nivel. El conjunto asociado se obtiene de la carta fuente y su superhéroe, o del conjunto impreso para una fuente de encuentro; no lo repitas en la condición de la carta. En escenarios con zonas separadas, las coincidencias de la carta fuente y de su conjunto asociado también pueden resolverse en otras zonas; el nivel de categoría conserva el alcance normal del selector. Esta prioridad también se comprueba al validar objetivos preseleccionados.
 
@@ -44,7 +50,7 @@ Al resolver el objetivo de vinculación de un Accesorio, la carta que se está v
 
 Si un Accesorio debe vincularse a un superhéroe nombrado incluso fuera de la zona del jugador que lo revela, configura su destino con `TARGET_SOURCE`, `source: 'match.players.*.superhero'` y una condición `mainName`; el comodín incluye a los superhéroes de todas las zonas.
 
-Si un efecto compuesto y varios hijos comparten el mismo selector, define el `target` y su condición en el efecto compuesto y configura `TARGET_PARENT` en esos hijos. Así comparten exactamente la selección validada del efecto principal, en vez de calcular cada uno una lista independiente. Al extender esta estrategia a otro tipo de grupo, conserva este mismo flujo de contexto y añade cobertura tanto para la disponibilidad como para la resolución real de sus hijos.
+Si un efecto compuesto y varios hijos comparten el mismo selector, define el `target` y su condición en el efecto compuesto y configura `TARGET_PARENT` en esos hijos. Así comparten exactamente la selección validada del efecto principal, en vez de calcular cada uno una lista independiente. `TARGET_PARENT` también aplica la `condition` propia del efecto hijo a los candidatos heredados, lo que permite restringir una opción sin pedir otro objetivo.
 
 ## Selectores resolubles
 
@@ -93,7 +99,7 @@ Si un efecto compuesto y varios hijos comparten el mismo selector, define el `ta
 | `TARGET_YOUR_HERO` | El lado héroe del jugador actual, solo si está en forma de héroe. |
 | `TARGET_MINION` | Todos los esbirros; selecciona uno si hay varios. |
 | `TARGET_ALL_MINIONS` | Todos los esbirros; resuelve todos los resultados sin selección. |
-| `TARGET_VILLAIN` | El villano. |
+| `TARGET_VILLAIN` | El Villano activo para cartas de Encuentro; en escenarios con pistas compartidas, las cartas de jugador permiten elegir entre los Villanos actualmente en juego. Se filtra por `condition` cuando se configure. |
 
 ### Cartas del jugador (`targets/player-controlled.js`)
 
@@ -187,9 +193,9 @@ En modificadores persistentes del personaje, usa `TARGET_YOUR_SUPERHERO` para am
 
 | Constante | Candidatos |
 | :--- | :--- |
-| `TARGET_BY_TITLE` | Las cartas cuyo nombre coincide con `effect.title` y están en las ubicaciones indicadas por `effect.locations`; si una carta está representada por un lado, devuelve su carta padre y elimina duplicados. |
+| `TARGET_BY_TITLE` | Las cartas cuyo nombre coincide con `effect.title` y están en las ubicaciones indicadas por `effect.locations`; usa `effect.title` para la prioridad referencial. Si una carta está representada por un lado, devuelve su carta padre y elimina duplicados. |
 
-Para usarlo, configura `title` y una lista no vacía `locations` en los parámetros del efecto. No busca en ninguna ubicación implícita. `name` no configura `effect.title` y no sirve para este selector.
+Para usarlo, configura `title` y una lista no vacía `locations` en los parámetros del efecto. No busca en ninguna ubicación implícita. `name` no configura `effect.title` y no sirve para este selector. `title` limita los candidatos por nombre y activa la prioridad referencial; usa `condition` solo para filtros adicionales.
 
 | Ubicación | Cartas consultadas |
 | :--- | :--- |

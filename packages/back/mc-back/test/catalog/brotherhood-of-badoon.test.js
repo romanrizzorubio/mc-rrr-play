@@ -27,7 +27,7 @@ import {
     STATUS_STUNNED,
     STATUS_CONFUSED,
     STATUS_TOUGH,
-    TARGET_CONDITION_CARD,
+    TARGET_ATTACHED,
     TARGET_ENVIRONMENT,
     TARGET_MAIN_SCHEME,
     TARGET_PLAYER_FEWEST_MINIONS,
@@ -37,6 +37,7 @@ import {
     TARGET_YOU,
     TRAIT_BADOON,
     TRIGGER_ENGAGE_PLAYER,
+    TRIGGER_CHARACTER_GET_KEYWORD,
     TRIGGER_THIS_ACTIVATES,
     TRIGGER_THIS_SCHEME,
     TRIGGER_VILLAIN_PHASE_STEP,
@@ -853,6 +854,20 @@ describe('Hermandad de los Badoon scenario', () => {
         assert.ok(spear);
         assert.strictEqual(spear.attachedTo, drang);
         assert.equal(drang.attack, 4);
+        const stalwartAbility = spear.abilities.find(ability =>
+            ability.trigger === TRIGGER_CHARACTER_GET_KEYWORD);
+        assert.ok(stalwartAbility);
+        assert.deepEqual(stalwartAbility.triggerParams, {
+            target: TARGET_ATTACHED,
+            keyword: 'stalwart',
+        });
+        assert.equal(
+            stalwartAbility.trigger,
+            TRIGGER_CHARACTER_GET_KEYWORD,
+        );
+        assert.equal(await drang.getKeywordValue('stalwart', {
+            player: players[0],
+        }), true);
         assert.equal(drang.statusAvailable, STATUS_STALWART);
         assert.equal(drang.stunned, 0);
         assert.equal(drang.confused, 0);
@@ -1014,7 +1029,7 @@ describe('Hermandad de los Badoon scenario', () => {
         assert.deepEqual(
             scenario.config.cards[1].card.params.attach,
             {
-                target: TARGET_CONDITION_CARD,
+                target: TARGET_VILLAIN,
                 condition: {name: 'Drang'},
             }
         );

@@ -4,12 +4,14 @@ import {
     ABILITY_HERO_RESPONSE,
     ABILITY_RESPONSE,
     ABILITY_ACTION,
+    ABILITY_WHEN_REVEALED,
     CALC_COUNT,
     CALC_STAGE,
     CARD_TYPE_EVENT,
     CLASSIFICATION_AGGRESSION,
     EFFECT_CHAINED,
     EFFECT_DEAL_DAMAGE,
+    EFFECT_DISCARD_FROM_DECK,
     EFFECT_DELAYED,
     EFFECT_DRAW_CARD,
     EFFECT_DISCARD_UNTIL,
@@ -20,6 +22,8 @@ import {
     EFFECT_DO_IF_HAS_PAID,
     EFFECT_MODIFY_ATTACK_VALUE,
     EFFECT_MOVE_TO_HAND,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_REMOVE_THREAT,
     EFFECT_RETURN_HAND,
     EFFECT_SEARCH_CARDS,
@@ -34,6 +38,7 @@ import {
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     TARGET_ALL_ENEMIES,
+    TARGET_DECK,
     TARGET_EFFECT_PLAY_CARD,
     TARGET_ENEMY,
     TARGET_ENCOUNTER_DECK,
@@ -46,12 +51,16 @@ import {
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_UPGRADE_ATTACHED_TO_YOUR_SUPERHERO,
+    TARGET_UPGRADE_YOU_CONTROL,
     TARGET_VILLAIN,
     TARGET_YOU,
     TARGET_YOUR_HERO,
     TARGET_YOUR_SUPERHERO,
     TRAIT_ATTACK,
+    TRAIT_COSMIC_ENTITY,
     TRAIT_AERIAL,
+    TRAIT_SPELL,
+    TRAIT_MYSTIC,
     TRAIT_AVENGER,
     TRAIT_SKILL,
     TRAIT_TACTIC,
@@ -1157,6 +1166,162 @@ export default [
                                         target: 'player.minions',
                                         formula: CALC_COUNT,
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'aggression-lluvia-de-balas',
+        aspect: CLASSIFICATION_AGGRESSION,
+        order: 20026,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Lluvia de balas',
+                set: CLASSIFICATION_AGGRESSION,
+                image: 'aspect/aggression/events/20026.png',
+                traits: [TRAIT_ATTACK],
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_AGGRESSION,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_ATTACK],
+                            arrow: {
+                                type: EFFECT_EXHAUST,
+                                params: {
+                                    target: TARGET_UPGRADE_YOU_CONTROL,
+                                    condition: {
+                                        traits: TRAIT_WEAPON,
+                                    },
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_ENEMY,
+                                    damage: 5,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'aggression-el-intermediador',
+        aspect: CLASSIFICATION_AGGRESSION,
+        order: 21042,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'El Intermediador',
+                set: CLASSIFICATION_AGGRESSION,
+                image: 'aspect/aggression/events/21042.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_AGGRESSION,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DEAL_DAMAGE,
+                                            params: {
+                                                target: TARGET_VILLAIN,
+                                                damage: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'aggression-ataque-magico',
+        aspect: CLASSIFICATION_AGGRESSION,
+        order: 21043,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Ataque mágico',
+                set: CLASSIFICATION_AGGRESSION,
+                image: 'aspect/aggression/events/21043.png',
+                traits: [TRAIT_ATTACK, TRAIT_SPELL],
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_AGGRESSION,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_ATTACK],
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DISCARD_FROM_DECK,
+                                            params: {
+                                                target: TARGET_YOU,
+                                                count: 5,
+                                                upTo: true,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_DEAL_DAMAGE,
+                                            params: {
+                                                target: TARGET_ENEMY,
+                                                damage: 0,
+                                                paramsCalc: {
+                                                    target: 'effects.0.cards',
+                                                    formula: CALC_COUNT,
+                                                },
+                                            },
+                                        },
+                                    ],
                                 },
                             },
                         },

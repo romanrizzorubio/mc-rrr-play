@@ -8,18 +8,74 @@ import {
     PLACE_OUTSIDE_NEMESIS,
 } from 'mc-shared';
 import {DoIfEffect} from '../../src/effects/do-if-effect.js';
+import {EFFECT_RESOLUTION_CONTEXT} from '../../src/utils/effect-resolution-context.js';
 import {SearchCardAndRevealEffect} from '../../src/effects/search-card-reveal-effect.js';
 import standard from '../../../mc-data/seed/catalog/sets/standard.js';
 
 describe('SearchCardAndRevealEffect', () => {
+    test('shuffles searched decks after the enclosing resolution, even without a match', async () => {
+        let shuffleCount = 0;
+        let refreshCount = 0;
+        const deck = {
+            async shuffle() {
+                shuffleCount++;
+            },
+            async refresh() {
+                refreshCount++;
+            },
+        };
+        const match = {
+            name: 'Search test',
+            scenario: {deck},
+        };
+        const effect = new SearchCardAndRevealEffect({
+            match,
+            places: [
+                PLACE_ENCOUNTER_DECK_CARDS,
+                PLACE_ENCOUNTER_DISCARD,
+            ],
+        });
+        effect.search = () => [];
+        const afterResolution = new Map();
+
+        await effect.execute({
+            player: {},
+            [EFFECT_RESOLUTION_CONTEXT]: {afterResolution},
+        });
+
+        assert.equal(shuffleCount, 0);
+        assert.equal(refreshCount, 0);
+        assert.equal(afterResolution.size, 1);
+        await [...afterResolution.values()][0]();
+        assert.equal(shuffleCount, 1);
+        assert.equal(refreshCount, 1);
+
+        const discardOnlySearch = new SearchCardAndRevealEffect({
+            match,
+            places: [PLACE_ENCOUNTER_DISCARD],
+        });
+        discardOnlySearch.search = () => [];
+        await discardOnlySearch.execute({player: {}});
+        assert.equal(shuffleCount, 1);
+    });
+
     test('reveals the first matching copy without asking which duplicate to use', async () => {
         const firstCopy = {id: 'first-copy', name: 'Sujetos de prueba'};
         const secondCopy = {id: 'second-copy', name: 'Sujetos de prueba'};
         const removed = [];
         const revealed = [];
         let dialogOpened = false;
+        const match = {
+            name: 'Search test',
+            scenario: {
+                deck: {
+                    async shuffle() {},
+                    async refresh() {},
+                },
+            },
+        };
         const effect = new SearchCardAndRevealEffect({
-            match: {},
+            match,
             places: [
                 PLACE_ENCOUNTER_DECK_CARDS,
                 PLACE_ENCOUNTER_DISCARD,
@@ -77,8 +133,17 @@ describe('SearchCardAndRevealEffect', () => {
         let dialogTitle;
         let removed;
         const revealed = [];
+        const match = {
+            name: 'Search test',
+            scenario: {
+                deck: {
+                    async shuffle() {},
+                    async refresh() {},
+                },
+            },
+        };
         const effect = new SearchCardAndRevealEffect({
-            match: {},
+            match,
             places: [
                 PLACE_ENCOUNTER_DECK_CARDS,
                 PLACE_ENCOUNTER_DISCARD,

@@ -16,6 +16,73 @@ export default css`
     min-width: 0;
   }
 
+  .scenario-encounter-area {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .card-zone-toggles {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .additional-zones {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .additional-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .additional-zone-viewer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .additional-zone-title {
+    font-family: var(--mc-font-title, sans-serif);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .card-zone-toggle {
+    align-self: flex-start;
+    border: 1px solid #000;
+    border-radius: 3px;
+    margin: 0;
+    padding: 6px 10px;
+    background: #fff;
+    color: #000;
+    font-family: var(--mc-font-numeric, sans-serif);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
   .scenario-board {
     grid-template-columns: auto minmax(0, 1fr) auto;
     width: 100%;
@@ -53,6 +120,16 @@ export default css`
     gap: 16px;
   }
 
+  .scenario-zones.has-center-card {
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .scenario-zones.has-center-card .scenario-play-area {
+    flex: 0 0 auto;
+  }
+
   .scenario-play-area {
     display: flex;
     flex-direction: column;
@@ -64,6 +141,32 @@ export default css`
   .scenario-zone-cards {
     grid-template-columns: minmax(0, 1fr) auto;
     flex: 1 1 auto;
+  }
+
+  .scenario-zone-cards.shared-scenario-track {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .shared-track-center-card {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .shared-track-center-column {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .shared-track-center-side-schemes {
+    display: flex;
+    justify-content: center;
   }
 
   .zone-players {

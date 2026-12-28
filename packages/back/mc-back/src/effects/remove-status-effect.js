@@ -37,7 +37,7 @@ export class RemoveStatusEffect extends Effect {
 
         return this.selectedTarget ?
             this.getAvailableStatuses(this.selectedTarget).length > 0 :
-            this.getValidTarget(params).length > 0;
+            (await this.getValidTarget(params)).length > 0;
     }
     removeStatus(card, status) {
         switch (status) {

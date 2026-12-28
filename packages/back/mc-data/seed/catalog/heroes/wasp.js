@@ -55,6 +55,7 @@ import {
     LABEL_ATTACK,
     LABEL_THWART,
     PLACE_DISCARD_PILE,
+    PLACE_IN_PLAY,
     RESOURCE_ANY,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
@@ -66,6 +67,7 @@ import {
     TARGET_ALTEREGO_SIDE,
     TARGET_ATTACHED,
     TARGET_CARD,
+    TARGET_BY_TITLE,
     TARGET_CHARACTER,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
@@ -95,6 +97,7 @@ import {
     TRIGGER_THIS_DEFEAT,
     TRIGGER_THIS_GET_ATTACK,
     TRIGGER_THIS_GET_THWART,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_YOU_ATTACK,
     TRIGGER_YOU_BASIC_ATTACK,
     TRIGGER_YOU_DEFEAT_MINION,
@@ -108,6 +111,7 @@ import {
 import {pymParticles} from '../shared/resources.js';
 
 const set = 'Avispa';
+const BEETLE_NAME = 'Escarabajo';
 
 const antMan = {
     type: CARD_TYPE_ALLY,
@@ -476,6 +480,8 @@ const redRoomTraining = {
             {
                 type: ABILITY_CONSTANT,
                 params: {
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_YOUR_SUPERHERO},
                     effect: {
                         type: EFFECT_ADD_KEYWORD,
                         params: {
@@ -652,7 +658,7 @@ const mothersOrders = {
 const beetle = {
     type: CARD_TYPE_MINION,
     params: {
-        name: 'Escarabajo',
+        name: BEETLE_NAME,
         set,
         image: 'heroes/wasp/13028.png',
         unique: true,
@@ -717,7 +723,7 @@ const beetleArmor = {
         boost: 2,
         attach: {
             target: TARGET_CHARACTER,
-            condition: {name: 'Escarabajo'},
+            condition: {name: BEETLE_NAME},
             fallbackTarget: TARGET_VILLAIN,
         },
         abilities: [
@@ -765,8 +771,9 @@ const beetleObsession = {
                                 {
                                     type: EFFECT_ENEMY_ATTACK,
                                     params: {
-                                        enemyType: TARGET_ENEMY,
-                                        condition: {name: 'Escarabajo'},
+                                        enemyType: TARGET_BY_TITLE,
+                                        title: BEETLE_NAME,
+                                        locations: [PLACE_IN_PLAY],
                                         target: TARGET_YOU,
                                         attackModifier: 1,
                                     },

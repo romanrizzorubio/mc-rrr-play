@@ -73,19 +73,23 @@ export class SchemeGameCard extends GameCard {
         
         this.placeThreat(value, match.numPlayers);
     }
-    canRemoveThreat({ignoreCrisis = false} = {}) {
+    canRemoveThreat({ignoreCrisis = false, player} = {}) {
         if (this.completed) {
             return false;
         }
         if (this.threat > 0) {
             if (this.isMainScheme) {
-                if (ignoreCrisis ||
-                    !(this.scenarioZone?.hasCrisis ?? this.match.hasCrisis)) {
+                if (ignoreCrisis) {
                     return true;
                 }
-            } else {
-                return true;
+
+                const hasCrisis = player ?
+                    this.match.hasCrisisFor(player) :
+                    this.scenarioZone?.hasCrisis ?? this.match.hasCrisis;
+                return !hasCrisis;
             }
+
+            return true;
         }
 
         return false;
@@ -99,7 +103,7 @@ export class SchemeGameCard extends GameCard {
         return this.canScheme();
     }
     canThwart(player, {ignoreCrisis = false} = {}) {
-        if (!this.canRemoveThreat({ignoreCrisis})) {
+        if (!this.canRemoveThreat({ignoreCrisis, player})) {
             return false;
         }
 

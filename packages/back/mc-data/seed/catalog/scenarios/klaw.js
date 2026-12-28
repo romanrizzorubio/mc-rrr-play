@@ -21,6 +21,7 @@ import {
     EFFECT_DEAL_BOOST,
     EFFECT_DELAYED,
     EFFECT_DISCARD_GAME,
+    EFFECT_ADD_KEYWORD,
     EFFECT_ENEMY_ATTACK,
     EFFECT_DISCARD_RANDOM,
     EFFECT_DISCARD_UNTIL,
@@ -31,7 +32,6 @@ import {
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_PLACE_THREAT,
     EFFECT_SEARCH_CARD_REVEAL,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SPEND,
     EFFECT_SURGE,
     EFFECT_STUN,
@@ -49,8 +49,8 @@ import {
     TARGET_ENCOUNTER_DECK,
     TARGET_INITIAL_PLAYER,
     TARGET_MAIN_SCHEME,
-    TARGET_SCENARIO,
     TARGET_THIS,
+    TARGET_ATTACHED,
     TARGET_VILLAIN,
     TARGET_YOU,
     TARGET_YOUR_HERO,
@@ -61,6 +61,7 @@ import {
     TRIGGER_VILLAIN_ATTACKS,
     TRIGGER_VILLAIN_ATTACKS_YOU,
     TRIGGER_CHARACTER_GET_HIT_POINTS,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 const klawAttackInterrupt = () => ({
@@ -151,12 +152,6 @@ const villainCards = [
                                             ],
                                         },
                                     },
-                                    {
-                                        'type': EFFECT_SHUFFLE_DECK,
-                                        'params': {
-                                            'target': TARGET_SCENARIO,
-                                        },
-                                    },
                                 ],
                             },
                         },
@@ -225,12 +220,6 @@ export default {
                                                         'places': [
                                                             PLACE_ENCOUNTER_DECK_CARDS,
                                                         ],
-                                                    },
-                                                },
-                                                {
-                                                    'type': EFFECT_SHUFFLE_DECK,
-                                                    'params': {
-                                                        'target': TARGET_SCENARIO,
                                                     },
                                                 },
                                             ],
@@ -374,9 +363,6 @@ export default {
                             TRAIT_CONDITION,
                         ],
                         'attach': TARGET_VILLAIN,
-                        'keywords': {
-                            'retaliate': 1,
-                        },
                         'boost': 3,
                         'abilities': [
                             {
@@ -396,6 +382,20 @@ export default {
                                         'type': EFFECT_DISCARD_GAME,
                                         'params': {
                                             'target': TARGET_THIS,
+                                        },
+                                    },
+                                },
+                            },
+                            {
+                                type: ABILITY_CONSTANT,
+                                params: {
+                                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                                    triggerParams: {target: TARGET_ATTACHED},
+                                    effect: {
+                                        type: EFFECT_ADD_KEYWORD,
+                                        params: {
+                                            target: TARGET_ATTACHED,
+                                            keyword: {retaliate: 1},
                                         },
                                     },
                                 },
@@ -534,7 +534,7 @@ export default {
                                                 {
                                                     'type': EFFECT_SPEND,
                                                     'params': {
-                                                        'title': 'Gasta un recurso de cada tipo (Energía, Mental y Físico)',
+                                                        'title': 'Gasta un recurso de cada tipo ([e][m][p])',
                                                         'resources': [
                                                             RESOURCE_ENERGY,
                                                             RESOURCE_MENTAL,

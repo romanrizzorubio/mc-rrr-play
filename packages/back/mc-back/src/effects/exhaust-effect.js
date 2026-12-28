@@ -73,13 +73,36 @@ export class ExhaustEffect extends Effect {
             selectCount,
         };
     }
+    async prepareCost(params, session) {
+        if (!await super.prepareCost(params, session)) {
+            return false;
+        }
+
+        if (this.isCost || params.isCost) {
+            const targets = Array.isArray(this.selectedTarget) ?
+                this.selectedTarget.flat(Infinity) :
+                [this.selectedTarget];
+            targets.forEach(target =>
+                session.reserveResourcePaymentCard(target));
+        }
+
+        return true;
+    }
     filterTarget(card, params) {
         const isControlledByPlayer = card.isPlayer ?
             card === params.player :
             card.controller === params.player;
+        const conditions = Array.isArray(this.condition) ?
+            this.condition :
+            [this.condition];
+        const hasNamedCondition = conditions.length > 0 &&
+            conditions.every(condition => condition &&
+                typeof condition === 'object' &&
+                (Object.hasOwn(condition, 'name') ||
+                    Object.hasOwn(condition, 'card.name')));
 
         return !card.exhausted &&
-            (!this.isCost || isControlledByPlayer) &&
+            (!this.isCost || hasNamedCondition || isControlledByPlayer) &&
             super.filterTarget.apply(this, arguments);
     }
     async execute() {

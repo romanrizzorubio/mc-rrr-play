@@ -184,7 +184,11 @@ export class Effect extends Engine {
 
         return nestedEffects;
     }
-    getTargetSelectionCandidates(params) {
+    async getTargetSelectionCandidates(params) {
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         return this.isTargetSelectionWrapper ?
             [] :
             this.getValidTarget(params);
@@ -370,12 +374,45 @@ export class Effect extends Engine {
         }
     }
     async canRun(params) {
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         const validTarget = await this.getValidTarget(params);
+        if (!this.refreshTarget &&
+            this.target !== undefined &&
+            this.selectedTarget !== undefined &&
+            this.selectedTarget !== null) {
+            const selectedTargets = Array.isArray(this.selectedTarget) ?
+                this.selectedTarget.flat(Infinity) :
+                [this.selectedTarget];
+            const availableTargets = validTarget.flat(Infinity);
+            if (selectedTargets.some(selected =>
+                !availableTargets.some(target =>
+                    target === selected ||
+                    (selected?.id !== undefined &&
+                        target?.id === selected.id)
+                )
+            )) {
+                return false;
+            }
+        }
+
+        if (this.selectCount !== undefined &&
+            !this.selectUpTo &&
+            !this.targetCountCalc &&
+            validTarget.flat(Infinity).length < this.selectCount) {
+            return false;
+        }
+
+        if (this.selectUpTo) {
+            return validTarget.length > 0 && this.selectCount !== 0;
+        }
 
         if (validTarget.length) {
             return true;
         }
-        if ((this.selectUpTo || this.selectCount === 0) &&
+        if (this.selectCount === 0 &&
             Array.isArray(this.selectedTarget)) {
             return true;
         }
@@ -388,14 +425,14 @@ export class Effect extends Engine {
             return activation.canRun(params);
         }
     }
-    checkStatus() {
+    async checkStatus(params) {
         const {isActivation, activation} = this;
 
         if (isActivation) {
             if (!activation) {
                 console.log('No hay activation');
             }
-            return activation.checkStatus();
+            return activation.checkStatus(params);
         }
 
         return true;
@@ -468,11 +505,11 @@ export class Effect extends Engine {
     }
     getTriggersParams(params) {
         const {activation} = this;
-
         let newParams = {
             ...params,
             effect: this,
         };
+        delete newParams.deferredTriggerCallbacks;
 
         if (activation) {
             newParams = {
@@ -499,8 +536,20 @@ export class Effect extends Engine {
             source: this.source ?? params.source,
             target,
         };
+        if (this.validTarget.sharedTraitsWith !== undefined) {
+            return this.getValidTargetWithSharedTraits(
+                params,
+                targetParams
+            );
+        }
+
+        const referentialCondition =
+            this.validTarget.getReferentialCondition(
+                target,
+                this.validTarget.condition ?? this.condition
+            );
         const usesReferentialTargets = hasReferentialTargetCondition(
-            this.validTarget.condition ?? this.condition,
+            referentialCondition,
             this.referenceCard ?? targetParams.ability?.card
         );
         const revalidateSelectedTargets = usesReferentialTargets ||
@@ -555,6 +604,52 @@ export class Effect extends Engine {
 
         return this.validTarget.getValidTarget(targetParams);
     }
+    async getValidTargetWithSharedTraits(params, targetParams) {
+        const {selectedTarget} = this;
+        const selectedTargets = Array.isArray(selectedTarget) ?
+            selectedTarget :
+            [selectedTarget];
+        const isPreselected = params.fixedPreselectedTarget ||
+            params.preselectedEffectTargets?.has(this);
+
+        if (isPreselected && selectedTarget) {
+            const validTargets = await this.validTarget.resolveSelectedTargets(
+                selectedTarget,
+                targetParams
+            );
+
+            return validTargets.every(Boolean) &&
+                validTargets.length === selectedTargets.length ?
+                [Array.isArray(selectedTarget) ?
+                    validTargets :
+                    validTargets[0]] :
+                [];
+        }
+        if (!this.refreshTarget && Array.isArray(selectedTarget)) {
+            const validTargets = (
+                await this.validTarget.resolveSelectedTargets(
+                    selectedTarget,
+                    targetParams
+                )
+            ).filter(Boolean);
+            if (validTargets.length !== selectedTarget.length) {
+                this.selectedTarget = validTargets;
+            }
+
+            return validTargets.length ? [validTargets] : [];
+        }
+        if (!this.refreshTarget && selectedTarget) {
+            const [validTarget] =
+                await this.validTarget.resolveSelectedTargets(
+                    selectedTarget,
+                    targetParams
+                );
+
+            return validTarget ? [validTarget] : [];
+        }
+
+        return this.validTarget.getValidTarget(targetParams);
+    }
     isResolved() {
         return true;
     }
@@ -578,6 +673,10 @@ export class Effect extends Engine {
         }
     }
     selectTarget(params) {
+        if (this.validTarget.sharedTraitsWith !== undefined) {
+            return this.selectTargetWithSharedTraits(params);
+        }
+
         const {target, selectedTarget, ability} = this;
 
         if ((params.fixedPreselectedTarget ||
@@ -606,6 +705,43 @@ export class Effect extends Engine {
             } : {}),
         });
     }
+    async selectTargetWithSharedTraits(params) {
+        const {target, selectedTarget, ability} = this;
+        if ((params.fixedPreselectedTarget ||
+            params.preselectedEffectTargets?.has(this)) &&
+            selectedTarget) {
+            return (await this.getValidTarget(params)).length ?
+                selectedTarget :
+                null;
+        }
+
+        if (selectedTarget && !this.refreshTarget) {
+            return (await this.getValidTarget(params)).length ?
+                selectedTarget :
+                null;
+        }
+
+        const targetCandidates = (
+            await this.getValidTarget(params)
+        ).flat(Infinity);
+
+        return this.validTarget.selectTarget({
+            ...params,
+            ability,
+            source: this.source ?? params.source,
+            target,
+            selectCount: params.selectCount ?? this.selectCount,
+            selectUpTo: this.selectUpTo,
+            showCancel: params.showCancel ?? this.showCancel,
+            showSingleTargetDialog:
+                params.showSingleTargetDialog ??
+                this.showSingleTargetDialog,
+            ...(params.dialogTitle || this.dialogTitle ? {
+                dialogTitle: params.dialogTitle || this.dialogTitle,
+            } : {}),
+            targetCandidates,
+        });
+    }
     async refreshTargetSelection(previousTarget, params) {
         if (!this.refreshTarget || this.target === previousTarget) {
             return;
@@ -615,6 +751,10 @@ export class Effect extends Engine {
         this.selectedTarget = await this.selectTarget(params);
     }
     async prepare(params){
+        if (this.isActivation) {
+            await this.activation?.prepareTargetValidation?.(params);
+        }
+
         if (!this.selectedTarget) {
             this.selectedTarget = await this.selectTarget(params);
         }
@@ -634,7 +774,7 @@ export class Effect extends Engine {
                 return false;
             }
 
-            if (this.checkStatus(params)) {
+            if (await this.checkStatus(params)) {
                 if (beforeForcedInterrupts &&
                     !await beforeForcedInterrupts(type, params)) {
                     return false;
@@ -808,6 +948,17 @@ export class Effect extends Engine {
             interruptTriggerTypes:
                 this.getForcedInterruptTriggersEnds(effectParams),
         });
+    }
+    refreshMatchAfterResolution(params) {
+        const resolutionContext = params?.[EFFECT_RESOLUTION_CONTEXT];
+        if (resolutionContext) {
+            resolutionContext.afterResolution.set(this.match, () =>
+                this.match.refresh()
+            );
+            return;
+        }
+
+        return this.match.refresh();
     }
     async runEffect(params) {
         const resolutionContext = params[EFFECT_RESOLUTION_CONTEXT] || {

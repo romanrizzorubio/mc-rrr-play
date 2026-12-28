@@ -433,11 +433,16 @@ describe('match lobby page permissions', () => {
 
     test('the shared deck picker shows the Precon and aspect-aware deck table', () => {
         const picker = createDeckPicker({
-            hero: 'spiderwoman',
+            hero: 'adam-warlock',
             heroesList: [{
-                id: 'spiderwoman',
-                name: 'Spider-Woman',
-                preconAspect: 'leadership',
+                id: 'adam-warlock',
+                name: 'Adam Warlock',
+                preconAspect: [
+                    'aggression',
+                    'justice',
+                    'leadership',
+                    'protection',
+                ],
             }],
             decksList: [{
                 id: 'deck-1',
@@ -454,8 +459,11 @@ describe('match lobby page permissions', () => {
         assert.match(markup, /<th scope="col">Aspecto<\/th>/u);
         assert.match(markup, /<th scope="col">Número de cartas<\/th>/u);
         assert.match(markup, /<th scope="col">Creador<\/th>/u);
-        assert.match(markup, /class="deck-choice precon-choice aspect-leadership\s+selected"/u);
-        assert.match(markup, /<td>Liderazgo\s*<\/td>/u);
+        assert.match(markup, /class="deck-choice precon-choice aspect-aggression\s+selected"/u);
+        assert.match(
+            markup,
+            /<td>Agresividad, Justicia, Liderazgo, Protección\s*<\/td>/u
+        );
         assert.match(markup, /label="Buscar por nombre"/u);
         assert.match(markup, /label="Filtrar por aspecto"/u);
         assert.match(markup, /Mazo de prueba/u);

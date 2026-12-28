@@ -56,6 +56,7 @@ import {
     LABEL_DEFENSE,
     LABEL_THWART,
     OPERATOR_MAX,
+    PLACE_IN_PLAY,
     RESOURCE_ENERGY,
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
@@ -65,7 +66,8 @@ import {
     TARGET_ALL_ENEMIES,
     TARGET_ATTACHED,
     TARGET_CARD,
-    TARGET_CONDITION_CARD,
+    TARGET_BY_TITLE,
+    TARGET_ENEMY,
     TARGET_EFFECT,
     TARGET_FRIENDLY_CHARACTER,
     TARGET_SCHEME,
@@ -97,6 +99,7 @@ import {
 } from 'mc-shared';
 
 const draxSet = 'Drax';
+const YOTAT_NAME = 'Yotat el Destructor';
 
 const draxAlterEgo = {
     type: CARD_TYPE_ALTEREGO,
@@ -786,7 +789,7 @@ const sacrificeTheWeak = {
 const yotatTheDestroyer = {
     type: CARD_TYPE_MINION,
     params: {
-        name: 'Yotat el Destructor',
+        name: YOTAT_NAME,
         set: draxSet,
         image: 'heroes/drax/19027.png',
         unique: true,
@@ -810,7 +813,7 @@ const acceptedChallenge = {
         set: draxSet,
         image: 'heroes/drax/19028.png',
         attach: {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {
                 attack: {
                     operator: OPERATOR_MAX,
@@ -874,10 +877,9 @@ const illDestroyYou = {
                                 {
                                     type: EFFECT_ENEMY_ATTACK,
                                     params: {
-                                        enemyType: TARGET_CONDITION_CARD,
-                                        condition: {
-                                            name: 'Yotat el Destructor',
-                                        },
+                                        enemyType: TARGET_BY_TITLE,
+                                        title: YOTAT_NAME,
+                                        locations: [PLACE_IN_PLAY],
                                         attackModifier: 1,
                                         target: TARGET_YOU,
                                     },

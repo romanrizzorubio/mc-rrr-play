@@ -11,6 +11,7 @@ import {
     EFFECT_CHOOSE,
     EFFECT_DO_IF,
     EFFECT_DISCARD_GAME,
+    EFFECT_FOR_EACH,
     EFFECT_PLACE_THREAT,
     EFFECT_RESOLVE_ABILITY,
     EFFECT_SELECT_DISCARD_TO_FIND_CARD,
@@ -65,31 +66,36 @@ export default {
                                 type: ABILITY_WHEN_REVEALED,
                                 params: {
                                     effect: {
-                                        type: EFFECT_CHOOSE,
+                                        type: EFFECT_FOR_EACH,
                                         params: {
-                                            players: TARGET_ALL_PLAYERS,
-                                            options: [
-                                                {
-                                                    type: EFFECT_SELECT_DISCARD_TO_FIND_CARD,
-                                                    params: {
-                                                        title: 'Descarta recursos [m] y [p] de tu mano',
-                                                        target: TARGET_PLAYER,
-                                                        resourceRequirements: [
-                                                            [RESOURCE_MENTAL],
-                                                            [RESOURCE_PHYSICAL],
-                                                        ],
-                                                        upTo: false,
-                                                    },
+                                            target: TARGET_ALL_PLAYERS,
+                                            effect: {
+                                                type: EFFECT_CHOOSE,
+                                                params: {
+                                                    options: [
+                                                        {
+                                                            type: EFFECT_SELECT_DISCARD_TO_FIND_CARD,
+                                                            params: {
+                                                                title: 'Descarta recursos [m] y [p] de tu mano',
+                                                                target: TARGET_PLAYER,
+                                                                resourceRequirements: [
+                                                                    [RESOURCE_MENTAL],
+                                                                    [RESOURCE_PHYSICAL],
+                                                                ],
+                                                                upTo: false,
+                                                            },
+                                                        },
+                                                        {
+                                                            type: EFFECT_PLACE_THREAT,
+                                                            params: {
+                                                                title: 'Coloca 2 de Amenaza sobre esta carta',
+                                                                target: TARGET_THIS,
+                                                                threat: 2,
+                                                            },
+                                                        },
+                                                    ],
                                                 },
-                                                {
-                                                    type: EFFECT_PLACE_THREAT,
-                                                    params: {
-                                                        title: 'Coloca 2 de Amenaza sobre esta carta',
-                                                        target: TARGET_THIS,
-                                                        threat: 2,
-                                                    },
-                                                },
-                                            ],
+                                            },
                                         },
                                     },
                                 },

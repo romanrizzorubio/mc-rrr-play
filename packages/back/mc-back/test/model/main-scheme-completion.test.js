@@ -48,6 +48,27 @@ describe('completed main schemes', () => {
         return {match, factory, player, scheme: match.mainScheme};
     }
 
+    async function cycleEncounterDeckDuringNextStageAReveal(scenario, nextScheme) {
+        const nextStageASide = nextScheme.sides.find(side =>
+            side.isMainScheme && side.final === undefined);
+        assert.ok(nextStageASide);
+        scenario.deck.cards = [];
+        scenario.deck.discardPile = [{
+            id: 'cycled-encounter-card',
+            toObj() {
+                return {id: this.id};
+            },
+        }];
+        const revealMainSchemeSide =
+            scenario.revealMainSchemeSide.bind(scenario);
+        scenario.revealMainSchemeSide = async (side, player) => {
+            await revealMainSchemeSide(side, player);
+            if (side === nextStageASide) {
+                await scenario.deck.checkCycle();
+            }
+        };
+    }
+
     test('completion is claimed before dialogs and cannot run twice or reentrantly', async () => {
         const {match, player, scheme} = await createMatch();
         let completions = 0;
@@ -99,6 +120,36 @@ describe('completed main schemes', () => {
         scheme.initScheme();
         assert.equal(scheme.completed, false);
         assert.equal(scheme.canPlaceThreat(), true);
+    });
+
+    test('manual stage advancement carries acceleration tokens placed while revealing stage A', async () => {
+        const {match, player, scheme} = await createMatch();
+        const {scenario} = match;
+        const nextScheme = scenario.mainSchemes[0];
+        const nextStageBSide = nextScheme.sides.find(side =>
+            side.isMainScheme && side.final !== undefined);
+        scheme.addAccelerationToken();
+        await cycleEncounterDeckDuringNextStageAReveal(scenario, nextScheme);
+
+        await scenario.advanceMainScheme(scenario.gameZone, 2, player);
+
+        assert.equal(nextStageBSide.accelerationTokens, 2);
+    });
+
+    test('automatic stage advancement carries acceleration tokens placed while revealing stage A', async () => {
+        const {match, player, scheme} = await createMatch();
+        const {scenario} = match;
+        const nextScheme = scenario.mainSchemes[0];
+        const nextStageBSide = nextScheme.sides.find(side =>
+            side.isMainScheme && side.final !== undefined);
+        scenario.manualMainSchemeProgression = false;
+        scheme.threat = scheme.value;
+        scheme.addAccelerationToken();
+        await cycleEncounterDeckDuringNextStageAReveal(scenario, nextScheme);
+
+        await scenario.completeMainScheme(scheme, {player});
+
+        assert.equal(nextStageBSide.accelerationTokens, 2);
     });
 
     test('moving threat to a completed main scheme leaves the source unchanged', async () => {

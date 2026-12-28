@@ -4,6 +4,7 @@ import {
     ABILITY_HERO_ACTION,
     ABILITY_HERO_INTERRUPT,
     ABILITY_HERO_RESPONSE,
+    ABILITY_WHEN_REVEALED,
     CALC_ALL,
     CALC_ATTACK,
     CALC_COUNT,
@@ -21,9 +22,12 @@ import {
     EFFECT_HEAL,
     EFFECT_LASTING,
     EFFECT_MODIFY_ATTACK_VALUE,
+    EFFECT_MODIFY_COST,
     EFFECT_MODIFY_DEFENSE_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
     EFFECT_MOVE_TO_HAND,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_PAY_PRINTED_COST,
     EFFECT_PUT_PLAY,
     EFFECT_READY,
@@ -44,15 +48,19 @@ import {
     TARGET_ALL_FRIENDLY_CHARACTERS,
     TARGET_ANY_PLAYER,
     TARGET_PARENT,
+    TARGET_PHASE,
     TARGET_SELECTED_PLAYER_CHARACTERS,
     TARGET_ROUND,
     TARGET_EFFECT,
     TARGET_ENEMY,
+    TARGET_ENCOUNTER_DECK,
+    TARGET_DECK,
     TARGET_SOURCE,
     TARGET_YOU,
     TARGET_VILLAIN,
     TARGET_SCENARIO,
     TARGET_YOUR_HERO,
+    TARGET_THIS,
     TIME_PHASE,
     TIME_ROUND,
     TRAIT_AVENGER,
@@ -60,7 +68,12 @@ import {
     TRAIT_AERIAL,
     TRAIT_TACTIC,
     TRAIT_GUARDIAN,
+    TRAIT_COSMIC_ENTITY,
+    TRAIT_MYSTIC,
+    TRAIT_SPELL,
+    TRIGGER_END_PLAY_CARD,
     TRIGGER_PHASE_ENDS,
+    TRIGGER_PLAY_CARD,
     TRIGGER_YOU_BASIC_ATTACK,
     TRIGGER_YOU_BASIC_THWART,
     TRIGGER_YOU_ALLY_ATTACK,
@@ -68,6 +81,65 @@ import {
 } from 'mc-shared';
 
 export default [
+    {
+        '_id': 'leadership-bienvenido-a-bordo',
+        'aspect': CLASSIFICATION_LEADERSHIP,
+        'order': 20027,
+        'card': {
+            'type': CARD_TYPE_EVENT,
+            'params': {
+                'name': 'Bienvenido a bordo',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/events/20027.png',
+                'cost': 0,
+                'resources': [
+                    RESOURCE_ENERGY
+                ],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'paramsToPlay': {
+                    'superhero.traits': TRAIT_GUARDIAN,
+                },
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'maximum': {
+                                'count': 1,
+                                'target': TARGET_ROUND,
+                            },
+                            'effect': {
+                                'type': EFFECT_LASTING,
+                                'params': {
+                                    'target': TARGET_YOU,
+                                    'until': [
+                                        TRIGGER_END_PLAY_CARD,
+                                        TRIGGER_PHASE_ENDS,
+                                    ],
+                                    'triggerType': TRIGGER_PLAY_CARD,
+                                    'limit': {
+                                        'count': 1,
+                                        'target': TARGET_PHASE,
+                                    },
+                                    'condition': {
+                                        'effect.card.isAlly': true,
+                                    },
+                                    'hideDialog': true,
+                                    'effect': {
+                                        'type': EFFECT_MODIFY_COST,
+                                        'params': {
+                                            'target': TARGET_EFFECT,
+                                            'cardType': CARD_TYPE_ALLY,
+                                            'count': -2,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
     {
         '_id': 'leadership-hacer-la-llamada',
         'aspect': 'leadership',
@@ -95,7 +167,8 @@ export default [
                                 'type': EFFECT_CHAINED,
                                 'params': {
                                     'outputParams': [
-                                        'selectedCard'
+                                        'selectedCard',
+                                        'playCardEffect'
                                     ],
                                     'effects': [
                                         {
@@ -948,5 +1021,160 @@ export default [
             }
         }
     },
-
+    {
+        '_id': 'leadership-ataque-masivo',
+        'aspect': CLASSIFICATION_LEADERSHIP,
+        'order': 21016,
+        'card': {
+            'type': CARD_TYPE_EVENT,
+            'params': {
+                'name': 'Ataque masivo',
+                'set': CLASSIFICATION_LEADERSHIP,
+                'image': 'aspect/leadership/events/21016.png',
+                'traits': [TRAIT_ATTACK],
+                'cost': 3,
+                'resources': [RESOURCE_PHYSICAL],
+                'classification': CLASSIFICATION_LEADERSHIP,
+                'abilities': [
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'labels': [LABEL_ATTACK],
+                            'arrow': {
+                                'type': EFFECT_EXHAUST,
+                                'params': {
+                                    'target': TARGET_ALL_ALLIES_YOU_CONTROL,
+                                    'condition': {
+                                        'sharedTraitsWith': TARGET_YOUR_HERO,
+                                    },
+                                    'multipleTarget': true,
+                                    'selectCount': 3,
+                                },
+                            },
+                            'effect': {
+                                'type': EFFECT_DEAL_DAMAGE,
+                                'params': {
+                                    'target': TARGET_ENEMY,
+                                    'damage': 0,
+                                    'paramsCalc': {
+                                        'target': 'effect.ability.arrow.cost.selectedTarget',
+                                        'formula': CALC_ATTACK,
+                                    },
+                                    'additionalDamageCalc': {
+                                        'target': 'player.superhero',
+                                        'formula': CALC_ATTACK,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'leadership-eternidad',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21054,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Eternidad',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/events/21054.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_LEADERSHIP,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DRAW_CARD,
+                                            params: {
+                                                target: TARGET_YOU,
+                                                count: 1,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'leadership-hechizo-de-convocacion',
+        aspect: CLASSIFICATION_LEADERSHIP,
+        order: 21055,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Hechizo de convocación',
+                set: CLASSIFICATION_LEADERSHIP,
+                image: 'aspect/leadership/events/21055.png',
+                traits: [TRAIT_SPELL],
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_LEADERSHIP,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_DISCARD_UNTIL,
+                                params: {
+                                    target: TARGET_YOU,
+                                    condition: {
+                                        isAlly: true,
+                                    },
+                                    showDiscardedCards: true,
+                                    thenEffect: {
+                                        type: EFFECT_PUT_PLAY,
+                                        params: {
+                                            cardSource: 'selectedCard',
+                                            controller: 'player',
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
 ];

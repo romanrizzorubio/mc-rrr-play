@@ -13,7 +13,16 @@ describe('Character status cleanup on leaving play', () => {
     const createFixture = () => {
         const match = new Match({name: 'character-leave-play', mc: {mcSocket: {send() {}}}});
         const factory = new MatchFactory(match);
-        match.scenario = {gameZone: {cards: []}, minions: [], schemes: []};
+        match.scenario = {
+            gameZone: {
+                cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
+            minions: [],
+            schemes: [],
+        };
         const player = match.createPlayer({
             name: 'Hulk', initial: true,
             superhero: factory.createSuperhero({...hulk.config, cards: [], precon: [], nemesis: []}),

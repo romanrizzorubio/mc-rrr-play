@@ -8,11 +8,13 @@ import {
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     RESOURCE_WILD,
+    TARGET_YOU,
 } from 'mc-shared';
 import aggressionResources from '../../../mc-data/seed/catalog/aspects/aggression/resources.js';
 import msMarvel from '../../../mc-data/seed/catalog/heroes/ms-marvel.js';
 import {PayCostEffect} from '../../src/effects/pay-cost-effect.js';
 import {PayPrintedCostEffect} from '../../src/effects/pay-printed-cost-effect.js';
+import {SpendEffect} from '../../src/effects/spend-effect.js';
 import {CardsFactory} from '../../src/factory/cards/cards-factory.js';
 import {ResourceAbility} from '../../src/abilities/resource/resource-ability.js';
 import {Hand} from '../../src/model/match/hand.js';
@@ -168,6 +170,55 @@ test('Player.spendResources only offers cards that can pay its resource requirem
     assert.deepEqual(
         paymentDialog.data.cards.hand.map(card => card.id),
         ['mental', 'wild']
+    );
+});
+
+test('SpendEffect can require a resource from hand and reject generators', async () => {
+    const generator = {id: 'physical-generator'};
+    const hand = Object.create(Hand.prototype);
+    hand.cards = [];
+    const player = Object.create(Player.prototype);
+    player.hand = hand;
+    player.getResourceGenerators = async () => [generator];
+
+    const defaultEffect = new SpendEffect({
+        resources: [RESOURCE_PHYSICAL],
+        target: TARGET_YOU,
+    });
+    defaultEffect.getValidTarget = async () => [player];
+
+    assert.equal(defaultEffect.excludeGenerators, false);
+    assert.equal(await defaultEffect.canRun({card: {}, player}), true);
+
+    const effect = new SpendEffect({
+        excludeGenerators: true,
+        resources: [RESOURCE_PHYSICAL],
+        target: TARGET_YOU,
+    });
+    effect.getValidTarget = async () => [player];
+
+    assert.equal(effect.excludeGenerators, true);
+    assert.equal(await effect.canRun({card: {}, player}), false);
+
+    const physicalCard = {
+        card: {
+            getResources: () => [RESOURCE_PHYSICAL],
+        },
+        id: 'physical-hand-card',
+        isPlaying: false,
+    };
+    hand.cards = [physicalCard];
+    assert.equal(await effect.canRun({card: {}, player}), true);
+
+    await assert.rejects(
+        player.getDirectResourcePayment({
+            cardId: generator.id,
+            cardToPay: {},
+            resourceType: RESOURCE_PHYSICAL,
+            source: 'generators',
+            excludeGenerators: true,
+        }),
+        /La carta de recursos ya no es válida para el pago/
     );
 });
 

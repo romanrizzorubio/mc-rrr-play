@@ -41,7 +41,6 @@ import {
     EFFECT_PLACE_THREAT,
     EFFECT_SEARCH_CARD_REVEAL,
     EFFECT_SELECT_DISCARD_CARD,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_TAKE_DAMAGE,
     PLACE_DECK,
     PLACE_ENCOUNTER_DECK_CARDS,
@@ -55,7 +54,6 @@ import {
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
-    TARGET_SCENARIO,
     TARGET_YOU,
     TARGET_YOUR_SUPERHERO,
     TRAIT_TEMPORAL,
@@ -479,10 +477,6 @@ describe('Kang scenario', () => {
                             },
                         },
                     },
-                    {
-                        type: EFFECT_SHUFFLE_DECK,
-                        params: {target: TARGET_SCENARIO},
-                    },
                 ],
             },
         });
@@ -841,7 +835,7 @@ describe('Kang scenario', () => {
             {resources: RESOURCE_PHYSICAL}
         );
         assert.deepEqual(
-            alteregoAction.arrow.cost.getEligibleCards(players[0]),
+            await alteregoAction.arrow.cost.getEligibleCards(players[0]),
             [physicalEvent]
         );
         assert.equal(alteregoAction.effect.effectType, EFFECT_DISCARD_GAME);
@@ -890,7 +884,7 @@ describe('Kang scenario', () => {
             {resources: RESOURCE_MENTAL}
         );
         assert.deepEqual(
-            stolenMemoriesAction.arrow.cost.getEligibleCards(players[0]),
+            await stolenMemoriesAction.arrow.cost.getEligibleCards(players[0]),
             [mentalResource]
         );
         assert.equal(stolenMemoriesAction.effect.effectType, EFFECT_DISCARD_GAME);

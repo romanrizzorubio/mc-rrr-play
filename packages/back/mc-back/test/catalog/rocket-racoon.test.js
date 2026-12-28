@@ -16,6 +16,7 @@ import {
     DIALOG_DISCARD_ORDER,
     DIALOG_PAY_COST,
     DIALOG_REVEAL_CARDS,
+    DIALOG_SELECT_CARD,
     DIALOG_SELECT_TARGET,
     DIALOG_USE_CARD,
     EFFECT_CHOOSE_ABILITY,
@@ -467,7 +468,13 @@ describe('Mapache Cohete', () => {
             initial: true,
         });
         player.initPlayer();
-        match.openDialog = async({dialogType, data}) => {
+        match.openDialog = async({dialogType, data, showCancel}) => {
+            if (dialogType === DIALOG_SELECT_CARD) {
+                assert.equal(showCancel, true);
+
+                return {selected: [{id: data.cards[0].id}]};
+            }
+
             assert.equal(dialogType, DIALOG_USE_CARD);
 
             return {selected: data.cards[0]};

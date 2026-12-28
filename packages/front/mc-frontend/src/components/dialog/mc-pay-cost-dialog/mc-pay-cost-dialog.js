@@ -61,6 +61,7 @@ export class McPayCostDialog extends McDialog {
             data: {
                 cost: 0,
                 allowPartial: false,
+                minResources: 0,
                 allowWildConversion: true,
                 differentTypes: false,
                 sameType: false,
@@ -143,6 +144,7 @@ export class McPayCostDialog extends McDialog {
         const {
             allowPartial,
             card,
+            minResources,
             resourcePaymentMode,
             sameType,
         } = this.data;
@@ -154,6 +156,9 @@ export class McPayCostDialog extends McDialog {
             return card && card.name ?
                 `Pagar ${card.name} con recursos del mismo tipo` :
                 'Pagar recursos del mismo tipo';
+        }
+        if (minResources > 0) {
+            return `Paga entre ${minResources} y ${this.cost} recursos`;
         }
 
         const action = allowPartial ?
@@ -188,6 +193,23 @@ export class McPayCostDialog extends McDialog {
                 undefined,
         });
     }
+    getSameTypeResourceType(cards = this._response?.paid) {
+        if (!this.data.sameType || !cards) {
+            return undefined;
+        }
+
+        const resourceTypes = new Set(
+            this.getPaymentResourceUnits(cards, true, [])
+                .map(({originalResource}) => originalResource)
+                .filter(resource =>
+                    resource !== RESOURCE_ANY &&
+                    resource !== RESOURCE_WILD)
+        );
+
+        return resourceTypes.size === 1 ?
+            resourceTypes.values().next().value :
+            undefined;
+    }
     getAutomaticWilds(cards) {
         const {
             requirement,
@@ -201,6 +223,13 @@ export class McPayCostDialog extends McDialog {
             return resources
                 .filter(unit => unit.originalResource === RESOURCE_WILD)
                 .map(() => resourceType);
+        }
+
+        const sameTypeResource = this.getSameTypeResourceType(cards);
+        if (sameTypeResource) {
+            return resources
+                .filter(unit => unit.originalResource === RESOURCE_WILD)
+                .map(() => sameTypeResource);
         }
 
         return getAutomaticWilds(
@@ -221,7 +250,7 @@ export class McPayCostDialog extends McDialog {
         );
     }
     getPartialPaymentStatus() {
-        const {data: {cards, requirement}} = this;
+        const {data: {cards, minResources, requirement}} = this;
         const selectedCards = [...cards.hand, ...cards.generators]
             .filter(card => card.selected);
         const availableMatches = this.getResourceMatches(
@@ -236,12 +265,20 @@ export class McPayCostDialog extends McDialog {
             new Set(this.resourcesType).size <= 1;
         const hasUnusedCard = selectedCards.some(card =>
             !selectedMatches.cardIds.has(card.id));
+        const hasUnusedResource = minResources > 0 &&
+            this.getPaymentResourceUnits(cards, true).length >
+                selectedMatches.resourceIndexes.length;
+        const hasMinimumPayment = minResources > 0 ?
+            selectedMatches.count >= minResources :
+            selectedMatches.count === availableMatches.count;
 
         return {
             availableCount: availableMatches.count,
             canContinue: availableMatches.count > 0 &&
-                selectedMatches.count === availableMatches.count &&
+                availableMatches.count >= minResources &&
+                hasMinimumPayment &&
                 !hasUnusedCard &&
+                !hasUnusedResource &&
                 sameType,
             hasUnusedCard,
             selectedCount: selectedMatches.count,
@@ -267,6 +304,7 @@ export class McPayCostDialog extends McDialog {
             allowPartial,
             cost,
             differentTypes,
+            minResources,
             sameType,
             requirement,
             resourcePaymentMode,
@@ -295,7 +333,13 @@ export class McPayCostDialog extends McDialog {
             if (!availableCount) {
                 return 'No hay recursos disponibles que cubran estos requisitos.';
             }
-            if (selectedCount < availableCount) {
+            if (availableCount < minResources) {
+                return `No hay suficientes recursos para pagar al menos ${minResources}.`;
+            }
+            if (minResources > 0 && selectedCount < minResources) {
+                return `Selecciona al menos ${minResources} recurso${minResources === 1 ? '' : 's'}.`;
+            }
+            if (minResources === 0 && selectedCount < availableCount) {
                 return 'La selección cubre menos requisitos de los posibles; cambia la asignación de comodines o selecciona otros recursos.';
             }
             if (hasUnusedCard) {
@@ -399,7 +443,9 @@ export class McPayCostDialog extends McDialog {
         return false;
     }
     _handleChangeWildResource(e) {
-        const {wilds} = e.detail;
+        const wilds = this.getSameTypeResourceType() ?
+            this.getAutomaticWilds(this.data.cards) :
+            e.detail.wilds;
 
         this.showValidationError = false;
         this.data = {
@@ -410,22 +456,48 @@ export class McPayCostDialog extends McDialog {
     _handlePaySelect(e) {
         const {card, type} = e.detail;
         const {data: {cards}} = this;
+        const selecting = !card.selected;
+        const source = type === 'hand' ? 'hand' : 'generators';
+        const sameTypeResource = this.getSameTypeResourceType();
 
         this.showValidationError = false;
-        card.selected = !card.selected;
-        if (Array.isArray(this._selectedResourceKeys)) {
-            const selectedKeys = new Set(this._selectedResourceKeys);
-            const source = type === 'hand' ? 'hand' : 'generators';
+        if (this.allowsResourceSelection) {
+            const selectedKeys = new Set(
+                this._selectedResourceKeys ||
+                this.getPaymentResourceUnits(
+                    this._response.paid,
+                    true,
+                    []
+                ).map(unit => this.getResourceUnitKey(unit))
+            );
+            const cardKeys = this.getResourceUnitKeysForCard(card, source);
 
-            this.getResourceUnitKeysForCard(card, source).forEach(key => {
-                if (card.selected) {
-                    selectedKeys.add(key);
-                } else {
-                    selectedKeys.delete(key);
-                }
-            });
+            if (selecting) {
+                const cardUnits = this.getPaymentResourceUnits({
+                    generators: source === 'generators' ? [card] : [],
+                    hand: source === 'hand' ? [card] : [],
+                });
+                const selectableKeys = sameTypeResource ?
+                    new Set(cardUnits
+                        .filter(({originalResource}) =>
+                            originalResource === sameTypeResource ||
+                            (this.allowsWildConversion &&
+                                originalResource === RESOURCE_WILD))
+                        .map(unit => this.getResourceUnitKey(unit))) :
+                    new Set(cardKeys);
+
+                cardKeys.forEach(key => {
+                    if (selectableKeys.has(key)) {
+                        selectedKeys.add(key);
+                    }
+                });
+            } else {
+                cardKeys.forEach(key => selectedKeys.delete(key));
+            }
+
             this._selectedResourceKeys = [...selectedKeys];
         }
+        card.selected = selecting;
 
         const updatedCards = {
             ...cards,
@@ -466,7 +538,13 @@ export class McPayCostDialog extends McDialog {
     renderContent() {
         const {
             cost,
-            data: {allowPartial, cards, requirement, resourceType},
+            data: {
+                allowPartial,
+                cards,
+                minResources,
+                requirement,
+                resourceType,
+            },
             _response: {paid},
         } = this;
         const isPaid = this.validate();
@@ -487,6 +565,9 @@ export class McPayCostDialog extends McDialog {
                 .cards="${cards}"
                 .paid="${paid}"
                 .allowPartial="${allowPartial}"
+                .minResources="${minResources}"
+                .sameType="${this.data.sameType}"
+                .sameTypeResourceType="${this.getSameTypeResourceType()}"
                 .validationError="${validationError}"
                 .isPaid="${isPaid}"
                 @pay-cost-select="${this._handlePaySelect.bind(this)}"

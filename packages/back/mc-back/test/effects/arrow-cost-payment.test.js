@@ -31,7 +31,13 @@ import {SelectDiscardCardEffect} from '../../src/effects/select-discard-card-eff
 import {SelectDiscardToFindCardEffect} from '../../src/effects/select-discard-to-find-card-effect.js';
 import {SimultaneousEffect} from '../../src/effects/simultaneous-effect.js';
 import {SpendEffect} from '../../src/effects/spend-effect.js';
+import {CostPaymentSession} from '../../src/utils/cost-payment-session.js';
 import {Engine} from '../../src/engine/engine.js';
+import {Match} from '../../src/model/match/match.js';
+import {
+    restoreMatch,
+    serializeMatch,
+} from '../../src/utils/match-serialization.js';
 import {Trigger} from '../../src/triggers/base/trigger.js';
 
 class ResponseCostEffect extends Effect {
@@ -87,6 +93,46 @@ const createResourceGenerator = (
 });
 
 describe('Arrow cost payment', () => {
+    test('does not serialize a printed-cost effect payment session', () => {
+        const card = {cost: 2, name: 'Test ally'};
+        const match = new Match({mc: {}, name: 'cost-session-snapshot'});
+        const effect = new PayPrintedCostEffect({
+            match,
+            selectedTarget: card,
+        });
+        const costPaymentSession = new CostPaymentSession();
+
+        assert.deepEqual(
+            effect.getCostPaymentEffects({card, costPaymentSession}),
+            [effect]
+        );
+        effect.resourceCost.amount = 1;
+        match.pendingCostEffect = effect;
+
+        const snapshot = serializeMatch(match);
+        const effectNode = snapshot.nodes.find(({type}) =>
+            type === 'PayPrintedCostEffect');
+
+        assert.ok(effectNode);
+        assert.equal(
+            effectNode.properties.some(([name]) =>
+                name === 'resourceCostSession'),
+            false
+        );
+
+        const restoredMatch = restoreMatch(snapshot, {});
+        const restoredEffect = restoredMatch.pendingCostEffect;
+        const restoredCard = restoredEffect.selectedTarget;
+
+        assert.equal(restoredEffect.resourceCostSession, undefined);
+        assert.equal(restoredEffect.resourceCost.amount, 1);
+        restoredEffect.getCostPaymentEffects({
+            card: restoredCard,
+            costPaymentSession: new CostPaymentSession(),
+        });
+        assert.equal(restoredEffect.resourceCost.amount, restoredCard.cost);
+    });
+
     test('stages costs in the chosen order and resolves their responses after all costs', async () => {
         const commits = [];
         const paymentOrder = [];
@@ -122,6 +168,21 @@ describe('Arrow cost payment', () => {
         const player = {
             hand: {cards: []},
             isPlayer: true,
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+                const generators = requiredResources.map(resource =>
+                    createResourceGenerator(
+                        `generator-${resource}`,
+                        [resource],
+                        undefined,
+                        this
+                    )
+                ).filter(({id}) => !excludedCardIds.has(id));
+
+                return {generators, hand: []};
+            },
             async spendResources(resources, _cardToPay, excludedCardIds) {
                 const resource = resources[0];
                 paymentOrder.push(resource);
@@ -280,6 +341,20 @@ describe('Arrow cost payment', () => {
                     this.cards.splice(this.cards.indexOf(card), 1);
                 },
             },
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+
+                return {
+                    generators: [],
+                    hand: this.hand.cards.filter(card =>
+                        !excludedCardIds.has(card.id) &&
+                        card.resources?.some(resource =>
+                            requiredResources.includes(resource))
+                    ),
+                };
+            },
             deck: {
                 async discard(card) {
                     discarded.push(card.id);
@@ -413,10 +488,25 @@ describe('Arrow cost payment', () => {
             hand: {cards: []},
             deck: {discardPile: [selectedCard]},
             isPlayer: true,
+            async getCardsToPay(_cardToPlay, resources, excludedCardIds = new Set()) {
+                const requiredResources = Array.isArray(resources) ?
+                    resources :
+                    [resources];
+                const generators = requiredResources.map(resource =>
+                    createResourceGenerator(
+                        `generator-${resource}`,
+                        [resource],
+                        undefined,
+                        this
+                    )
+                ).filter(({id}) => !excludedCardIds.has(id));
+
+                return {generators, hand: []};
+            },
             async spendResources(resources) {
                 return {
                     generators: [createResourceGenerator(
-                        'mental-generator',
+                        `generator-${resources[0]}`,
                         [RESOURCE_MENTAL],
                         () => {},
                         player
@@ -468,7 +558,7 @@ describe('Arrow cost payment', () => {
         assert.equal(params.selectedCard, selectedCard);
     });
 
-    test('auto-selects the sole search result before staging its printed cost', async () => {
+    test('shows a cancelable choice for the sole search result before staging its printed cost', async () => {
         const selectedCard = {
             id: 'maria-hill',
             name: 'Maria Hill',
@@ -502,8 +592,9 @@ describe('Arrow cost payment', () => {
         const match = {
             players: [player],
             triggerCards: {},
-            async openDialog({dialogType, data}) {
+            async openDialog({dialogType, data, showCancel}) {
                 assert.equal(dialogType, DIALOG_SELECT_CARD);
+                assert.equal(showCancel, true);
                 paymentOrder.push('select-card');
 
                 return {selected: [{id: data.cards[0].id}]};
@@ -532,7 +623,7 @@ describe('Arrow cost payment', () => {
         const params = {card: cardToPlay, player};
 
         assert.equal(await new Arrow({cost}).pay(params), true);
-        assert.deepEqual(paymentOrder, ['printed-cost']);
+        assert.deepEqual(paymentOrder, ['select-card', 'printed-cost']);
         assert.equal(params.selectedCard, selectedCard);
         assert.equal(params.card, cardToPlay);
     });

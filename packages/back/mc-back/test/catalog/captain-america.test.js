@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
     ABILITY_CONSTANT,
     CALC_COUNT,
+    EFFECT_ADD_KEYWORD,
     EFFECT_CANNOT,
     EFFECT_FOR_EACH,
     EFFECT_SET_LIFE,
@@ -13,8 +14,10 @@ import {
     TARGET_ALTEREGO_SIDE,
     TARGET_ENEMY,
     TARGET_ROUND,
+    TARGET_ALL_CHARACTERS,
     TARGET_YOUR_SUPERHERO,
     TRAIT_AVENGER,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 import {loadCatalog} from '../../../mc-data/seed/catalog.js';
 import {ChainedEffect} from '../../src/effects/chained-effect.js';
@@ -28,6 +31,24 @@ test('Captain America cards compile and all precon references resolve', async ()
     const catalog = await loadCatalog();
     const captainAmerica = catalog.heroes.find(hero => hero._id === 'captain-america');
     assert.ok(captainAmerica);
+    const captainShield = captainAmerica.config.cards.find(({card}) =>
+        card.params.name === 'Escudo del Capitán América').card;
+    const retaliateAbility = captainShield.params.abilities.find(({params}) =>
+        params.effect?.type === EFFECT_ADD_KEYWORD);
+    assert.ok(retaliateAbility);
+    assert.equal(retaliateAbility.type, ABILITY_CONSTANT);
+    assert.equal(
+        retaliateAbility.params.trigger,
+        TRIGGER_CHARACTER_GET_RETALIATE
+    );
+    assert.deepEqual(retaliateAbility.params.condition, {
+        'effect.selectedTarget.name': 'Capitán América',
+    });
+    assert.deepEqual(retaliateAbility.params.effect.params, {
+        target: TARGET_ALL_CHARACTERS,
+        condition: {name: 'Capitán América'},
+        keyword: {retaliate: 1},
+    });
 
     const captainHydraSoldier = captainAmerica.config.nemesis.find(({card}) =>
         card.params.name === 'Soldado de Hydra');

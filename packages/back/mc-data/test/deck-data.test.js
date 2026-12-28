@@ -8,7 +8,10 @@ import {
     CARD_TYPE_ALTEREGO,
     CARD_TYPE_EVENT,
     CARD_TYPE_HERO,
+    ASPECT_IDS,
+    CLASSIFICATION_BASIC,
     CLASSIFICATION_JUSTICE,
+    CLASSIFICATION_POOL,
     TARGET_DECK,
     TRAIT_SHIELD,
     getPlayerDeckCardCopyLimit,
@@ -138,6 +141,9 @@ test('catalog exposes fixed hero cards and custom deck config expands only saved
     const deckConfig = await store.getDeckConfig('deck-1', 'hero');
     const heroConfig = await store.getHeroConfig('hero');
 
+    assert.deepEqual(catalog.aspects.map(({id}) => id), ASPECT_IDS);
+    assert.ok(catalog.aspects.some(({id}) => id === CLASSIFICATION_POOL));
+    assert.ok(!catalog.aspects.some(({id}) => id === CLASSIFICATION_BASIC));
     assert.equal(catalog.hero.baseCardCount, 15);
     assert.equal(catalog.hero.fixedCards[0].cost, 1);
     assert.deepEqual(catalog.hero.fixedCards[0].resources, ['p']);

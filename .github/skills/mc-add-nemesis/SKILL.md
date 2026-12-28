@@ -10,7 +10,7 @@ Use this skill when the user invokes `/mc-add-nemesis` or asks to add an Obligat
 ## Intake
 
 1. Collect the hero's name first. If it is missing, use `ask_user` to request it; resolve it to one catalog hero and ask if it is ambiguous. Then collect the Obligation and nemesis card data if not already supplied.
-2. Accept the Obligation and any number of nemesis cards in batches. Preserve supplied types, names, printed text, values, traits, icons, images, and counts. For encounter cards, configure an omitted printed Boost value as `0`; do not infer other card data from artwork. Ask about missing required data or an ambiguous rules interaction.
+2. Accept the Obligation and any number of nemesis cards in batches. Preserve supplied types, names, printed text, values, traits, icons, images, and counts. Audit each card's complete data for printed icon markers and map them using the [Printed icon audit](../mc-rrr-content-authoring/SKILL.md#printed-icon-audit). For encounter cards, configure an omitted printed Boost value as `0`; do not infer other card data from artwork. Ask about missing required data or an ambiguous rules interaction.
 3. If the hero already has an Obligation or nemesis entries, preserve them. Ask before replacing an existing Obligation or replacing the full nemesis set; append only when that matches the user's request.
 
 ## Authoring workflow

@@ -1,8 +1,27 @@
 import {
     ABILITY_ACTION,
-    TARGET_PLAYER,
+    EFFECT_DISCARD_GAME,
+    KEYWORD_GUARD,
+    KEYWORD_HINDER,
+    KEYWORD_INCITE,
+    KEYWORD_OVERKILL,
+    KEYWORD_PATROL,
+    KEYWORD_PERIL,
+    KEYWORD_PERMANENT,
+    KEYWORD_PIERCING,
+    KEYWORD_QUICK_STRIKE,
+    KEYWORD_RANGED,
+    KEYWORD_RESTRICTED,
+    KEYWORD_RETALIATE,
+    KEYWORD_SETUP,
+    KEYWORD_SURGE,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_USES,
+    KEYWORD_VILLAINOUS,
+    KEYWORD_VICTORY,
     TARGET_SIDE,
 } from 'mc-shared';
+import {DiscardFromGameEffect} from '../../effects/discard-from-game-effect.js';
 import {FlipEffect} from '../../effects/flip-effect.js';
 import {Engine} from '../../engine/engine.js';
 import {checkCondition} from '../../engine/utils.js';
@@ -10,6 +29,7 @@ import {FaceDown} from '../match/facedown.js';
 import {getAbilitiesWithAvailability} from '../../utils/ability-availability.js';
 import {canPlayCardDuringTurn} from '../../utils/player-turn-permissions.js';
 import {getPlayerCardPlayFromLocation} from '../../utils/player-card-play-from.js';
+import {canPlayCardWithMaximum} from '../../utils/maximum-utils.js';
 import {REFRESH_EVENTS} from 'mc-endpoints';
 
 export class GameCard extends Engine {
@@ -41,6 +61,8 @@ export class GameCard extends Engine {
         this.parent = parent;
         this.boostAbility = boostAbility;
         this.sameCard = sameCard;
+        this.inEncounterDeck = false;
+        this.isResolvingFromEncounterDeck = false;
 
         this.faceDown = [];
         this.attached = [];
@@ -201,6 +223,11 @@ export class GameCard extends Engine {
             this._controller = controller;
         }
     }
+    get isInHand() {
+        const card = this.parent?.sides?.includes(this) ? this.parent : this;
+
+        return Boolean(card.owner?.hand?.cards?.includes(card));
+    }
     get cost() {
         if (this.sides.length) {
             return this.currentSide.cost;
@@ -297,8 +324,9 @@ export class GameCard extends Engine {
         const printedValue = this.sides.length ?
             this.currentSide.getKeyword(name) :
             this.card[name] ?? this.card.keywords?.[name];
-        const defaultValue = name === 'retaliate' ? 0 :
-            name === 'uses' ? undefined : false;
+        const defaultValue = name === KEYWORD_RETALIATE ||
+            name === KEYWORD_VICTORY ? 0 :
+            name === KEYWORD_USES ? undefined : false;
 
         return (this.keywordModifiers || []).reduce((value, modifier) => {
             const isActive = modifier.lasting ?
@@ -334,7 +362,8 @@ export class GameCard extends Engine {
         ability,
         keyword,
         lasting,
-        modifierCondition
+        modifierCondition,
+        modifierEffect
     ) {
         if (!Array.isArray(this.keywordModifiers)) {
             this.keywordModifiers = [];
@@ -344,13 +373,19 @@ export class GameCard extends Engine {
             existing.source === source &&
             existing.ability === ability &&
             existing.lasting === lasting &&
-            existing.modifierCondition === modifierCondition);
+            existing.modifierEffect === modifierEffect &&
+            (modifierEffect !== undefined ||
+                existing.modifierCondition === modifierCondition));
         if (modifier) {
+            const changed = Object.entries(keyword).some(([name, value]) =>
+                modifier.keyword[name] !== value);
             modifier.keyword = {
                 ...modifier.keyword,
                 ...keyword,
             };
             modifier.modifierCondition = modifierCondition;
+
+            return changed;
         } else {
             this.keywordModifiers.push({
                 source,
@@ -358,7 +393,10 @@ export class GameCard extends Engine {
                 keyword: {...keyword},
                 lasting,
                 modifierCondition,
+                modifierEffect,
             });
+
+            return true;
         }
     }
     get isAttachment() {
@@ -369,11 +407,18 @@ export class GameCard extends Engine {
         return this.card.isAttachment;
     }
     get isEncounterCard() {
+        if (this.inEncounterDeck) {
+            return true;
+        }
+
         if (this.sides.length) {
             return this.currentSide.isEncounterCard;
         }
 
         return this.card.isEncounterCard;
+    }
+    get isPlayerCardInEncounterDeck() {
+        return Boolean(this.inEncounterDeck && this.card.isPlayerCard);
     }
     get isEnemy() {
         return this.isMinion || this.isVillain;
@@ -412,6 +457,16 @@ export class GameCard extends Engine {
                 zone?.currentScheme === this ||
                 zone?.cards?.includes(this)) ||
             this.match.villain === this;
+    }
+    get form() {
+        if (this.sides.length) {
+            return this.sides.find(side => side.form)?.form;
+        }
+
+        return this.card.form;
+    }
+    get isForm() {
+        return Boolean(this.form);
     }
     get isHero() {
         if (this.sides.length) {
@@ -512,10 +567,13 @@ export class GameCard extends Engine {
         return this.card.isVillain;
     }
     get hasUncancellableAbilities() {
+        const abilities = this.currentSide?.abilities || this.abilities;
+
         return Boolean(
             this.isVillain ||
             this.isMainScheme ||
-            this.getKeyword('permanent')
+            this.getKeyword(KEYWORD_PERMANENT) ||
+            abilities.some(ability => ability.uncancellable === true)
         );
     }
     get match() {
@@ -548,37 +606,47 @@ export class GameCard extends Engine {
         );
     }
     get quickStrike() {
-        return this.getKeyword('quickStrike');
+        return this.getKeyword(KEYWORD_QUICK_STRIKE);
     }
     get incite() {
-        return this.getKeyword('incite');
+        return this.getKeyword(KEYWORD_INCITE);
     }
     get retaliate() {
-        return this.getKeyword('retaliate');
+        return this.getKeyword(KEYWORD_RETALIATE);
+    }
+    get victory() {
+        return this.getKeyword(KEYWORD_VICTORY);
+    }
+    get hasVictory() {
+        const printedHasVictory = this.sides.length ?
+            this.currentSide.hasVictory :
+            this.card.hasVictory;
+
+        return Boolean(printedHasVictory || this.victory);
     }
     get guard() {
-        return this.getKeyword('guard');
+        return this.getKeyword(KEYWORD_GUARD);
     }
     get patrol() {
-        return this.getKeyword('patrol');
+        return this.getKeyword(KEYWORD_PATROL);
     }
     get villainous() {
-        return this.getKeyword('villainous');
+        return this.getKeyword(KEYWORD_VILLAINOUS);
     }
     get overkill() {
-        return this.getKeyword('overkill');
+        return this.getKeyword(KEYWORD_OVERKILL);
     }
     get peril() {
-        return this.getKeyword('peril');
+        return this.getKeyword(KEYWORD_PERIL);
     }
     get piercing() {
-        return this.getKeyword('piercing');
+        return this.getKeyword(KEYWORD_PIERCING);
     }
     get ranged() {
-        return this.getKeyword('ranged');
+        return this.getKeyword(KEYWORD_RANGED);
     }
     get restricted() {
-        return this.getKeyword('restricted');
+        return this.getKeyword(KEYWORD_RESTRICTED);
     }
     get requirement() {
         return this.card.requirement;
@@ -608,19 +676,19 @@ export class GameCard extends Engine {
         return this.card.stage;
     }
     get surge() {
-        return this.getKeyword('surge');
+        return this.getKeyword(KEYWORD_SURGE);
     }
     get toughness() {
-        return this.getKeyword('toughness');
+        return this.getKeyword(KEYWORD_TOUGHNESS);
     }
     get permanent() {
-        return this.getKeyword('permanent');
+        return this.getKeyword(KEYWORD_PERMANENT);
     }
     get setupKeyword() {
-        return this.getKeyword('setup');
+        return this.getKeyword(KEYWORD_SETUP);
     }
     get hinder() {
-        return this.getKeyword('hinder');
+        return this.getKeyword(KEYWORD_HINDER);
     }
     get traits() {
         if (this.sides.length) {
@@ -650,8 +718,22 @@ export class GameCard extends Engine {
 
         return this.card.unique;
     }
+    get uniqueRuleExempt() {
+        if (this.sides.length) {
+            return this.currentSide.uniqueRuleExempt;
+        }
+
+        return this.card.uniqueRuleExempt;
+    }
+    get activeVillainForAttachedScheme() {
+        if (this.sides.length) {
+            return this.currentSide.activeVillainForAttachedScheme;
+        }
+
+        return this.card.activeVillainForAttachedScheme;
+    }
     get uses() {
-        return this.getKeyword('uses');
+        return this.getKeyword(KEYWORD_USES);
     }
     addFaceDown(card, {isFutureBoost = false} = {}) {
         if (Array.isArray(card)) {
@@ -683,15 +765,13 @@ export class GameCard extends Engine {
             return false;
         }
 
-        const {maximum} = this.card;
-        if (maximum?.target === TARGET_PLAYER) {
-            if (this.card.controllerTarget &&
-                !this.match.players.some(player =>
-                    !player.getPrintedCard(this.card.id))) {
-                return false;
-            }
-            if (!this.card.controllerTarget &&
-                this.owner.getPrintedCard(this.card.id)) {
+        if (this.card.isPlayerCard) {
+            const players = this.card.controllerTarget ?
+                this.match.players :
+                [params.player ?? this.owner];
+            const available = await Promise.all(players.map(player =>
+                canPlayCardWithMaximum(this, player)));
+            if (!available.some(Boolean)) {
                 return false;
             }
         }
@@ -707,21 +787,172 @@ export class GameCard extends Engine {
 
         return true;
     }
-    defeat() {
-        return this.discard();
+    async defeat(player, {effectParams} = {}) {
+        await this.moveAttachedVictoryCardsToVictoryDisplay({
+            player,
+            refresh: false,
+            effectParams,
+        });
+        if (this.hasVictory) {
+            return this.moveToVictoryDisplay({
+                player,
+                refresh: false,
+                effectParams,
+            });
+        }
+
+        return this.discard({player, effectParams});
     }
-    async discard() {
+    async moveAttachedVictoryCardsToVictoryDisplay({
+        player,
+        refresh = true,
+        effectParams,
+    } = {}) {
+        const cards = this.getAttachedCards().filter(card => card.hasVictory);
+        for (const card of cards) {
+            await card.moveToVictoryDisplay({
+                player,
+                refresh,
+                effectParams,
+            });
+        }
+    }
+    async moveToVictoryDisplay({
+        player,
+        refresh = true,
+        effectParams,
+    } = {}) {
+        if (!this.match ||
+            typeof this.match.addToVictoryDisplay !== 'function') {
+            throw new Error('No se pudo encontrar la zona de victoria de la partida.');
+        }
+        if (this.match.victoryDisplay?.includes(this)) {
+            return;
+        }
+
+        if (this.scenarioZone?.currentVillain === this) {
+            this.scenarioZone.currentVillain = null;
+        }
+        const controller = this.controller;
+        const wasInPlay = this.isInPlay;
+        await this.discard({player, toVictoryDisplay: true});
+        if (refresh) {
+            await this.match.refresh();
+        }
+        if (wasInPlay && controller?.isPlayer) {
+            await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                effectParams,
+                this.match,
+                controller
+            );
+        }
+    }
+    async discard({
+        player,
+        toAdditionalZoneId,
+        toVictoryDisplay = false,
+        skipWouldDiscardTrigger = false,
+        effect,
+        effectParams,
+        asBoost = false,
+    } = {}) {
+        if (!toAdditionalZoneId &&
+            !toVictoryDisplay &&
+            !asBoost &&
+            !this.isPlayerCardInEncounterDeck &&
+            this.isPlayerCard &&
+            this.owner?.deck?.discardPile?.includes(this)) {
+            return;
+        }
+
+        const scenario = this.match?.scenario;
+        if (!toAdditionalZoneId &&
+            !toVictoryDisplay &&
+            !skipWouldDiscardTrigger &&
+            this.match &&
+            this.isInPlay) {
+            const discardEffect = new DiscardFromGameEffect({
+                selectedTarget: this,
+                effectType: EFFECT_DISCARD_GAME,
+                match: this.match,
+            });
+            await discardEffect.runEffect({
+                ...effectParams,
+                match: this.match,
+                player: player ?? this.match.initialPlayer,
+            });
+            return;
+        }
+
+        const destinationZone = toAdditionalZoneId ?
+            scenario?.getAdditionalZone(toAdditionalZoneId) :
+            undefined;
+        if (toAdditionalZoneId && !destinationZone) {
+            throw new Error(
+                `No se pudo encontrar la zona adicional "${toAdditionalZoneId}".`
+            );
+        }
+
+        const previousZone =
+            typeof scenario?.findAdditionalZoneForCard === 'function' ?
+                scenario.findAdditionalZoneForCard(this) :
+                undefined;
+        if (previousZone && previousZone.id === toAdditionalZoneId) {
+            return;
+        }
+        if (previousZone) {
+            await scenario.removeFromAdditionalZone(this, {
+                player,
+                effect,
+                refresh: false,
+            });
+        }
+
         let encounterDeck;
 
-        if (this.card.isPlayerCard) {
+        if (this.isPlayerCard) {
+            const isPlayerCardInEncounterDeck =
+                this.isPlayerCardInEncounterDeck;
+            if (isPlayerCardInEncounterDeck) {
+                encounterDeck = scenario?.deck;
+                encounterDeck?.removeCardFromDeck?.(this);
+                encounterDeck?.searchDiscard?.(this);
+                if (encounterDeck?.knownCards) {
+                    encounterDeck.knownCards =
+                        encounterDeck.knownCards.filter(card => card !== this);
+                }
+                (this.match?.players || []).forEach(matchPlayer => {
+                    const index = matchPlayer.encounters?.indexOf(this) ?? -1;
+                    if (index >= 0) {
+                        matchPlayer.encounters.splice(index, 1);
+                    }
+                });
+            }
             if (this.controller) {
                 this.controller.gameZone.discard(this);
-                await this.owner.deck.discard(this);
             }
-        } else if (this.card.isEncounterCard) {
-            const scenario = this.match.scenario;
+            if (!toAdditionalZoneId && !toVictoryDisplay) {
+                if (isPlayerCardInEncounterDeck && asBoost) {
+                    if (!encounterDeck) {
+                        throw new Error(
+                            `No se pudo encontrar el mazo de Encuentros para descartar "${this.name}" como aumento.`
+                        );
+                    }
+                    await encounterDeck.discard(this, {asBoost: true});
+                } else {
+                    if (isPlayerCardInEncounterDeck) {
+                        this.inEncounterDeck = false;
+                        this.isResolvingFromEncounterDeck = false;
+                    }
+                    await this.owner.deck.discard(this);
+                }
+            } else if (isPlayerCardInEncounterDeck) {
+                this.inEncounterDeck = false;
+                this.isResolvingFromEncounterDeck = false;
+            }
+        } else if (this.isEncounterCard) {
             const wasInPlay = this.isInPlay;
-            const extraDeck = wasInPlay && this.isSideScheme &&
+            const extraDeck = !toAdditionalZoneId && wasInPlay && this.isSideScheme &&
                 typeof scenario.getExtraDeckForCard === 'function' ?
                 scenario.getExtraDeckForCard(this) :
                 undefined;
@@ -734,10 +965,23 @@ export class GameCard extends Engine {
                 this.match.scenario.gameZone;
 
             await discardZone.discard(this);
-            await encounterDeck.discard(this);
+            if (!toAdditionalZoneId && !toVictoryDisplay) {
+                await encounterDeck.discard(this);
+            }
         }
 
         await this.init();
+
+        if (toVictoryDisplay) {
+            this.match.addToVictoryDisplay(this);
+        } else if (toAdditionalZoneId) {
+            await scenario.addToAdditionalZone(toAdditionalZoneId, this, {
+                player: player ?? this.match.initialPlayer,
+                effect,
+            });
+        } else if (previousZone) {
+            await this.match.refresh();
+        }
 
         if (encounterDeck?.discardPile.includes(this)) {
             await encounterDeck.refresh();
@@ -978,13 +1222,22 @@ export class GameCard extends Engine {
     ready() {
         this.setExhausted(false);
     }
-    async remove() {
+    async remove({effectParams} = {}) {
+        const controller = this.controller;
+        const wasInPlay = this.isInPlay;
         this.controller.gameZone.remove(this);
         this.owner.gameZone.remove(this);
 
         this.match.removeCard(this);
 
         await this.init();
+        if (wasInPlay && controller?.isPlayer) {
+            await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                effectParams,
+                this.match,
+                controller
+            );
+        }
     }
     async removeAttached(card) {
         if (card) {
@@ -1138,6 +1391,7 @@ export class GameCard extends Engine {
 
             return {
                 ...this.currentSide.toObj(arguments[0]),
+                permanent: this.permanent,
                 attached: this.getAttachedCards().map(card =>
                     card.toObj(arguments[0])),
                 counters: this.currentSide.counters ?? this.counters,
@@ -1191,6 +1445,7 @@ export class GameCard extends Engine {
             isSideScheme,
             isSupport,
             isUpgrade,
+            permanent: this.permanent,
             printedTextBlank,
             attached: this.getAttachedCards().map(attached =>
                 attached.toObj(arguments[0])),
@@ -1206,7 +1461,7 @@ export class GameCard extends Engine {
         const attached = new Set([
             ...(this.parent?.attached ?? []),
             ...(this.attached ?? []),
-            ...(this.sides.length ? this.currentSide.attached ?? [] : []),
+            ...this.sides.flatMap(side => side.attached ?? []),
         ]);
 
         return [...attached];

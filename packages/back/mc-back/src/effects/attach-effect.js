@@ -1,22 +1,73 @@
 import {Effect} from './effect.js';
 import {getAttachmentHost} from '../utils/attachment-utils.js';
-import {checkCondition} from '../engine/utils.js';
+import {checkCondition, path} from '../engine/utils.js';
 import {splitTargetCondition} from '../utils/target-condition-utils.js';
 import {GetTraitsEffect} from './get-traits-effect.js';
 
 export class AttachEffect extends Effect {
     constructor({
         card,
+        cardSource,
+        cardCondition,
         fallbackCondition,
         fallbackTarget,
     }) {
         super(arguments[0]);
 
-        this.card = card;
-        this.referenceCard = card;
+        this._card = card;
+        this.cardSource = cardSource;
+        this.cardCondition = cardCondition;
+        this.referenceCard = cardSource === undefined ? this.card : undefined;
         this.fallbackCondition = fallbackCondition;
         this.fallbackTarget = fallbackTarget;
         this.usingFallbackTarget = false;
+    }
+    get card() {
+        return this._card ?? this.ability?.card;
+    }
+    set card(card) {
+        this._card = card;
+    }
+    getCard(params = {}) {
+        if (this.cardSource === undefined) {
+            this.referenceCard = this.card;
+
+            return this.card;
+        }
+
+        const source = typeof this.cardSource === 'string' ?
+            path({
+                ...params,
+                match: params.match ?? this.match,
+            }, this.cardSource) :
+            this.cardSource;
+        if (source === undefined || source === null) {
+            this.referenceCard = undefined;
+
+            return undefined;
+        }
+        if (Array.isArray(source)) {
+            const card = source.find(card =>
+                card &&
+                (!this.cardCondition ||
+                    checkCondition(card, this.cardCondition)));
+            this.referenceCard = card;
+
+            return card;
+        }
+        if (typeof source === 'object') {
+            const card = !this.cardCondition ||
+                checkCondition(source, this.cardCondition) ?
+                source :
+                undefined;
+            this.referenceCard = card;
+
+            return card;
+        }
+
+        throw new TypeError(
+            'AttachEffect cardSource must resolve to a card or card list.'
+        );
     }
     async getValidTarget(params) {
         const targets = await this.getValidTargets(params);
@@ -75,18 +126,39 @@ export class AttachEffect extends Effect {
         return super.selectTarget(params);
     }
     filterTarget(target, params) {
+        const card = this.getCard(params);
         const {condition} = splitTargetCondition(this.condition);
-        if (!super.filterTarget(target, params) ||
+        if (!card ||
+            !super.filterTarget(target, params) ||
             (condition && !checkCondition(target, condition))) {
             return false;
         }
 
-        return this.card.canAttach(target, params.player);
+        return card.canAttach(target, params.player);
     }
 
     async execute(params) {
-        const {card, selectedTarget} = this;
+        const {selectedTarget} = this;
+        const card = this.getCard(params);
+        if (!card) {
+            throw new TypeError(
+                'AttachEffect requires a card or matching cardSource.'
+            );
+        }
+        this.referenceCard = card;
+
         const attachedTo = getAttachmentHost(selectedTarget);
+
+        if (card.attachedTo === attachedTo) {
+            return;
+        }
+
+        const previousHost = card.attachedTo;
+        if (previousHost) {
+            await previousHost.removeAttached(card);
+            card.attachedTo = undefined;
+            await previousHost.refresh();
+        }
 
         attachedTo.attached.push(card);
         card.attachedTo = attachedTo;

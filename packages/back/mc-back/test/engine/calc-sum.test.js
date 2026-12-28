@@ -24,6 +24,22 @@ describe('CALC_SUM', () => {
         }), 6);
     });
 
+    test('filters the runtime collection before summing its numeric values', () => {
+        const calc = new Calc({
+            formula: CALC_SUM,
+            target: 'cards',
+            property: 'counters',
+            conditions: {name: 'Nave de Nébula'},
+        });
+
+        assert.equal(calc.calculate({
+            cards: [
+                {name: 'Nave de Nébula', counters: 4},
+                {name: 'Milano', counters: undefined},
+            ],
+        }), 4);
+    });
+
     test('returns zero for an empty collection', () => {
         const calc = new Calc({
             formula: CALC_SUM,

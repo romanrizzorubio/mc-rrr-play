@@ -20,11 +20,95 @@ export class DefeatEffect extends Effect {
     constructor() {
         super(arguments[0]);
 
+        this.refreshTarget = false;
         this.prevented = false;
         this.defeated = false;
+        this.synchronizedDefeatNotAllowed = false;
         this.defeatedCharacter = undefined;
         this.defeatedCharacterState = undefined;
         this.defeatedController = undefined;
+    }
+    getValidTarget(params) {
+        const scenario = this.match?.scenario ?? params.match?.scenario;
+        if (!scenario?.defeatVillainsTogether) {
+            return super.getValidTarget(params);
+        }
+
+        const {selectedTarget} = this;
+        const validTargets = !this.hasExplicitTarget && selectedTarget ?
+            [selectedTarget] :
+            super.getValidTarget(params);
+
+        const filterVillains = async targets => {
+            const villains = [...new Set(targets.flat(Infinity).filter(
+                target => target?.isVillain
+            ))];
+            if (!villains.length) {
+                return targets;
+            }
+
+            const canDefeatVillains = await Promise.all(villains.map(
+                villain => scenario.canDefeatVillain(villain)
+            ));
+            const allowedVillains = new Set(villains.filter(
+                (_villain, index) => canDefeatVillains[index]
+            ));
+            if (allowedVillains.size === villains.length) {
+                return targets;
+            }
+
+            const filterTargets = candidates => {
+                const filteredTargets = [];
+                for (const candidate of candidates) {
+                    if (Array.isArray(candidate)) {
+                        const filtered = filterTargets(candidate);
+                        if (filtered.length) {
+                            filteredTargets.push(filtered);
+                        }
+                    } else if (!candidate?.isVillain ||
+                        allowedVillains.has(candidate)) {
+                        filteredTargets.push(candidate);
+                    }
+                }
+
+                return filteredTargets;
+            };
+
+            return filterTargets(targets);
+        };
+
+        return validTargets && typeof validTargets.then === 'function' ?
+            validTargets.then(filterVillains) :
+            filterVillains(validTargets);
+    }
+    async selectTarget(params) {
+        const scenario = this.match?.scenario ?? params.match?.scenario;
+        if (!scenario?.defeatVillainsTogether) {
+            return super.selectTarget(params);
+        }
+
+        const {target, selectedTarget, ability} = this;
+        const validTargets = await this.getValidTarget(params);
+        if (selectedTarget && !this.refreshTarget) {
+            return validTargets[0] ?? null;
+        }
+
+        return this.validTarget.selectTarget({
+            ...params,
+            ability,
+            source: this.source ?? params.source,
+            target,
+            selectCount: params.selectCount ?? this.selectCount,
+            selectUpTo: this.selectUpTo,
+            showCancel: params.showCancel ?? this.showCancel,
+            showSingleTargetDialog:
+                params.showSingleTargetDialog ??
+                this.showSingleTargetDialog,
+            ...(params.dialogTitle || this.dialogTitle ? {
+                dialogTitle: params.dialogTitle || this.dialogTitle,
+            } : {}),
+            targetCandidates: validTargets.flat(Infinity),
+        });
     }
     get effectCategories() {
         return [EFFECT_CATEGORY_LEAVE_PLAY];
@@ -38,13 +122,18 @@ export class DefeatEffect extends Effect {
     resetResolutionData() {
         super.resetResolutionData();
         this.defeated = false;
+        this.synchronizedDefeatNotAllowed = false;
         this.defeatedCharacter = undefined;
         this.defeatedCharacterState = undefined;
         this.defeatedController = undefined;
     }
     checkTrigger() {
         return !this.prevented &&
+            !this.synchronizedDefeatNotAllowed &&
             (this.selectedTarget?.isInPlay || this.resolved);
+    }
+    isResolved() {
+        return !this.synchronizedDefeatNotAllowed;
     }
     getTriggersWould() {
         return [TRIGGER_CHARACTER_WOULD_BE_DEFEATED];
@@ -98,6 +187,15 @@ export class DefeatEffect extends Effect {
             }
         );
     }
+    async resolvePrepared(effectParams, triggersParams) {
+        const victoryDisplayCount = this.match.victoryDisplay?.length || 0;
+
+        await super.resolvePrepared(effectParams, triggersParams);
+
+        if ((this.match.victoryDisplay?.length || 0) > victoryDisplayCount) {
+            await this.refreshMatchAfterResolution(effectParams);
+        }
+    }
     async execute(params) {
         this.defeated = false;
         this.defeatedCharacter = undefined;
@@ -110,9 +208,19 @@ export class DefeatEffect extends Effect {
         const {selectedTarget} = this;
         const {player} = params;
         const {gameZone} = selectedTarget;
+        const scenario = this.match.scenario;
+        const synchronizedDefeat = selectedTarget.isVillain &&
+            scenario?.isSynchronizedVillainDefeat?.(selectedTarget);
 
         if (selectedTarget.isVillain) {
-            await this.match.scenario.announceVillainDefeat(selectedTarget, player);
+            if (synchronizedDefeat &&
+                !await scenario.canDefeatVillain(selectedTarget)) {
+                this.synchronizedDefeatNotAllowed = true;
+                return;
+            }
+            if (!synchronizedDefeat) {
+                await scenario.announceVillainDefeat(selectedTarget, player);
+            }
         }
         this.defeatedCharacter = selectedTarget;
         await this.defeat(params);
@@ -148,7 +256,9 @@ export class DefeatEffect extends Effect {
                 isSideScheme: Boolean(selectedTarget.isSideScheme),
             };
             await selectedTarget.defeat(player, {
-                defeatAnnounced: selectedTarget.isVillain,
+                defeatAnnounced: selectedTarget.isVillain &&
+                    !synchronizedDefeat,
+                effectParams: params,
             });
         }
         this.defeated = true;

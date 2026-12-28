@@ -33,6 +33,10 @@ export class DeckComponent extends LitElement {
             discard: {type: Array},
             topCard: {type: Object, attribute: 'top-card'},
             topCardFaceUp: {type: Boolean, attribute: 'top-card-face-up'},
+            topCardIsPlayerCard: {
+                type: Boolean,
+                attribute: 'top-card-is-player-card',
+            },
             knownCards: {type: Array, attribute: 'known-cards'},
             deckName: {type: String, attribute: 'deck-name'},
             deckNamePosition: {type: String, attribute: 'deck-name-position'},
@@ -60,6 +64,7 @@ export class DeckComponent extends LitElement {
         this.discard = [];
         this.topCard = null;
         this.topCardFaceUp = false;
+        this.topCardIsPlayerCard = false;
         this.knownCards = [];
         this.deckName = '';
         this.deckNamePosition = 'bottom';
@@ -88,7 +93,9 @@ export class DeckComponent extends LitElement {
     getImageBack() {
         switch (this.type) {
             case DECK_TYPES.ENCOUNTER:
-                return getCardAssetUrl(BACK_CARD_ENCOUNTER);
+                return getCardAssetUrl(this.topCardIsPlayerCard ?
+                    BACK_CARD_PLAYER :
+                    BACK_CARD_ENCOUNTER);
             case DECK_TYPES.PLAYER:
                 return getCardAssetUrl(BACK_CARD_PLAYER);
             case DECK_TYPES.VILLAIN:

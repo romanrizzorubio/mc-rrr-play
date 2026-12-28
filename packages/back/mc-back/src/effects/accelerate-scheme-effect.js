@@ -32,7 +32,8 @@ export class AccelerateSchemeEffect extends Effect {
         return value;
     }
     async prepare(params) {
-        const mainScheme = getMainSchemeFor(this.match, params.player);
+        const mainScheme = this.selectedTarget ??
+            getMainSchemeFor(this.match, params.player);
         if (!mainScheme) {
             throw new Error('No hay un Plan principal en la zona del jugador.');
         }

@@ -1,6 +1,18 @@
 import {LitElement, html} from 'lit-element';
 import 'mc-components';
 import {
+    KEYWORD_GUARD,
+    KEYWORD_OVERKILL,
+    KEYWORD_PERMANENT,
+    KEYWORD_PIERCING,
+    KEYWORD_QUICK_STRIKE,
+    KEYWORD_RANGED,
+    KEYWORD_RESTRICTED,
+    KEYWORD_RETALIATE,
+    KEYWORD_STALWART,
+    KEYWORD_SURGE,
+    KEYWORD_TOUGHNESS,
+    KEYWORD_VILLAINOUS,
     STATUS_CONFUSED,
     STATUS_STUNNED,
     STATUS_TOUGH,
@@ -43,18 +55,18 @@ const CARD_TYPES = {
 };
 
 const KEYWORD_LABELS = {
-    guard: 'Guardia',
-    permanent: 'Permanente',
-    toughness: 'Dureza',
-    quickStrike: 'Ataque veloz',
-    surge: 'Oleada',
-    stalwart: 'Firmeza',
-    villainous: 'Infame',
-    overkill: 'Brutalidad',
-    piercing: 'Penetrante',
-    ranged: 'A distancia',
-    restricted: 'Restringida',
-    retaliate: 'Represalia',
+    [KEYWORD_GUARD]: 'Guardia',
+    [KEYWORD_PERMANENT]: 'Permanente',
+    [KEYWORD_TOUGHNESS]: 'Dureza',
+    [KEYWORD_QUICK_STRIKE]: 'Ataque veloz',
+    [KEYWORD_SURGE]: 'Oleada',
+    [KEYWORD_STALWART]: 'Firmeza',
+    [KEYWORD_VILLAINOUS]: 'Infame',
+    [KEYWORD_OVERKILL]: 'Brutalidad',
+    [KEYWORD_PIERCING]: 'Penetrante',
+    [KEYWORD_RANGED]: 'A distancia',
+    [KEYWORD_RESTRICTED]: 'Restringida',
+    [KEYWORD_RETALIATE]: 'Represalia',
 };
 
 export class CardComponent extends LitElement {
@@ -287,7 +299,8 @@ export class CardComponent extends LitElement {
         return size === 's' ? 'xs' : 's';
     }
     get activationDropOption() {
-        const actor = this.dragActivation?.actor;
+        const actor = this.dragActivation?.actor ||
+            this.dragResourcePayment?.card;
         const getOption = actor?.isUpgrade || actor?.isSupport ?
             getActivationOptionForActor :
             getBasicActivationOptionForActor;
@@ -321,7 +334,8 @@ export class CardComponent extends LitElement {
         return Boolean(
             this.dragResourcePayment &&
             !this.isResourcePaymentDragSource &&
-            !this.isResourcePaymentDropTarget
+            !this.isResourcePaymentDropTarget &&
+            !this.isActivationDropTarget
         );
     }
     get isActivationDragSource() {
@@ -462,7 +476,7 @@ export class CardComponent extends LitElement {
             },
         }));
     }
-    dispatchMenuOption(option) {
+    dispatchMenuOption(option, menuWasShown = false) {
         if (option.id === MENU_OPTION_VIEW_TUCKED_CARDS) {
             this.handleViewTuckedCards();
         } else if (option.basicActivation) {
@@ -480,9 +494,25 @@ export class CardComponent extends LitElement {
                 composed: true,
                 detail: {
                     option: option.id,
+                    ...(menuWasShown ? {menuWasShown: true} : {}),
                 },
             }));
         }
+    }
+    dispatchChangeMenu() {
+        this.dispatchEvent(new CustomEvent('change-menu', {
+            bubbles: true,
+            composed: true,
+            detail: {
+                card: this.card,
+                menuOptions: this.menuOptions,
+                callback: ({selected} = {}) => {
+                    if (selected) {
+                        this.dispatchMenuOption(selected, true);
+                    }
+                },
+            },
+        }));
     }
     clearPendingSingleClick() {
         if (this._pendingSingleClickTimeout !== undefined) {
@@ -542,14 +572,7 @@ export class CardComponent extends LitElement {
             if (availableOptions.length === 1) {
                 this.dispatchMenuOption(availableOptions[0]);
             } else {
-                this.dispatchEvent(new CustomEvent('change-menu', {
-                    bubbles: true,
-                    composed: true,
-                    detail: {
-                        card: this.card,
-                        menuOptions: this.menuOptions,
-                    }
-                }));
+                this.dispatchChangeMenu();
             }
         } else if (this.basicActivation) {
             this.dispatchEvent(new CustomEvent('basic-activation', {
@@ -563,14 +586,7 @@ export class CardComponent extends LitElement {
         } else if (this.tuckedCards?.length && !hasOtherAction) {
             this.handleViewTuckedCards();
         } else if (this.menuOptions.length) {
-            this.dispatchEvent(new CustomEvent('change-menu', {
-                bubbles: true,
-                composed: true,
-                detail: {
-                    card: this.card,
-                    menuOptions: this.menuOptions,
-                }
-            }));
+            this.dispatchChangeMenu();
         } else {
             this.dispatchCardClick();
         }
@@ -754,8 +770,10 @@ export class CardComponent extends LitElement {
     }
     handleActivationDrop(event) {
         const option = this.activationDropOption;
+        const actor = this.dragActivation?.actor ||
+            this.dragResourcePayment?.card;
 
-        if (!option) {
+        if (!option || !actor) {
             return;
         }
 
@@ -765,7 +783,7 @@ export class CardComponent extends LitElement {
             bubbles: true,
             composed: true,
             detail: {
-                actor: this.dragActivation.actor,
+                actor,
                 card: this.card,
                 option,
             },
@@ -776,7 +794,8 @@ export class CardComponent extends LitElement {
             bubbles: true,
             composed: true,
             detail: {
-                option: e.target.id
+                option: e.target.id,
+                menuWasShown: true,
             }
         }));
 

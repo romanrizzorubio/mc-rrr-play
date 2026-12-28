@@ -529,6 +529,9 @@ export default {
                                 'type': ABILITY_HERO_INTERRUPT,
                                 'params': {
                                     'trigger': TRIGGER_TREACHERY_REVEAL,
+                                    'triggerParams': {
+                                        'revealedBy': 'card.owner.superhero.controller'
+                                    },
                                     'arrow': {
                                         'type': EFFECT_DISCARD_GAME,
                                         'params': {

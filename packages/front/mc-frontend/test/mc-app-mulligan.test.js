@@ -51,6 +51,231 @@ describe('app match controls and mulligan lifecycle', () => {
         }
     });
 
+    test('opens the shared Victory Display in a read-only card dialog', () => {
+        const cards = [{id: 'victory-card'}];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {victoryDisplay: cards},
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewVictoryDisplay();
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.deepEqual(dialog.data.cards, cards);
+        assert.equal(dialog.title, 'Zona de victoria');
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
+    test('groups removed cards by their original owner in a read-only dialog', () => {
+        const playerCard = {
+            id: 'player-card',
+            originalOwner: {type: 'player', id: 'seat-a'},
+        };
+        const nemesisCard = {
+            id: 'nemesis-card',
+            originalOwner: {type: 'player', id: 'seat-b'},
+        };
+        const scenarioCard = {
+            id: 'scenario-card',
+            originalOwner: {type: 'scenario'},
+        };
+        const unknownCard = {id: 'unknown-card'};
+        const cards = [playerCard, scenarioCard, nemesisCard, unknownCard];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {
+                players: [{
+                    id: 'seat-a',
+                    name: 'Jugador A',
+                    superhero: {mainName: 'Héroe A'},
+                }, {
+                    id: 'seat-b',
+                    name: 'Jugador B',
+                    superhero: {mainName: 'Héroe B'},
+                }],
+                scenario: {
+                    name: 'Escenario',
+                    villain: {name: 'Villano'},
+                },
+                removedCards: cards,
+            },
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewRemovedCards();
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.deepEqual(dialog.data.cards, cards);
+        assert.deepEqual(dialog.data.groups, [{
+            title: 'Héroe A',
+            cards: [playerCard],
+        }, {
+            title: 'Héroe B',
+            cards: [nemesisCard],
+        }, {
+            title: 'Villano',
+            cards: [scenarioCard],
+        }, {
+            title: 'Otras cartas retiradas',
+            cards: [unknownCard],
+        }]);
+        assert.equal(dialog.title, 'Retiradas');
+        assert.equal(dialog.subtitle, undefined);
+        assert.equal(dialog.hideResponsiblePlayer, true);
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
+    test('opens set-aside cards in a read-only card dialog', () => {
+        const nemesisCardA = {id: 'nemesis-a', nemesisOwnerId: 'seat-a'};
+        const nemesisCardB = {id: 'nemesis-b', nemesisOwnerId: 'seat-b'};
+        const otherAsideCard = {id: 'aside-card'};
+        const cards = [nemesisCardA, otherAsideCard, nemesisCardB];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {
+                players: [{
+                    id: 'seat-a',
+                    name: 'Jugador A',
+                    superhero: {mainName: 'Héroe A'},
+                }, {
+                    id: 'seat-b',
+                    name: 'Jugador B',
+                    superhero: {mainName: 'Héroe B'},
+                }],
+                scenario: {apart: cards},
+            },
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewSetAsideCards();
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.deepEqual(dialog.data.cards, cards);
+        assert.deepEqual(dialog.data.groups, [{
+            title: 'Archienemigos de Héroe A',
+            cards: [nemesisCardA],
+        }, {
+            title: 'Archienemigos de Héroe B',
+            cards: [nemesisCardB],
+        }, {
+            title: 'Otras cartas apartadas',
+            cards: [otherAsideCard],
+        }]);
+        assert.equal(dialog.title, 'Apartadas');
+        assert.equal(dialog.subtitle, undefined);
+        assert.equal(dialog.hideResponsiblePlayer, true);
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
+    test('opens a confirmation dialog before using a flagged card action', () => {
+        const card = {
+            name: 'Biblioteca laberíntica',
+            image: 'library.png',
+        };
+        const callback = () => {};
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleAbilityConfirmation({
+            detail: {
+                card,
+                abilityName: 'Coge una carta de Encuentro para quitar 5 de Amenaza',
+                callback,
+            },
+        });
+
+        assert.equal(dialog.dialogType, 'confirm');
+        assert.equal(dialog.showCancel, true);
+        assert.equal(dialog.title, 'Confirmar acción');
+        assert.equal(
+            dialog.subtitle,
+            '¿Quieres usar la acción «Coge una carta de Encuentro para quitar 5 de Amenaza»?'
+        );
+        assert.equal(dialog.data.card, card);
+        assert.equal(dialog.data.cancelText, 'Cancelar');
+        assert.equal(dialog.data.okText, 'Usar acción');
+        assert.equal(dialog.callback, callback);
+    });
+
+    test('opens additional-zone cards with owner superhero names and horizontal plans', () => {
+        const cards = [
+            {
+                id: 'player-card',
+                additionalInfo: {
+                    owner: 'Capitana Marvel',
+                    scenarioOwner: 'Jugador',
+                },
+            },
+            {
+                id: 'scenario-card',
+                additionalInfo: {
+                    scenarioOwner: 'infiltrate-the-museum',
+                },
+            },
+        ];
+        let dialog;
+        const app = Object.assign(Object.create(McApp.prototype), {
+            match: {
+                scenario: {
+                    name: 'infiltrate-the-museum',
+                    villain: {name: 'El Coleccionista'},
+                    additionalZones: {
+                        collection: {
+                            name: 'La Colección',
+                            cards,
+                            displayCardInfo: [{
+                                id: 'owner',
+                                label: 'Propietario',
+                            }, {
+                                id: 'scenarioOwner',
+                                label: 'Escenario',
+                            }],
+                        },
+                    },
+                },
+                players: [{
+                    id: 'seat-a',
+                    name: 'Jugador',
+                    superhero: {name: 'Capitana Marvel'},
+                }],
+            },
+            tableConsultationMode: false,
+            openDialog(params) {
+                dialog = params;
+            },
+        });
+
+        app.handleViewAdditionalZone({detail: {zoneId: 'collection'}});
+
+        assert.equal(dialog.dialogType, DIALOG_REVEAL_CARDS);
+        assert.equal(dialog.title, 'La Colección');
+        assert.equal(dialog.subtitle, undefined);
+        assert.equal(dialog.hideResponsiblePlayer, true);
+        assert.equal(dialog.data.rotatePlanCards, true);
+        assert.deepEqual(
+            dialog.data.cards.map(card => card.displayInfo),
+            [
+                [{label: '', value: 'Capitana Marvel'}],
+                [{label: '', value: 'El Coleccionista'}],
+            ]
+        );
+        assert.equal(typeof dialog.callback, 'function');
+    });
+
     const templateText = value => {
         if (Array.isArray(value)) {
             return value.map(templateText).join('');

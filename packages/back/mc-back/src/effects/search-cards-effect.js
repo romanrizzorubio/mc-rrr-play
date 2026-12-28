@@ -1,4 +1,9 @@
 import {
+    ABILITY_ALTEREGO_RESPONSE,
+    ABILITY_FORCED_INTERRUPT,
+    ABILITY_FORCED_RESPONSE,
+    ABILITY_HERO_RESPONSE,
+    ABILITY_RESPONSE,
     DIALOG_SELECT_CARD,
     PLACE_ASIDE_MATCH,
     PLACE_DECK,
@@ -26,6 +31,26 @@ import {Effect} from './effect.js';
 import {ShuffleDeckEffect} from './shuffle-deck-effect.js';
 
 export class SearchCardsEffect extends Effect {
+    static isVoluntaryAbility(ability) {
+        const {abilityType} = ability || {};
+        if (abilityType === ABILITY_FORCED_INTERRUPT ||
+            abilityType === ABILITY_FORCED_RESPONSE) {
+            return false;
+        }
+
+        return Boolean(
+            ability?.isAction ||
+            ability?.isBasic ||
+            ability?.isOptionAbility ||
+            ability?.isResource ||
+            ability?.isInterrupt ||
+            [
+                ABILITY_ALTEREGO_RESPONSE,
+                ABILITY_HERO_RESPONSE,
+                ABILITY_RESPONSE,
+            ].includes(abilityType)
+        );
+    }
     constructor({
         locations = [], // ['discardPile', 'deck', 'hand']
         players = TARGET_YOU,
@@ -38,7 +63,7 @@ export class SearchCardsEffect extends Effect {
         reverseLocations = [],
         requireMatch = false,
         distinctNames = false,
-        showCancel = false,
+        showCancel,
         onlyPlayable = false,
     }) {
         super(arguments[0]);
@@ -56,6 +81,19 @@ export class SearchCardsEffect extends Effect {
         this.showCancel = showCancel;
         this.onlyPlayable = onlyPlayable;
         this.searchedDecks = new Map();
+    }
+
+    getShowCancel(params) {
+        if (this.showCancel === false) {
+            return false;
+        }
+
+        const ability = params.ability ?? this.ability;
+        if (ability) {
+            return SearchCardsEffect.isVoluntaryAbility(ability);
+        }
+
+        return Boolean(this.showCancel || this.isCost || params.isCost);
     }
 
     async canRun(params) {
@@ -267,14 +305,19 @@ export class SearchCardsEffect extends Effect {
         }
 
         await this.markKnownDeckOptions(options, player);
+        const showCancel = this.getShowCancel(params);
         const response = await this.openDialog({
                 dialogType: DIALOG_SELECT_CARD,
                 targetPlayer: player,
-                showCancel: this.showCancel,
+                showCancel,
                 hand: player.hand.cards.map(card => card.toObj(params)),
                 data: this.getCardSelectionData({options, groups}, params),
         });
         if (!response) {
+                if (!showCancel) {
+                    throw new Error('La selección de cartas de búsqueda es obligatoria.');
+                }
+
                 return undefined;
         }
 
@@ -286,7 +329,11 @@ export class SearchCardsEffect extends Effect {
                 }
 
                 return card;
-        });
+        }        );
+
+        if (!showCancel && !this.upTo && !selectedCards.length) {
+            throw new Error('La selección de cartas de búsqueda es obligatoria.');
+        }
 
         if (selectedCards.length) {
             this.setSelectedCards(params, selectedCards);
@@ -398,24 +445,37 @@ export class SearchCardsEffect extends Effect {
         if (!hasStagedPayment) {
             await this.markKnownDeckOptions(options, player);
         }
+        const showCancel = this.getShowCancel(params);
         const response = hasStagedPayment ?
             undefined :
             await this.openDialog({
                 dialogType: DIALOG_SELECT_CARD,
                 targetPlayer: player,
-                showCancel: this.showCancel,
+                showCancel,
                 hand: player.hand.cards.map(card => card.toObj(params)),
                 data: this.getCardSelectionData({options, groups}, params),
             });
-        if (this.showCancel && !hasStagedPayment && !response) {
-            this.paymentCancelled = true;
-            await this.shuffleSearchedDecks(params);
-            return;
+        if (!hasStagedPayment && !response) {
+            if (showCancel) {
+                this.paymentCancelled = true;
+                await this.shuffleSearchedDecks(params);
+                return;
+            }
+
+            throw new Error('La selección de cartas de búsqueda es obligatoria.');
         }
 
         const selected = hasStagedPayment ?
             costPaymentSession.getPayment(this).cards :
             response?.selected;
+        if (!showCancel && !this.upTo && !selected?.length) {
+            throw new Error('La selección de cartas de búsqueda es obligatoria.');
+        }
+        if (showCancel && !this.upTo && !selected?.length) {
+            this.paymentCancelled = true;
+            await this.shuffleSearchedDecks(params);
+            return;
+        }
         if (selected && selected[0]) {
             // Guardamos el resultado en params para efectos encadenados
             params.selectedCards = selected.map(card =>

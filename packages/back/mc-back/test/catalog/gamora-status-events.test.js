@@ -66,7 +66,7 @@ describe('status interactions for Attack and Thwart Events', () => {
         assert.equal(ability.isThwart, true);
         assert.equal(effect.isAttack, true);
         assert.equal(effect.isThwart, true);
-        assert.equal(effect.activation.checkStatus(), false);
+        assert.equal(await effect.activation.checkStatus(), false);
         effect.resetActivation();
 
         await ability.resolveAbility({match, player, card: lightning});

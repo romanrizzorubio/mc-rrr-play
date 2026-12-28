@@ -1,5 +1,6 @@
 
 import {
+    KEYWORD_STALWART,
     TRIGGER_THIS_THWARTS,
     TRIGGER_YOU_ANY_THWART,
     TRIGGER_YOU_BASIC_THWART
@@ -8,8 +9,11 @@ import {
 import {Activation} from './activation.js';
 
 export class Thwart extends Activation {
-    checkStatus() {
+    async checkStatus(params = {}) {
         const {character} = this;
+        if (typeof character?.getKeywordValue === 'function') {
+            await character.getKeywordValue(KEYWORD_STALWART, params);
+        }
 
         return !character.isConfused;
     }

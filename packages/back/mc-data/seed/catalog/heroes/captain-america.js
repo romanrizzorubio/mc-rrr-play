@@ -95,6 +95,7 @@ import {
     TRIGGER_PLAYER_CAN_THWART,
     TRIGGER_PLAY_CARD,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
 } from 'mc-shared';
 
 import {hydraSoldier} from '../shared/minions.js';
@@ -496,7 +497,8 @@ const captainAmericaShield = {
                 'type': ABILITY_CONSTANT,
                 'params': {
                     'hideDialog': true,
-                    'trigger': TRIGGER_CARD_ENTER_PLAY,
+                    'trigger': TRIGGER_CHARACTER_GET_RETALIATE,
+                    'condition': {'effect.selectedTarget.name': 'Capitán América'},
                     'effect': {
                         'type': EFFECT_ADD_KEYWORD,
                         'params': {

@@ -126,22 +126,27 @@ export class MoveCountersEffect extends Effect {
         }
 
         if (!this.selectedTarget || !this.selectedDestination) {
-            const sources = this.validTarget.getValidTarget({
+            const sources = await this.validTarget.getValidTarget({
                 ...params,
                 ability: this.ability,
                 effect: this,
                 match: this.match,
                 target: this.fromTarget,
             });
-            return sources.some(source =>
-                source.counters >= counters &&
-                this.getValidDestination(params, source).length > 0
-            );
+            for (const source of sources) {
+                if (source.counters >= counters &&
+                    (await this.getValidDestination(params, source)).length) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         const source = this.getCounterSource(this.selectedTarget, params);
         return source?.counters >= counters &&
-            this.getValidDestination(params).includes(this.selectedDestination);
+            (await this.getValidDestination(params))
+                .includes(this.selectedDestination);
     }
     async prepare(params) {
         await this.resolveCounters(params);
@@ -161,6 +166,15 @@ export class MoveCountersEffect extends Effect {
                 sourceTarget: this.selectedTarget,
                 target: this.toTarget,
             });
+    }
+    async resolvePrepared(effectParams, triggersParams) {
+        const victoryDisplayCount = this.match.victoryDisplay?.length || 0;
+
+        await super.resolvePrepared(effectParams, triggersParams);
+
+        if ((this.match.victoryDisplay?.length || 0) > victoryDisplayCount) {
+            await this.refreshMatchAfterResolution(effectParams);
+        }
     }
     async execute(params) {
         this.movementResolved = true;
@@ -188,11 +202,19 @@ export class MoveCountersEffect extends Effect {
         ]);
 
         if (source.counters < 1 && source.uses) {
-            const discardFromGameEffect = new DiscardFromGameEffect({
-                selectedTarget: source,
-                match: this.match,
-            });
-            await discardFromGameEffect.runEffect(params);
+            if (source.hasVictory) {
+                await source.moveToVictoryDisplay({
+                    player: params.player,
+                    refresh: false,
+                    effectParams: params,
+                });
+            } else {
+                const discardFromGameEffect = new DiscardFromGameEffect({
+                    selectedTarget: source,
+                    match: this.match,
+                });
+                await discardFromGameEffect.runEffect(params);
+            }
         }
     }
 }

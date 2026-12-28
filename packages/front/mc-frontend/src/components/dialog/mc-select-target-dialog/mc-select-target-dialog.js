@@ -74,9 +74,16 @@ export class McSelectTargetDialog extends McCardListDialog {
             (this.data.upTo || selected === this.data.count);
     }
     renderButtonOk() {
-        return this.data.multiSelect && this.data.upTo ?
-            super.renderButtonOk() :
-            html``;
+        if (!this.data.multiSelect || !this.data.upTo || this.hideOk) {
+            return html``;
+        }
+
+        return html`
+            <md-text-button
+                ?disabled="${!this.validate()}"
+                @click="${this.handleOk.bind(this)}"
+            >Ok</md-text-button>
+        `;
     }
     renderContent() {
         const {

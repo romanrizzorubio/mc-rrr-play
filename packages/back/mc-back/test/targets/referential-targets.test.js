@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
 
 import {
+    PLACE_IN_PLAY,
     TARGET_ALL_CARDS,
     TARGET_ALL_CHARACTERS,
-    TARGET_CONDITION_CARD,
+    TARGET_ALL_UPGRADES_YOU_CONTROL,
+    TARGET_BY_TITLE,
     TARGET_PARENT,
+    TARGET_UPGRADE_YOU_CONTROL,
     TARGET_YOU,
 } from 'mc-shared';
 import {SimultaneousEffect} from '../../src/effects/simultaneous-effect.js';
@@ -118,7 +121,7 @@ describe('Referential ability targets', () => {
         }), [sourceCard]);
     });
 
-    test('finds same-set named encounter cards across scenario zones', () => {
+    test('TARGET_BY_TITLE applies referential priority across scenario zones', () => {
         const sourceCard = createCard('ship-command-source', {
             isEncounterCard: true,
             name: 'Órdenes de la nave',
@@ -174,15 +177,74 @@ describe('Referential ability targets', () => {
         };
         const effect = new Effect({
             ability: {card: sourceCard},
-            condition: {'card.name': 'Milano'},
+            locations: [PLACE_IN_PLAY],
             match,
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_BY_TITLE,
+            title: 'Milano',
         });
 
         assert.deepEqual(effect.getValidTarget({match, player: actor}), [
             remoteMilano,
             sharedMilano,
         ]);
+
+        const preselectedEffect = new Effect({
+            ability: {card: sourceCard},
+            locations: [PLACE_IN_PLAY],
+            match,
+            selectedTarget: localMilano,
+            target: TARGET_BY_TITLE,
+            title: 'Milano',
+        });
+        assert.deepEqual(
+            preselectedEffect.getValidTarget({match, player: actor}),
+            []
+        );
+    });
+
+    test('keeps named controlled upgrade targets scoped to the acting player in separate zones', () => {
+        const sourceCard = createCard('spectrum-source', {
+            name: 'Estallido gamma',
+            set: 'spectrum',
+        });
+        sourceCard.owner = {
+            superhero: createCard('spectrum-hero', {set: 'spectrum'}),
+        };
+        const gamma = createCard('gamma', {
+            name: 'Gamma',
+            set: 'spectrum',
+        });
+        const remoteGamma = createCard('remote-gamma', {
+            name: 'Gamma',
+            set: 'spectrum',
+        });
+        const player = {id: 'player', upgrades: [gamma]};
+        const otherPlayer = {id: 'other-player', upgrades: [remoteGamma]};
+        const localZone = {players: [player]};
+        const remoteZone = {players: [otherPlayer]};
+        player.scenarioZone = localZone;
+        otherPlayer.scenarioZone = remoteZone;
+        const match = {
+            players: [player, otherPlayer],
+            scenario: {
+                separatePlayAreas: true,
+                zones: [localZone, remoteZone],
+            },
+        };
+
+        for (const target of [
+            TARGET_UPGRADE_YOU_CONTROL,
+            TARGET_ALL_UPGRADES_YOU_CONTROL,
+        ]) {
+            const effect = new Effect({
+                ability: {card: sourceCard},
+                condition: {name: 'Gamma'},
+                match,
+                target,
+            });
+
+            assert.deepEqual(effect.getValidTarget({match, player}), [gamma]);
+        }
     });
 
     test('selectFrom keeps only targets in the highest reference tier', async () => {

@@ -28,7 +28,19 @@ export class EngageEffect extends PutPlayEffect {
             (!this.cardSource && params.card?.isMinion ? params.card : undefined);
     }
     getController(params) {
-        return this.controller || this.selectedTarget || params.player;
+        const match = params.match ?? this.match;
+        const scenario = match?.scenario;
+        if (!scenario) {
+            throw new TypeError('EngageEffect requires a scenario controller.');
+        }
+
+        if (this.controller && super.getController(params) !== scenario) {
+            throw new TypeError(
+                'EngageEffect minions must be controlled by the scenario.'
+            );
+        }
+
+        return scenario;
     }
     async canRun(params) {
         this.didEngage = false;

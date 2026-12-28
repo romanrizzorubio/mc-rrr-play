@@ -76,7 +76,7 @@ export class ModifyDefenseValueEffect extends Effect {
         const {lasting} = params;
         const modifyDefense = this.getModifyDefense(params);
 
-        if (!selectedTarget?.isCard) {
+        if (!Array.isArray(selectedTarget) && !selectedTarget?.isCard) {
             selectedTarget.modifyDefense =
                 (selectedTarget.modifyDefense ?? 0) + modifyDefense;
             return;

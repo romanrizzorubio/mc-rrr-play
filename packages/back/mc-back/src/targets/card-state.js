@@ -9,16 +9,49 @@ import {
     TARGET_SIDE,
     TARGET_YOUR_SUPERHERO,
 } from 'mc-shared';
+import {filterTargetsByCondition} from '../utils/target-condition-utils.js';
 
 export const cardStateTargets = {
-    [TARGET_ALTEREGO]: ({player}) => player.isAlterEgo ? [player] : [],
-    [TARGET_ALTEREGO_SIDE]: ({card}) => card.sides.filter(side => side.isAlterEgo),
-    [TARGET_ATTACHED]: ({ability}) => ability.card.attachedTo ? [ability.card.attachedTo] : [],
-    [TARGET_ENGAGED]: ({card}) => [card.engaged],
-    [TARGET_ENGAGED_HERO]: ({card}) => card.engaged?.isHero ? [card.engaged] : [],
-    [TARGET_HERO_SIDE]: ({card}) => card.sides.filter(side => side.isHero),
-    [TARGET_OUTSIDE_NEMESIS]: ({player}) => player.superhero.nemesis,
-    [TARGET_SIDE]: ({card}) => card.sides.filter(side => side !== card.currentSide),
-    [TARGET_YOUR_SUPERHERO]: ({player}) =>
-        player?.superhero ? [player.superhero] : [],
+    [TARGET_ALTEREGO]: ({condition, player}) =>
+        filterTargetsByCondition(
+            player?.isAlterEgo ? [player] : [],
+            condition
+        ),
+    [TARGET_ALTEREGO_SIDE]: ({card, condition}) =>
+        filterTargetsByCondition(
+            (card?.sides ?? []).filter(side => side.isAlterEgo),
+            condition
+        ),
+    [TARGET_ATTACHED]: ({ability, condition}) =>
+        filterTargetsByCondition(
+            ability?.card?.attachedTo ? [ability.card.attachedTo] : [],
+            condition
+        ),
+    [TARGET_ENGAGED]: ({card, condition}) =>
+        filterTargetsByCondition([card?.engaged], condition),
+    [TARGET_ENGAGED_HERO]: ({card, condition}) =>
+        filterTargetsByCondition(
+            card?.engaged?.isHero ? [card.engaged] : [],
+            condition
+        ),
+    [TARGET_HERO_SIDE]: ({card, condition}) =>
+        filterTargetsByCondition(
+            (card?.sides ?? []).filter(side => side.isHero),
+            condition
+        ),
+    [TARGET_OUTSIDE_NEMESIS]: ({condition, player}) =>
+        filterTargetsByCondition(
+            player?.superhero?.nemesis ?? [],
+            condition
+        ),
+    [TARGET_SIDE]: ({card, condition}) =>
+        filterTargetsByCondition(
+            (card?.sides ?? []).filter(side => side !== card.currentSide),
+            condition
+        ),
+    [TARGET_YOUR_SUPERHERO]: ({condition, player}) =>
+        filterTargetsByCondition(
+            player?.superhero ? [player.superhero] : [],
+            condition
+        ),
 };

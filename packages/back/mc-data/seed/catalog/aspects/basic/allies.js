@@ -19,12 +19,15 @@ import {
     EFFECT_DISCARD_FROM_DECK,
     EFFECT_DISCARD_UNTIL,
     EFFECT_DO_IF,
+    EFFECT_DEAL_ENCOUNTER,
     EFFECT_HEAL,
+    EFFECT_SPEND,
     EFFECT_MOVE_TO_HAND,
     EFFECT_DISCARD_GAME,
     EFFECT_DRAW_CARD,
     EFFECT_LASTING,
     EFFECT_MODIFY_ATTACK,
+    EFFECT_MODIFY_COST,
     EFFECT_MODIFY_ATTACK_VALUE,
     EFFECT_REMOVE_THREAT,
     EFFECT_MODIFY_THWART_VALUE,
@@ -49,6 +52,7 @@ import {
     TIME_PHASE,
     TIME_ROUND,
     TRAIT_AVENGER,
+    TRAIT_VAMPIRE,
     TRAIT_CHAMPION,
     TRAIT_SHIELD,
     TRAIT_ASGARD,
@@ -57,6 +61,7 @@ import {
     TRAIT_INHUMAN,
     TRIGGER_CARD_ENTER_PLAY,
     TRIGGER_THIS_ATTACK,
+    TRIGGER_THIS_PLAY_CARD,
     TRIGGER_THIS_THWARTS,
     TRIGGER_CHARACTER_DEFENDED_ATTACK,
     TRIGGER_YOU_END_PLAY_CARD,
@@ -178,9 +183,17 @@ export default [
                                                 'target': TARGET_CARD,
                                                 'until': TIME_ROUND,
                                                 'endEffect': {
-                                                    'type': EFFECT_DISCARD_GAME,
+                                                    'type': EFFECT_DO_IF,
                                                     'params': {
-                                                        'target': TARGET_CARD
+                                                        'condition': {
+                                                            'card.isInPlay': true
+                                                        },
+                                                        'effect': {
+                                                            'type': EFFECT_DISCARD_GAME,
+                                                            'params': {
+                                                                'target': TARGET_CARD
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -716,6 +729,156 @@ export default [
                                             source: 'selectedCards',
                                         },
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'basic-starlord',
+        classification: CLASSIFICATION_BASIC,
+        order: 20016,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Starlord',
+                subtitle: 'Peter Quill',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/allies/20016.png',
+                traits: [TRAIT_GUARDIAN],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_BASIC,
+                hitPoints: 3,
+                attack: 2,
+                attackConsequential: 1,
+                thwart: 2,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_CONSTANT,
+                        params: {
+                            hideDialog: true,
+                            trigger: TRIGGER_THIS_ATTACK,
+                            effect: {
+                                type: EFFECT_MODIFY_ATTACK,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    modify: {
+                                        keywords: {
+                                            ranged: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_FORCED_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CARD_ENTER_PLAY,
+                            effect: {
+                                type: EFFECT_DEAL_ENCOUNTER,
+                                params: {
+                                    target: TARGET_YOU,
+                                    count: 1,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'basic-blade',
+        classification: CLASSIFICATION_BASIC,
+        order: 21019,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Blade',
+                subtitle: 'Eric Brooks',
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/allies/21019.png',
+                traits: [TRAIT_AVENGER, TRAIT_VAMPIRE],
+                unique: true,
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_BASIC,
+                hitPoints: 3,
+                attack: 2,
+                thwart: 1,
+                abilities: [TRIGGER_THIS_ATTACK, TRIGGER_THIS_THWARTS].map(trigger => ({
+                    type: ABILITY_FORCED_RESPONSE,
+                    params: {
+                        trigger,
+                        effect: {
+                            type: EFFECT_CHOOSE,
+                            params: {
+                                options: [
+                                    {
+                                        type: EFFECT_SPEND,
+                                        params: {
+                                            resources: [RESOURCE_PHYSICAL],
+                                            excludeGenerators: true,
+                                            title: 'Gasta un recurso [p] de tu mano',
+                                        },
+                                    },
+                                    {
+                                        type: EFFECT_DISCARD_GAME,
+                                        params: {
+                                            target: TARGET_THIS,
+                                            title: 'Descarta a Blade',
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    },
+                })),
+            },
+        },
+    },
+    {
+        _id: 'basic-martinex',
+        classification: CLASSIFICATION_BASIC,
+        order: 21065,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Martinex',
+                subtitle: "T'Naga",
+                set: CLASSIFICATION_BASIC,
+                image: 'aspect/basic/allies/21065.png',
+                traits: [TRAIT_GUARDIAN],
+                unique: true,
+                cost: 3,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_BASIC,
+                hitPoints: 4,
+                attack: 1,
+                attackConsequential: 1,
+                thwart: 1,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_CONSTANT,
+                        params: {
+                            workInHand: true,
+                            trigger: TRIGGER_THIS_PLAY_CARD,
+                            condition: {
+                                'player.superhero.traits': TRAIT_GUARDIAN,
+                            },
+                            effect: {
+                                type: EFFECT_MODIFY_COST,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    count: -1,
                                 },
                             },
                         },

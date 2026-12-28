@@ -1,8 +1,11 @@
 import {TARGET_ENGAGED} from 'mc-shared';
 import {Trigger} from './base/trigger.js';
 import {MixinTreacheryTrigger} from './mixins/mixin-treachery-trigger.js';
+import {MixinRevealedByTrigger} from './mixins/mixin-revealed-by-trigger.js';
 
-export class TreacheryRevealTrigger extends MixinTreacheryTrigger(Trigger) {
+export class TreacheryRevealTrigger extends MixinTreacheryTrigger(
+    MixinRevealedByTrigger(Trigger)
+) {
     constructor(params) {
         super(params);
 

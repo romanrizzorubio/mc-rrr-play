@@ -136,7 +136,7 @@ test('Klaw Sonic Boom displays text for both When Revealed options', async () =>
     const options = sonicBoom.abilities[0].params.effect.params.options;
 
     assert.deepEqual(options.map(({params}) => params.title), [
-        'Gasta un recurso de cada tipo (Energía, Mental y Físico)',
+        'Gasta un recurso de cada tipo ([e][m][p])',
         'Agota todos los personajes que controlas',
     ]);
 });

@@ -18,6 +18,8 @@ import {
     TRIGGER_CHARACTER_GET_HIT_POINTS,
     TRIGGER_CHARACTER_GET_ATTACK,
     TRIGGER_CHARACTER_GET_ATTACK_CONSEQUENCIAL,
+    TRIGGER_CHARACTER_GET_KEYWORD,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_CHARACTER_GET_THWART,
     TRIGGER_SCHEME_GET_THWART,
     TRIGGER_SIDE_SCHEME_DEFEATED,
@@ -43,6 +45,7 @@ import {
     TRIGGER_HERO_DEFENDED_ATTACK,
     TRIGGER_INITIAL_PLAYER_CHANGED,
     TRIGGER_MAIN_SCHEME_COMPLETED,
+    TRIGGER_MAIN_SCHEME_WOULD_COMPLETE,
     TRIGGER_PHASE_ENDS,
     TRIGGER_PLACE_DAMAGE,
     TRIGGER_PLACE_THREAT,
@@ -51,6 +54,7 @@ import {
     TRIGGER_PLAYER_CAN_READY,
     TRIGGER_PLAYER_CAN_FLIP,
     TRIGGER_PLAYER_CAN_PLAY,
+    TRIGGER_PLAYER_DECK_CYCLED,
     TRIGGER_SUPERHERO_FLIPS,
     TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_PLAYER_TURN_START,
@@ -102,6 +106,7 @@ import {
     TRIGGER_YOU_PLAY_CARD,
     TRIGGER_YOU_PLAY_CARD_COST,
     TRIGGER_YOU_END_PLAY_CARD,
+    TRIGGER_YOUR_DECK_EMPTY,
     TRIGGER_YOUR_HERO_ATTACK_DEFEAT_ENEMY,
     TRIGGER_YOUR_HERO_GET_ATTACK,
     TRIGGER_YOUR_HERO_GET_DEFENSE,
@@ -111,6 +116,7 @@ import {
     TRIGGER_YOUR_HERO_GET_THWART,
     TRIGGER_YOUR_ALTEREGO_GET_RECOVERY,
     TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES,
+    TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED,
     TRIGGER_YOUR_SUPERHERO_GET_TRAITS,
 } from 'mc-shared';
 import {AttachedActivatesTrigger} from '../../triggers/attached-activates-trigger.js';
@@ -146,6 +152,9 @@ import {CharacterSchemesTrigger} from '../../triggers/character-schemes-trigger.
 import {
     MainSchemeCompletedTrigger
 } from '../../triggers/main-scheme-completed-trigger.js';
+import {
+    MainSchemeWouldCompleteTrigger
+} from '../../triggers/main-scheme-would-complete-trigger.js';
 import {PhaseEndsTrigger} from '../../triggers/phase-ends-trigger.js';
 import {RoundEndsTrigger} from '../../triggers/round-ends-trigger.js';
 import {PlaceThreatTrigger} from '../../triggers/place-threat-trigger.js';
@@ -170,6 +179,7 @@ import {
     CharacterGetHitPointsTrigger
 } from '../../triggers/character-get-hit-points-trigger.js';
 import {CharacterGetAttackTrigger} from '../../triggers/character-get-attack-trigger.js';
+import {CharacterGetKeywordTrigger} from '../../triggers/character-get-keyword-trigger.js';
 import {SchemeGetThwartTrigger} from '../../triggers/scheme-get-thwart-trigger.js';
 import {
     CharacterWouldBeDefeatedTrigger
@@ -209,6 +219,7 @@ import {YouDefeatMinionTrigger} from '../../triggers/you-defeat-minion-trigger.j
 import {YouDefeatSideSchemeTrigger} from '../../triggers/you-defeat-side-scheme-trigger.js';
 import {YouPlayCardTrigger} from '../../triggers/you-play-card-trigger.js';
 import {YouEndPlayCardTrigger} from '../../triggers/you-end-play-card-trigger.js';
+import {YourDeckEmptyTrigger} from '../../triggers/your-deck-empty-trigger.js';
 import {SurgeTrigger} from '../../triggers/surge-trigger.js';
 import {Trigger} from '../../triggers/base/trigger.js';
 import {
@@ -233,6 +244,9 @@ import {
 import {
     YourPlayerGetMaxAlliesTrigger
 } from '../../triggers/your-player-get-max-allies-trigger.js';
+import {
+    YourPlayerGetMaxRestrictedTrigger
+} from '../../triggers/your-player-get-max-restricted-trigger.js';
 import {YourSuperheroFlipsTrigger} from '../../triggers/your-superhero-flips-trigger.js';
 
 export const TRIGGER_MAP = {
@@ -258,6 +272,8 @@ export const TRIGGER_MAP = {
     [TRIGGER_CHARACTER_DEFENDED_ATTACK]: CharacterDefendedAttackTrigger,
     [TRIGGER_CHARACTER_GET_ATTACK]: CharacterGetAttackTrigger,
     [TRIGGER_CHARACTER_GET_ATTACK_CONSEQUENCIAL]: CharacterGetAttackTrigger,
+    [TRIGGER_CHARACTER_GET_KEYWORD]: CharacterGetKeywordTrigger,
+    [TRIGGER_CHARACTER_GET_RETALIATE]: CharacterGetAttackTrigger,
     [TRIGGER_CHARACTER_GET_THWART]: CharacterGetAttackTrigger,
     [TRIGGER_SCHEME_GET_THWART]: SchemeGetThwartTrigger,
     [TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE]: CharacterWouldTakeDamageTrigger,
@@ -311,6 +327,7 @@ export const TRIGGER_MAP = {
     [TRIGGER_YOUR_HERO_GET_THWART]: YourHeroGetThwartTrigger,
     [TRIGGER_YOUR_ALTEREGO_GET_RECOVERY]: YourAlteregoGetRecoveryTrigger,
     [TRIGGER_YOUR_PLAYER_GET_MAX_ALLIES]: YourPlayerGetMaxAlliesTrigger,
+    [TRIGGER_YOUR_PLAYER_GET_MAX_RESTRICTED]: YourPlayerGetMaxRestrictedTrigger,
     [TRIGGER_YOUR_SUPERHERO_GET_TRAITS]: YourSuperheroGetTraitsTrigger,
     [TRIGGER_END_PLAY_CARD]: EndPlayCardTrigger,
     [TRIGGER_CARD_ENTER_PLAY]: CardEnterPlayTrigger,
@@ -318,6 +335,7 @@ export const TRIGGER_MAP = {
     [TRIGGER_ENEMY_ATTACKS_YOU]: EnemyAttacksYouTrigger,
     [TRIGGER_INSTANT]: InstantTrigger,
     [TRIGGER_MAIN_SCHEME_COMPLETED]: MainSchemeCompletedTrigger,
+    [TRIGGER_MAIN_SCHEME_WOULD_COMPLETE]: MainSchemeWouldCompleteTrigger,
     [TRIGGER_PHASE_ENDS]: PhaseEndsTrigger,
     [TRIGGER_INITIAL_PLAYER_CHANGED]: Trigger,
     [TRIGGER_ROUND_ENDS]: RoundEndsTrigger,
@@ -334,6 +352,8 @@ export const TRIGGER_MAP = {
     [TRIGGER_YOU_PLAY_CARD]: YouPlayCardTrigger,
     [TRIGGER_YOU_PLAY_CARD_COST]: YouPlayCardTrigger,
     [TRIGGER_YOU_END_PLAY_CARD]: YouEndPlayCardTrigger,
+    [TRIGGER_YOUR_DECK_EMPTY]: YourDeckEmptyTrigger,
+    [TRIGGER_PLAYER_DECK_CYCLED]: Trigger,
     [TRIGGER_PLAYER_CAN_THWART]: Trigger,
     [TRIGGER_PLAYER_CAN_READY]: Trigger,
     [TRIGGER_PLAYER_CAN_FLIP]: Trigger,

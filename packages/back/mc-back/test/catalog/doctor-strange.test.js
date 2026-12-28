@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {describe, test} from 'node:test';
+import {afterEach, beforeEach, describe, test} from 'node:test';
 
 import {
     ABILITY_ACTION,
@@ -37,7 +37,7 @@ import {
     TRIGGER_THIS_DEFEAT,
     TRIGGER_YOUR_SUPERHERO_GET_TRAITS,
 } from 'mc-shared';
-import {loadCatalog} from '../../../mc-data/seed/catalog.js';
+import {loadCatalog} from 'mc-data/seed/catalog.js';
 import {CancelCardEffectsEffect} from '../../src/effects/cancel-card-effects-effect.js';
 import {DefeatEffect} from '../../src/effects/defeat-effect.js';
 import {PlayCardEffect} from '../../src/effects/play-card-effect.js';
@@ -89,7 +89,32 @@ const createDoctorStrange = async () => {
     };
 };
 
-describe('Doctor Strange', () => {
+describe('Doctor Strange', {concurrency: false}, () => {
+    let previousEngineState;
+
+    beforeEach(() => {
+        previousEngineState = {
+            currentRound: Engine.currentRound,
+            hasCurrentRound: Object.hasOwn(Engine, 'currentRound'),
+            hasTriggersFactory: Object.hasOwn(Engine, 'triggersFactory'),
+            triggersFactory: Engine.triggersFactory,
+        };
+    });
+
+    afterEach(() => {
+        if (previousEngineState.hasCurrentRound) {
+            Engine.currentRound = previousEngineState.currentRound;
+        } else {
+            delete Engine.currentRound;
+        }
+
+        if (previousEngineState.hasTriggersFactory) {
+            Engine.triggersFactory = previousEngineState.triggersFactory;
+        } else {
+            delete Engine.triggersFactory;
+        }
+    });
+
     test('Contrahechizo configures generic card-effect cancellation for events', async () => {
         const {factory, hero, player} = await createDoctorStrange();
         const counterspellConfig = hero.config.nemesis.find(({card}) =>
@@ -424,11 +449,14 @@ describe('Doctor Strange', () => {
                 return {id: this.id};
             },
         };
+        match.getFriendsFor = () => [friendlyCharacter];
         match.friends = [friendlyCharacter];
         match.enemies = [];
 
         const resource = player.deck.cards.find(card =>
-            card.isResource && card.resources.length >= invocation.cost);
+            card.isResource &&
+            card.resources.length >= invocation.cost &&
+            card.resources.every(resource => typeof resource === 'string'));
         assert.ok(resource);
         player.deck.cards.splice(player.deck.cards.indexOf(resource), 1);
         player.hand.addCard(resource);
@@ -477,11 +505,18 @@ describe('Doctor Strange', () => {
             throw new Error(`Unexpected dialog: ${dialogType}`);
         };
 
-        await maestroAbility.resolveAbility({
-            card: maestro,
-            match,
-            player,
-        });
+        const previousRound = Engine.currentRound;
+        Engine.currentRound = new PlayRoundEffect({match});
+        try {
+            assert.ok(new Engine().triggersFactory);
+            await maestroAbility.resolveAbility({
+                card: maestro,
+                match,
+                player,
+            });
+        } finally {
+            Engine.currentRound = previousRound;
+        }
 
         assert.deepEqual(resolutionOrder, ['payment', 'special']);
         assert.equal(friendlyCharacter.isTough, true);
@@ -708,9 +743,12 @@ describe('Doctor Strange', () => {
         };
         const initialHandSize = player.hand.cards.length;
         player.hand.refresh = async () => {};
-        match.openDialog = async ({data}) => ({
-            selected: data.cards[0],
-        });
+        match.openDialog = async ({dialogType, data, showCancel}) => {
+            assert.equal(dialogType, DIALOG_SELECT_CARD);
+            assert.equal(showCancel, true);
+
+            return {selected: [{id: data.cards[0].id}]};
+        };
 
         await sanctum.abilities[0].resolveAbility({
             arrowPaid: true,

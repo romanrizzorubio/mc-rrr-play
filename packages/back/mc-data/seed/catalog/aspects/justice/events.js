@@ -5,20 +5,28 @@ import {
     ABILITY_HERO_INTERRUPT,
     ABILITY_HERO_RESPONSE,
     ABILITY_INTERRUPT,
+    ABILITY_ACTION,
+    ABILITY_WHEN_REVEALED,
     CARD_TYPE_EVENT,
+    CALC_COUNT,
     CALC_STAGE,
     EFFECT_CHAINED,
     EFFECT_ASSIGN_THREAT,
     EFFECT_CANCEL_BOOST_ICONS,
     EFFECT_CONFUSE,
     EFFECT_DEAL_DAMAGE,
+    EFFECT_DISCARD_FROM_DECK,
     EFFECT_DRAW_CARD,
     EFFECT_DELAYED,
     EFFECT_DO_IF,
     EFFECT_DO_IF_HAS_PAID,
     EFFECT_ENEMY_SCHEME,
+    EFFECT_HEAL,
+    EFFECT_MODIFY_THWART_VALUE,
     EFFECT_PREVENT_PLACE_THREAT,
     EFFECT_REMOVE_THREAT,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_RETURN_HAND,
     EFFECT_TAKE_DAMAGE,
     LABEL_THWART,
@@ -28,19 +36,27 @@ import {
     RESOURCE_PHYSICAL,
     TARGET_EFFECT,
     TARGET_EFFECT_PLAY_CARD,
+    TARGET_DECK,
     TARGET_ALL_SCHEMES,
+    TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
     TARGET_MAIN_SCHEME,
     TARGET_SCHEME,
     TARGET_THIS,
     TARGET_YOU,
     TARGET_VILLAIN,
+    TARGET_YOUR_HERO,
     TRAIT_AVENGER,
     TRAIT_AERIAL,
     TRAIT_GUARDIAN,
     TRAIT_THWART,
     TRAIT_ATTACK,
+    TRAIT_COSMIC_ENTITY,
+    TRAIT_SPELL,
+    TRAIT_MYSTIC,
+    TRAIT_SKILL,
     TRIGGER_BOOST_REVEALED,
+    TRIGGER_YOU_BASIC_THWART,
     TRIGGER_YOU_ANY_THWART,
     TRIGGER_YOUR_SUPERHERO_FLIPS,
     TRIGGER_WOULD_PLACE_THREAT,
@@ -852,6 +868,214 @@ export default [
                                             type: EFFECT_CONFUSE,
                                             params: {
                                                 target: TARGET_VILLAIN,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-tactica-intimidatoria',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 20012,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Táctica intimidatoria',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/20012.png',
+                traits: [TRAIT_ATTACK],
+                cost: 1,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_ATTACK],
+                            effect: {
+                                type: EFFECT_DEAL_DAMAGE,
+                                params: {
+                                    target: TARGET_ENEMY,
+                                    condition: {isConfused: true},
+                                    damage: 3,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-entrada-espectacular',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 20013,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Entrada espectacular',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/20013.png',
+                traits: [TRAIT_SKILL],
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_INTERRUPT,
+                        params: {
+                            trigger: TRIGGER_YOU_BASIC_THWART,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_MODIFY_THWART_VALUE,
+                                            params: {
+                                                target: TARGET_EFFECT,
+                                                count: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_DELAYED,
+                                            params: {
+                                                target: TARGET_EFFECT,
+                                                effect: {
+                                                    type: EFFECT_DO_IF,
+                                                    params: {
+                                                        condition: {
+                                                            'effect.selectedTarget.threat': 0,
+                                                        },
+                                                        effect: {
+                                                            type: EFFECT_HEAL,
+                                                            params: {
+                                                                target: TARGET_YOUR_HERO,
+                                                                damage: 2,
+                                                            },
+                                                        },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-tribunal-viviente',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21048,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Tribunal Viviente',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/21048.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_REMOVE_THREAT,
+                                            params: {
+                                                target: TARGET_MAIN_SCHEME,
+                                                threat: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'justice-zona-de-silencio',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21050,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Zona de silencio',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/events/21050.png',
+                traits: [TRAIT_SPELL, TRAIT_THWART],
+                cost: 1,
+                resources: [RESOURCE_MENTAL],
+                classification: CLASSIFICATION_JUSTICE,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_ACTION,
+                        params: {
+                            labels: [LABEL_THWART],
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_DISCARD_FROM_DECK,
+                                            params: {
+                                                target: TARGET_YOU,
+                                                count: 4,
+                                                upTo: true,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_THREAT,
+                                            params: {
+                                                target: TARGET_SCHEME,
+                                                threat: 0,
+                                                paramsCalc: {
+                                                    target: 'effects.0.cards',
+                                                    formula: CALC_COUNT,
+                                                },
                                             },
                                         },
                                     ],

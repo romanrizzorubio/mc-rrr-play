@@ -87,9 +87,16 @@ export class MoveToHandEffect extends Effect {
                 sourceDecks.add(sourceDeck);
             }
 
+            if (card.isInPlay && card.controller?.isPlayer) {
+                await card.remove({effectParams: params});
+            }
             if (sourceCards &&
-                typeof sourceContainer?.refresh === 'function') {
-                sourceCards.splice(sourceCards.indexOf(card), 1);
+                (sourceContainer instanceof Effect ||
+                    typeof sourceContainer?.refresh === 'function')) {
+                const sourceIndex = sourceCards.indexOf(card);
+                if (sourceIndex > -1) {
+                    sourceCards.splice(sourceIndex, 1);
+                }
             }
 
             if (!destination.hand.cards?.includes(card)) {

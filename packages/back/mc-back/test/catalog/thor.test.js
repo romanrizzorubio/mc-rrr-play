@@ -11,15 +11,18 @@ import {
     EFFECT_CHAINED,
     EFFECT_DEFEAT,
     EFFECT_DO_IF,
+    EFFECT_DO_IF_TARGET,
     EFFECT_DISCARD_UNTIL,
     EFFECT_ENGAGE,
     EFFECT_HEAL,
     EFFECT_REMOVE_THREAT,
     EFFECT_SIMULTANEOUS,
     CLASSIFICATION_BASIC,
+    PLACE_IN_PLAY,
     RESOURCE_ENERGY,
     TARGET_ALL_ENGAGED_MINIONS,
     TARGET_ALL_FRIENDLY_CHARACTERS,
+    TARGET_BY_TITLE,
     TARGET_ENCOUNTER_DECK,
     TARGET_VILLAIN,
     TRAIT_AERIAL,
@@ -73,6 +76,17 @@ describe('Thor catalog', () => {
             card.params.name === 'Dama Sif');
         assert.equal(sif.count, 1);
         assert.equal(thor.config.obligation.card.params.boost, 2);
+        const mjolnirOption = thor.config.obligation.card.params.abilities
+            .flatMap(({params}) => params.effect?.params?.options ?? [])
+            .find(({params}) => params.effect?.type === EFFECT_DO_IF_TARGET);
+        assert.ok(mjolnirOption);
+        const mjolnirCheck = mjolnirOption.params.effect;
+        assert.equal(mjolnirCheck.params.candidateTarget, TARGET_BY_TITLE);
+        assert.equal(mjolnirCheck.params.title, 'Mjolnir');
+        assert.deepEqual(mjolnirCheck.params.locations, [PLACE_IN_PLAY]);
+        assert.equal(mjolnirCheck.params.condition, undefined);
+        assert.equal(mjolnirCheck.params.effect.params.target, TARGET_BY_TITLE);
+        assert.equal(mjolnirCheck.params.effect.params.condition, undefined);
         const heimdall = thor.config.precon
             .find(({classification}) => classification === CLASSIFICATION_BASIC)
             .cardRefs.find(({id}) => id === 'basic-heimdall');

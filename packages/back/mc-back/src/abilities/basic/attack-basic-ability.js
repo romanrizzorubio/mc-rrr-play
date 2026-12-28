@@ -31,19 +31,19 @@ export class AttackBasicAbility extends BasicAbility {
             effect.setConfigValue('distribute', false);
         });
     }
-    async applyConsequencial(params) {
+    async applyConsequential(params) {
         const {card} = this;
         const damage = await card.getattackConsequentialValue(params);
 
         if (damage) {
-            return super.applyConsequencial({
+            return super.applyConsequential({
                 ...params,
                 player: card.controller,
             }, damage);
         }
     }
     async getAttackValue(params) {
-        const card = this.getCurrentCard();
+        const card = this.getCurrentCharacter();
         const attack = await card.getAttackValue(params);
 
         this.syncEffectConfigurationFromCurrentSide();

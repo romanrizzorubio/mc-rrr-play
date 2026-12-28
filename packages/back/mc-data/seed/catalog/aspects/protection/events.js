@@ -5,6 +5,7 @@ import {
     ABILITY_HERO_ACTION,
     ABILITY_HERO_RESPONSE,
     ABILITY_RESPONSE,
+    ABILITY_WHEN_REVEALED,
     CALC_ALL,
     CALC_ATTACK,
     CALC_THWART,
@@ -18,6 +19,8 @@ import {
     EFFECT_DEAL_DAMAGE,
     EFFECT_DELAYED,
     EFFECT_DISCARD_FROM_DECK,
+    EFFECT_MOVE_TO_DECK,
+    EFFECT_REMOVE_CARD,
     EFFECT_DO_IF,
     EFFECT_DO_IF_HAS_PAID,
     EFFECT_HEAL,
@@ -38,7 +41,9 @@ import {
     RESOURCE_MENTAL,
     RESOURCE_PHYSICAL,
     TARGET_EFFECT,
+    TARGET_ALL_CHARACTERS,
     TARGET_ATTACKER,
+    TARGET_DECK,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
     TARGET_FRIENDLY_CHARACTER,
@@ -46,6 +51,8 @@ import {
     TARGET_MAIN_SCHEME,
     TARGET_PLAYER,
     TARGET_SCHEME,
+    TARGET_SOURCE,
+    TARGET_THIS,
     TARGET_YOU,
     TARGET_YOUR_HERO,
     TARGET_YOUR_SUPERHERO,
@@ -54,12 +61,17 @@ import {
     TRAIT_ATTACK,
     TRAIT_AVENGER,
     TRAIT_DEFENSE,
+    TRAIT_COSMIC_ENTITY,
+    TRAIT_GUARDIAN,
+    TRAIT_MYSTIC,
     TRAIT_SKILL,
+    TRAIT_SPELL,
     TRAIT_TACTIC,
     TRIGGER_BOOST_REVEALED,
     TRIGGER_ENEMY_ATTACKS,
     TRIGGER_ENEMY_ATTACKS_YOU,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
+    TRIGGER_CHARACTER_TAKES_DAMAGE,
     TRIGGER_HERO_DEFENDED_ATTACK,
     TRIGGER_HERO_DEFENDS_ATTACK,
     TRIGGER_TREACHERY_REVEAL,
@@ -1129,6 +1141,159 @@ export default [
                                     modify: {
                                         modifyAttack: -3,
                                     },
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'protection-ignorar-las-heridas',
+        aspect: CLASSIFICATION_PROTECTION,
+        order: 20028,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Ignorar las heridas',
+                set: CLASSIFICATION_PROTECTION,
+                image: 'aspect/protection/events/20028.png',
+                traits: [TRAIT_SKILL],
+                cost: 1,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_PROTECTION,
+                abilities: [
+                    {
+                        type: ABILITY_HERO_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CHARACTER_TAKES_DAMAGE,
+                            triggerParams: {
+                                target: TARGET_ALL_CHARACTERS,
+                            },
+                            condition: {
+                                'effect.isAttack': true,
+                                'triggeredTargetCharacter.traits': TRAIT_GUARDIAN,
+                            },
+                            effect: {
+                                type: EFFECT_TOUGH,
+                                params: {
+                                    target: TARGET_SOURCE,
+                                    source: 'triggeredTargetCharacter',
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'protection-el-jardinero',
+        aspect: CLASSIFICATION_PROTECTION,
+        order: 21060,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'El Jardinero',
+                set: CLASSIFICATION_PROTECTION,
+                image: 'aspect/protection/events/21060.png',
+                traits: [TRAIT_COSMIC_ENTITY],
+                unique: true,
+                cost: 2,
+                resources: [RESOURCE_PHYSICAL],
+                classification: CLASSIFICATION_PROTECTION,
+                abilities: [
+                    {
+                        type: ABILITY_ACTION,
+                        params: {
+                            effect: {
+                                type: EFFECT_MOVE_TO_DECK,
+                                params: {
+                                    target: TARGET_ENCOUNTER_DECK,
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: ABILITY_WHEN_REVEALED,
+                        params: {
+                            uncancellable: true,
+                            effect: {
+                                type: EFFECT_CHAINED,
+                                params: {
+                                    effects: [
+                                        {
+                                            type: EFFECT_HEAL,
+                                            params: {
+                                                target: TARGET_YOUR_HERO,
+                                                damage: 2,
+                                            },
+                                        },
+                                        {
+                                            type: EFFECT_REMOVE_CARD,
+                                            params: {
+                                                target: TARGET_THIS,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    },
+    {
+        _id: 'protection-hechizo-de-escudo',
+        aspect: CLASSIFICATION_PROTECTION,
+        order: 21061,
+        card: {
+            type: CARD_TYPE_EVENT,
+            params: {
+                name: 'Hechizo de escudo',
+                set: CLASSIFICATION_PROTECTION,
+                image: 'aspect/protection/events/21061.png',
+                traits: [TRAIT_DEFENSE, TRAIT_SPELL],
+                cost: 0,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_PROTECTION,
+                paramsToPlay: {
+                    'superhero.traits': TRAIT_MYSTIC,
+                },
+                maximum: {
+                    count: 1,
+                    target: TARGET_DECK,
+                },
+                abilities: [
+                    {
+                        type: ABILITY_HERO_INTERRUPT,
+                        params: {
+                            labels: [LABEL_DEFENSE],
+                            trigger: TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
+                            triggerParams: {
+                                target: TARGET_YOUR_HERO,
+                            },
+                            condition: {
+                                'effect.isAttack': true,
+                            },
+                            arrow: {
+                                type: EFFECT_DISCARD_FROM_DECK,
+                                params: {
+                                    target: TARGET_YOU,
+                                    count: 0,
+                                    paramsCalc: {
+                                        target: 'triggeredTargetDamage',
+                                        formula: CALC_ALL,
+                                    },
+                                },
+                            },
+                            effect: {
+                                type: EFFECT_PREVENT_DAMAGE,
+                                params: {
+                                    target: TARGET_EFFECT,
+                                    preventAll: true,
                                 },
                             },
                         },

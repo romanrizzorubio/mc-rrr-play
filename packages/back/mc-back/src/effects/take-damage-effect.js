@@ -3,6 +3,7 @@ import {
     EFFECT_CATEGORY_DAMAGE,
     EFFECT_DEAL_DAMAGE,
     EFFECT_PLACE_DAMAGE,
+    KEYWORD_PIERCING,
     PRIORITY_FORCED_INTERRUPT,
     TRIGGER_CHARACTER_TAKES_DAMAGE,
     TRIGGER_CHARACTER_WOULD_TAKE_DAMAGE,
@@ -303,7 +304,7 @@ export class TakeDamageEffect extends AttackEffect(Effect) {
 
         this.damage = result.damage;
         if (piercing && result.hasDamage) {
-            this._activation?.effect?.markAttackKeywordUsed?.('piercing');
+            this._activation?.effect?.markAttackKeywordUsed?.(KEYWORD_PIERCING);
         }
 
         return result.hasDamage;

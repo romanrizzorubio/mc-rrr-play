@@ -528,7 +528,7 @@ describe('Drax', () => {
             return selectTarget(params);
         };
         await chain.prepare({match, player});
-        await attack.prepare(chain.getEffectParams({match, player}));
+        await attack.prepare(await chain.getEffectParams({match, player}));
         assert.deepEqual(selectionOrder, ['minion', 'attacker', 'target']);
         assert.strictEqual(chain.selectedTarget, minion);
         assert.strictEqual(attack.enemy, minion);
@@ -593,7 +593,7 @@ describe('Drax', () => {
             abilityType === ABILITY_ACTION).effect;
         await chain.prepare({match, player});
         const attack = chain.effects[0];
-        await attack.prepare(chain.getEffectParams({match, player}));
+        await attack.prepare(await chain.getEffectParams({match, player}));
         await attack.dealBoostCards({match, player});
 
         assert.equal(minion.villainous, true);

@@ -31,12 +31,13 @@ export class Cost extends Engine {
         }
 
         const visited = new Set();
-        const mark = current => {
+        const mark = (current, costEffectPath = []) => {
             if (!(current instanceof Effect) || visited.has(current)) {
                 return;
             }
 
             visited.add(current);
+            current._costEffectPath = costEffectPath;
             current.isCost = true;
             if (ability) {
                 current.ability = ability;
@@ -47,10 +48,16 @@ export class Cost extends Engine {
                 ...(EFFECT_CHILD_KEYS[current.effectType] || []),
             ];
             childKeys.forEach(key => {
-                const children = Array.isArray(current[key]) ?
-                    current[key] :
-                    [current[key]];
-                children.forEach(mark);
+                const isArray = Array.isArray(current[key]);
+                const children = isArray ? current[key] : [current[key]];
+                children.forEach((child, index) => {
+                    mark(
+                        child,
+                        isArray ?
+                            [...costEffectPath, key, index] :
+                            [...costEffectPath, key]
+                    );
+                });
             });
         };
 

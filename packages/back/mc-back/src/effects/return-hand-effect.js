@@ -11,7 +11,7 @@ export class ReturnHandEffect extends Effect {
     get effectCategories() {
         return [EFFECT_CATEGORY_LEAVE_PLAY];
     }
-    async execute() {
+    async execute(params) {
         const {selectedTarget} = this;
         const player = this.toOwner ?
             selectedTarget.owner :
@@ -21,7 +21,7 @@ export class ReturnHandEffect extends Effect {
         }
 
         if (selectedTarget.isInPlay) {
-            await selectedTarget.remove();
+            await selectedTarget.remove({effectParams: params});
             await player.gameZone.refresh();
         } else {
             const deck = selectedTarget.owner?.deck;

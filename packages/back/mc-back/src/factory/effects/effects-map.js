@@ -1,13 +1,16 @@
 import {
     EFFECT_ADD_ACCELERATION_TOKEN,
+    EFFECT_ADD_TO_ADDITIONAL_ZONE,
     EFFECT_ADVANCE_MAIN_SCHEME_STAGE,
     EFFECT_ADD_SCENARIO_VILLAIN,
+    EFFECT_START_SCENARIO_TRACK,
     EFFECT_START_SCENARIO_SPLIT,
     EFFECT_MERGE_SCENARIO_ZONE,
     EFFECT_REVEAL_FACEDOWN_UNDER,
     EFFECT_REMOVE_SCENARIO_MAIN_SCHEME,
     EFFECT_ADD_ADDITIONAL_COST,
     EFFECT_ADD_ADDITIONAL_DAMAGE,
+    EFFECT_ATTACH,
     EFFECT_BLANK_TEXT,
     EFFECT_ADD_KEYWORD,
     EFFECT_ACTIVATE,
@@ -40,6 +43,7 @@ import {
     EFFECT_DEAL_ENCOUNTER,
     EFFECT_DEFEAT,
     EFFECT_WIN_GAME,
+    EFFECT_LOSE_GAME,
     EFFECT_DELAYED,
     EFFECT_DISCARD_CONDITION_HAND,
     EFFECT_DISCARD_DRAW,
@@ -69,6 +73,8 @@ import {
     EFFECT_FILL_HAND,
     EFFECT_FLIP,
     EFFECT_GENERATE_RESOURCES_FROM_CARD,
+    EFFECT_GENERATE_RESOURCES_FROM_CALC,
+    EFFECT_SWITCH_FACEUP_CARD,
     EFFECT_GET_ENCOUNTER_CARD,
     EFFECT_GET_TOP_CARD,
     EFFECT_HEAL,
@@ -89,6 +95,7 @@ import {
     EFFECT_MODIFY_HAND_SIZE,
     EFFECT_MODIFY_HIT_POINTS,
     EFFECT_MODIFY_MAX_ALLIES,
+    EFFECT_MODIFY_MAX_RESTRICTED,
     EFFECT_MODIFY_RECOVERY_VALUE,
     EFFECT_MODIFY_SCHEME_VALUE,
     EFFECT_MODIFY_THWART_VALUE,
@@ -103,6 +110,7 @@ import {
     EFFECT_PLAY_CARD,
     EFFECT_PLACE_COUNTERS,
     EFFECT_PLACE_DAMAGE,
+    EFFECT_REMOVE_DAMAGE,
     EFFECT_PLACE_THREAT,
     EFFECT_PREVENT_DEFEAT,
     EFFECT_PREVENT_CONSEQUENTIAL_DAMAGE,
@@ -151,8 +159,10 @@ import {
 } from 'mc-shared';
 
 import {AddAccelerationTokenEffect} from '../../effects/add-acceleration-token-effect.js';
+import {AddToAdditionalZoneEffect} from '../../effects/add-to-additional-zone-effect.js';
 import {AdvanceMainSchemeStageEffect} from '../../effects/advance-main-scheme-stage-effect.js';
 import {AddScenarioVillainEffect} from '../../effects/add-scenario-villain-effect.js';
+import {StartScenarioTrackEffect} from '../../effects/start-scenario-track-effect.js';
 import {StartScenarioSplitEffect} from '../../effects/start-scenario-split-effect.js';
 import {MergeScenarioZoneEffect} from '../../effects/merge-scenario-zone-effect.js';
 import {
@@ -167,6 +177,7 @@ import {AddKeywordEffect} from '../../effects/add-keyword-effect.js';
 import {ActivateEffect} from '../../effects/activate-effect.js';
 import {ChangeAttackTargetsEffect} from '../../effects/change-attack-targets-effect.js';
 import {AddTraitEffect} from '../../effects/add-trait-effect.js';
+import {AttachEffect} from '../../effects/attach-effect.js';
 import {AssignDamageEffect} from '../../effects/assign-damage-effect.js';
 import {AddAdditionalDamageEffect} from '../../effects/add-additional-damage-effect.js';
 import {AssignThreatEffect} from '../../effects/assign-threat-effect.js';
@@ -195,6 +206,7 @@ import {DealDamageEffect} from '../../effects/deal-damage-effect.js';
 import {DealEncounterEffect} from '../../effects/deal-encounter-effect.js';
 import {DefeatEffect} from '../../effects/defeat-effect.js';
 import {WinGameEffect} from '../../effects/win-game-effect.js';
+import {LoseGameEffect} from '../../effects/lose-game-effect.js';
 import {DelayedEffect} from '../../effects/delayed-effect.js';
 import {DiscardConditionHandEffect} from '../../effects/discard-condition-hand-effect.js';
 import {DiscardDrawEffect} from '../../effects/discard-draw-effect.js';
@@ -225,6 +237,8 @@ import {ConvertFacedownCardEffect} from '../../effects/convert-facedown-card-eff
 import {FillHandEffect} from '../../effects/fill-hand-effect.js';
 import {FlipEffect} from '../../effects/flip-effect.js';
 import {GenerateResourcesFromCardEffect} from '../../effects/generate-resources-from-card-effect.js';
+import {GenerateResourcesFromCalcEffect} from '../../effects/generate-resources-from-calc-effect.js';
+import {SwitchFaceupCardEffect} from '../../effects/switch-faceup-card-effect.js';
 import {GetEncounterCardEffect} from '../../effects/get-encounter-card-effect.js';
 import {GetTopCardEffect} from '../../effects/get-top-card-effect.js';
 import {HealEffect} from '../../effects/heal-effect.js';
@@ -250,6 +264,7 @@ import {ModifyDefenseValueEffect} from '../../effects/modify-defense-value-effec
 import {ModifyHandSizeEffect} from '../../effects/modify-hand-size-effect.js';
 import {ModifyHitPointsEffect} from '../../effects/modify-hit-points-effect.js';
 import {ModifyMaxAlliesEffect} from '../../effects/modify-max-allies-effect.js';
+import {ModifyMaxRestrictedEffect} from '../../effects/modify-max-restricted-effect.js';
 import {ModifyRecoveryEffect} from '../../effects/modify-recovery-effect.js';
 import {ModifySchemeValueEffect} from '../../effects/modify-scheme-value-effect.js';
 import {ModifyThwartValueEffect} from '../../effects/modify-thwart-value-effect.js';
@@ -278,6 +293,7 @@ import {RandomCardEffect} from '../../effects/random-card-effect.js';
 import {ReadyEffect} from '../../effects/ready-effect.js';
 import {RemoveCardEffect} from '../../effects/remove-card-effect.js';
 import {RemoveCountersEffect} from '../../effects/remove-counters-effect.js';
+import {RemoveDamageEffect} from '../../effects/remove-damage-effect.js';
 import {RemoveStatusEffect} from '../../effects/remove-status-effect.js';
 import {RemoveTraitEffect} from '../../effects/remove-trait-effect.js';
 import {RemoveThreatEffect} from '../../effects/remove-threat-effect.js';
@@ -311,8 +327,10 @@ import {ReplaceStatusEffect} from '../../effects/replace-status-effect.js';
 
 export const EFFECT_MAP = {
     [EFFECT_ADD_ACCELERATION_TOKEN]: AddAccelerationTokenEffect,
+    [EFFECT_ADD_TO_ADDITIONAL_ZONE]: AddToAdditionalZoneEffect,
     [EFFECT_ADVANCE_MAIN_SCHEME_STAGE]: AdvanceMainSchemeStageEffect,
     [EFFECT_ADD_SCENARIO_VILLAIN]: AddScenarioVillainEffect,
+    [EFFECT_START_SCENARIO_TRACK]: StartScenarioTrackEffect,
     [EFFECT_START_SCENARIO_SPLIT]: StartScenarioSplitEffect,
     [EFFECT_MERGE_SCENARIO_ZONE]: MergeScenarioZoneEffect,
     [EFFECT_REVEAL_FACEDOWN_UNDER]: RevealFacedownUnderEffect,
@@ -323,6 +341,7 @@ export const EFFECT_MAP = {
     [EFFECT_ADD_KEYWORD]: AddKeywordEffect,
     [EFFECT_CHANGE_ATTACK_TARGETS]: ChangeAttackTargetsEffect,
     [EFFECT_ADD_TRAIT]: AddTraitEffect,
+    [EFFECT_ATTACH]: AttachEffect,
     [EFFECT_ADD_ADDITIONAL_DAMAGE]: AddAdditionalDamageEffect,
     [EFFECT_ASSIGN_DAMAGE]: AssignDamageEffect,
     [EFFECT_ASSIGN_THREAT]: AssignThreatEffect,
@@ -355,6 +374,7 @@ export const EFFECT_MAP = {
     [EFFECT_DEAL_ENCOUNTER]: DealEncounterEffect,
     [EFFECT_DEFEAT]: DefeatEffect,
     [EFFECT_WIN_GAME]: WinGameEffect,
+    [EFFECT_LOSE_GAME]: LoseGameEffect,
     [EFFECT_DISCARD_FROM_DECK]: DiscardFromDeckEffect,
     [EFFECT_DISCARD_DRAW]: DiscardDrawEffect,
     [EFFECT_DISCARD_GAME]: DiscardFromGameEffect,
@@ -381,6 +401,7 @@ export const EFFECT_MAP = {
     [EFFECT_PUT_FACEDOWN_CARD_IN_PLAY]: PutFacedownCardInPlayEffect,
     [EFFECT_CONVERT_FACEDOWN_CARD]: ConvertFacedownCardEffect,
     [EFFECT_FLIP]: FlipEffect,
+    [EFFECT_SWITCH_FACEUP_CARD]: SwitchFaceupCardEffect,
     [EFFECT_GET_ENCOUNTER_CARD]: GetEncounterCardEffect,
     [EFFECT_GET_TOP_CARD]: GetTopCardEffect,
     [EFFECT_HEAL]: HealEffect,
@@ -398,6 +419,7 @@ export const EFFECT_MAP = {
     [EFFECT_MODIFY_BOOST_ICONS]: ModifyBoostIconsEffect,
     [EFFECT_MODIFY_ATTACK_CONSEQUENCIAL]: ModifyattackConsequentialEffect,
     [EFFECT_MODIFY_MAX_ALLIES]: ModifyMaxAlliesEffect,
+    [EFFECT_MODIFY_MAX_RESTRICTED]: ModifyMaxRestrictedEffect,
     [EFFECT_MODIFY_RECOVERY_VALUE]: ModifyRecoveryEffect,
     [EFFECT_MODIFY_SCHEME_VALUE]: ModifySchemeValueEffect,
     [EFFECT_MODIFY_COST]: ModifyCostEffect,
@@ -413,6 +435,7 @@ export const EFFECT_MAP = {
     [EFFECT_MOVE_THREAT]: MoveThreatEffect,
     [EFFECT_PLACE_COUNTERS]: PlaceCountersEffect,
     [EFFECT_PLACE_DAMAGE]: PlaceDamageEffect,
+    [EFFECT_REMOVE_DAMAGE]: RemoveDamageEffect,
     [EFFECT_PLACE_THREAT]: PlaceThreatEffect,
     [EFFECT_PREVENT_DEFEAT]: PreventDefeatEffect,
     [EFFECT_PREVENT_CONSEQUENTIAL_DAMAGE]: PreventConsequentialDamageEffect,
@@ -446,6 +469,7 @@ export const EFFECT_MAP = {
     [EFFECT_PLAY_CARD]: PlayCardActionEffect,
     [EFFECT_FILL_HAND]: FillHandEffect,
     [EFFECT_GENERATE_RESOURCES_FROM_CARD]: GenerateResourcesFromCardEffect,
+    [EFFECT_GENERATE_RESOURCES_FROM_CALC]: GenerateResourcesFromCalcEffect,
     [EFFECT_SEARCH_CARD_REVEAL]: SearchCardAndRevealEffect,
     [EFFECT_SELECT_DISCARD_CARD]: SelectDiscardCardEffect,
     [EFFECT_SELECT_DISCARD_TO_FIND_CARD]: SelectDiscardToFindCardEffect,

@@ -55,14 +55,13 @@ describe('triggered cost cancellation', () => {
             isPlayer: true,
             async getCardsToPay() {
                 return {
-                    generators: [{
-                        id: 'available-generator',
-                        abilities: [
-                            {isResource: true, resource: RESOURCE_MENTAL},
-                            {isResource: true, resource: RESOURCE_PHYSICAL},
-                        ],
-                        owner: player,
-                    }],
+                    generators: [RESOURCE_MENTAL, RESOURCE_PHYSICAL].map(
+                        (resource, index) => ({
+                            abilities: [{isResource: true, resource}],
+                            id: `available-generator-${index}`,
+                            owner: player,
+                        })
+                    ),
                     hand: [],
                 };
             },

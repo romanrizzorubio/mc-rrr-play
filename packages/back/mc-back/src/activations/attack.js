@@ -11,9 +11,14 @@ import {
     TRIGGER_YOU_BASIC_ATTACK,
     TRIGGER_YOU_WOULD_DEAL_EXCESS_DAMAGE,
     EFFECT_DEAL_DAMAGE,
+    KEYWORD_GUARD,
+    KEYWORD_OVERKILL,
+    KEYWORD_RANGED,
+    KEYWORD_STALWART,
 } from 'mc-shared';
 
 import {Activation} from './activation.js';
+import {calculateKeywordForCards} from '../utils/keyword-utils.js';
 import {RetaliateTrigger} from '../triggers/retaliate-trigger.js';
 import {
     getEnemiesFor,
@@ -138,7 +143,7 @@ export class Attack extends Activation {
             }
         }
         if (this.effect.ranged) {
-            this.effect.markAttackKeywordUsed?.('ranged');
+            this.effect.markAttackKeywordUsed?.(KEYWORD_RANGED);
 
             return;
         }
@@ -200,8 +205,20 @@ export class Attack extends Activation {
             playerAttackTriggers.concat(TRIGGER_YOU_BASIC_ATTACK) :
             playerAttackTriggers;
     }
-    checkStatus() {
+    async prepareTargetValidation(params = {}) {
+        const match = this.match ?? params.match;
+        const guardMinions = params.player?.gameZone?.minions ??
+            match?.players?.flatMap(player => player.gameZone?.minions || []) ??
+            [];
+        await calculateKeywordForCards(guardMinions, KEYWORD_GUARD, params);
+    }
+    async checkStatus(params = {}) {
         const {character, effect} = this;
+        if (typeof character?.getKeywordValue === 'function') {
+            await character.getKeywordValue(KEYWORD_STALWART, params);
+        }
+
+        await this.prepareTargetValidation(params);
 
         return !character.isStunned &&
             (!effect.isThwart || !character.isConfused);
@@ -295,7 +312,7 @@ export class Attack extends Activation {
         };
     }
     getOverkill(params) {
-        return this.effect.getEffectProperty('overkill', params);
+        return this.effect.getEffectProperty(KEYWORD_OVERKILL, params);
     }
     resolveStatus() {
         const {character, effect} = this;

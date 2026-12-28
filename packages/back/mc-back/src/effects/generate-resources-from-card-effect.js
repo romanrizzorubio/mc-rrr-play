@@ -21,12 +21,13 @@ export class GenerateResourcesFromCardEffect extends Effect {
             return [];
         }
 
-        if (!card.isCard || !card.card ||
-            typeof card.card.getPrintedResources !== 'function') {
+        const printedCard = card.currentSide?.card ?? card.card;
+        if (!card.isCard || !printedCard ||
+            typeof printedCard.getPrintedResources !== 'function') {
             throw new Error('Resource generation target must be a card with printed resources.');
         }
 
-        const resources = card.card.getPrintedResources();
+        const resources = printedCard.getPrintedResources();
         if (!Array.isArray(resources)) {
             throw new Error('Printed resources must resolve to an array.');
         }

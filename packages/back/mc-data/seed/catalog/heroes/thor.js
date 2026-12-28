@@ -73,7 +73,6 @@ import {
     TARGET_ACTIVATION,
     TARGET_BY_TITLE,
     TARGET_CARD,
-    TARGET_CONDITION_CARD,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
@@ -108,6 +107,8 @@ import {
     TRIGGER_YOUR_HERO_GET_HIT_POINTS,
 } from 'mc-shared';
 
+const MJOLNIR_NAME = 'Mjolnir';
+
 export default {
     '_id': 'thor',
     'order': 8,
@@ -136,10 +137,10 @@ export default {
                                 'name': 'Digno',
                                 'condition': [
                                     {
-                                        'player.deck.cards.*.name': 'Mjolnir'
+                                        'player.deck.cards.*.name': MJOLNIR_NAME
                                     },
                                     {
-                                        'player.deck.discardPile.*.name': 'Mjolnir'
+                                        'player.deck.discardPile.*.name': MJOLNIR_NAME
                                     }
                                 ],
                                 'limit': {
@@ -158,7 +159,7 @@ export default {
                                                         PLACE_DISCARD_PILE
                                                     ],
                                                     'filter': {
-                                                        'name': 'Mjolnir'
+                                                        'name': MJOLNIR_NAME
                                                     },
                                                     'requireMatch': true
                                                 }
@@ -410,7 +411,7 @@ export default {
                                         'params': {
                                             'target': TARGET_UPGRADE_YOU_CONTROL,
                                             'condition': {
-                                                'name': 'Mjolnir'
+                                                'name': MJOLNIR_NAME
                                             }
                                         }
                                     },
@@ -433,7 +434,7 @@ export default {
                                                     'params': {
                                                         'target': TARGET_UPGRADE_YOU_CONTROL,
                                                         'condition': {
-                                                            'name': 'Mjolnir'
+                                                            'name': MJOLNIR_NAME
                                                         }
                                                     }
                                                 }
@@ -626,7 +627,7 @@ export default {
                 'card': {
                     'type': CARD_TYPE_UPGRADE,
                     'params': {
-                        'name': 'Mjolnir',
+                        'name': MJOLNIR_NAME,
                         'set': 'Thor',
                         'image': 'heroes/thor/06009.png',
                         'traits': [
@@ -811,18 +812,19 @@ export default {
                                                     'effect': {
                                                         'type': EFFECT_DO_IF_TARGET,
                                                         'params': {
-                                                            'candidateTarget': TARGET_CONDITION_CARD,
-                                                            'condition': {
-                                                                'name': 'Mjolnir'
-                                                            },
+                                                            'candidateTarget': TARGET_BY_TITLE,
+                                                            'title': MJOLNIR_NAME,
+                                                            'locations': [
+                                                                PLACE_IN_PLAY
+                                                            ],
                                                             'effect': {
                                                                 'type': EFFECT_DISCARD_GAME,
                                                                 'params': {
                                                                     'target': TARGET_BY_TITLE,
-                                                                    'title': 'Mjolnir',
+                                                                    'title': MJOLNIR_NAME,
                                                                     'locations': [
                                                                         PLACE_IN_PLAY
-                                                                    ]
+                                                                    ],
                                                                 }
                                                             },
                                                             'effectNot': {
@@ -830,7 +832,7 @@ export default {
                                                                 'params': {
                                                                     'target': TARGET_YOU,
                                                                     'condition': {
-                                                                        'name': 'Mjolnir'
+                                                                        'name': MJOLNIR_NAME
                                                                     }
                                                                 }
                                                             },

@@ -32,7 +32,6 @@ import {
     EFFECT_RESOLVE_CARDS_IN_ORDER,
     EFFECT_REMOVE_COUNTER,
     EFFECT_SEARCH_CARD_REVEAL,
-    EFFECT_SHUFFLE_DECK,
     EFFECT_SURGE,
     EFFECT_TOUGH,
     PLACE_ENCOUNTER_DECK_CARDS,
@@ -41,7 +40,6 @@ import {
     TARGET_ALL_CHARACTERS_YOU_CONTROL,
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
-    TARGET_SCENARIO,
     TARGET_THIS,
     TARGET_VILLAIN,
     TRAIT_ARMOR,
@@ -137,12 +135,6 @@ const revealAndSearchMachinegun = {
                         PLACE_ENCOUNTER_DECK_CARDS,
                         PLACE_ENCOUNTER_DISCARD,
                     ],
-                },
-            },
-            {
-                type: EFFECT_SHUFFLE_DECK,
-                params: {
-                    target: TARGET_SCENARIO,
                 },
             },
         ]),

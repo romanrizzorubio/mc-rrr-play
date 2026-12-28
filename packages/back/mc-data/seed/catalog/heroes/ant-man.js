@@ -85,6 +85,7 @@ import {
     TRAIT_TINY,
     TRIGGER_ATTACHED_ACTIVATES,
     TRIGGER_CARD_ENTER_PLAY,
+    TRIGGER_CHARACTER_GET_RETALIATE,
     TRIGGER_INSTANT,
     TRIGGER_PLAYER_CAN_FLIP,
     TRIGGER_PLAYER_TURN_END,
@@ -588,16 +589,6 @@ const yellowJacket = {
                                     },
                                 },
                                 {
-                                    type: EFFECT_ADD_KEYWORD,
-                                    params: {
-                                        target: TARGET_THIS,
-                                        keyword: {retaliate: 1},
-                                        modifierCondition: {
-                                            'card.engaged.superhero.currentSide.traits': TRAIT_GIANT,
-                                        },
-                                    },
-                                },
-                                {
                                     type: EFFECT_ADD_TRAIT,
                                     params: {
                                         target: TARGET_THIS,
@@ -608,6 +599,23 @@ const yellowJacket = {
                                     },
                                 },
                             ],
+                        },
+                    },
+                },
+            },
+            {
+                type: ABILITY_CONSTANT,
+                params: {
+                    trigger: TRIGGER_CHARACTER_GET_RETALIATE,
+                    triggerParams: {target: TARGET_THIS},
+                    effect: {
+                        type: EFFECT_ADD_KEYWORD,
+                        params: {
+                            target: TARGET_THIS,
+                            keyword: {retaliate: 1},
+                            modifierCondition: {
+                                'card.engaged.superhero.currentSide.traits': TRAIT_GIANT,
+                            },
                         },
                     },
                 },

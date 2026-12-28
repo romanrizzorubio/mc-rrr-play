@@ -8,6 +8,7 @@ import {
     EFFECT_CHOOSE,
     EFFECT_CHOOSE_ABILITY,
     EFFECT_CONVERT_FACEDOWN_CARD,
+    EFFECT_FOR_EACH,
     EFFECT_PUT_FACEDOWN_CARD_IN_PLAY,
     EFFECT_PLACE_THREAT,
     RESOURCE_ENERGY,
@@ -81,12 +82,16 @@ test('Ultron scenario is available with the expected encounter cards and modular
         'effect.selectedTarget.isMainScheme': true,
     });
 
-    const allPlayerChoiceWrappers = findValues(ultron.config, value =>
-        value.type === EFFECT_CHOOSE_ABILITY &&
-        value.params.options?.length === 1 &&
-        value.params.options[0].type === ABILITY_OPTION &&
-        value.params.options[0].params.effect.type === EFFECT_CHOOSE &&
-        value.params.options[0].params.effect.params.players === TARGET_ALL_PLAYERS);
+    const allPlayerChoiceWrappers = findValues(ultron.config, value => {
+        const effect = value.params?.options?.[0]?.params?.effect;
+
+        return value.type === EFFECT_CHOOSE_ABILITY &&
+            value.params.options?.length === 1 &&
+            value.params.options[0].type === ABILITY_OPTION &&
+            effect?.type === EFFECT_FOR_EACH &&
+            effect.params.target === TARGET_ALL_PLAYERS &&
+            effect.params.effect.type === EFFECT_CHOOSE;
+    });
 
     assert.equal(allPlayerChoiceWrappers.length, 1);
 

@@ -8,6 +8,7 @@ import {
 import {path} from '../engine/utils.js';
 import {getPlayerCardLocation} from '../utils/player-card-play-from.js';
 
+import {DiscardFromGameEffect} from './discard-from-game-effect.js';
 import {Effect} from './effect.js';
 
 export class TuckUnderEffect extends Effect {
@@ -147,8 +148,16 @@ export class TuckUnderEffect extends Effect {
                 host.tuckedCards.splice(index, 1);
                 sourcesToRefresh.add(host);
             } else if (place === PLACE_IN_PLAY) {
+                const controller = card.controller;
                 host.remove(card);
                 await card.init();
+                if (controller?.isPlayer) {
+                    await DiscardFromGameEffect.schedulePlayerLimitReconciliation(
+                        params,
+                        this.match,
+                        controller
+                    );
+                }
                 sourcesToRefresh.add(host);
             } else {
                 throw new Error(`TuckUnderEffect cannot remove cards from "${place}".`);

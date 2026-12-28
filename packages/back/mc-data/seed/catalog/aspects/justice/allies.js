@@ -1,6 +1,7 @@
 import {
     CLASSIFICATION_JUSTICE,
     ABILITY_CONSTANT,
+    ABILITY_HERO_ACTION,
     ABILITY_RESPONSE,
     CALC_COUNT,
     CARD_TYPE_ALLY,
@@ -10,12 +11,15 @@ import {
     EFFECT_DEAL_DAMAGE,
     EFFECT_DISCARD_FROM_DECK,
     EFFECT_DO_IF,
+    EFFECT_PLACE_COUNTERS,
     EFFECT_EXHAUST,
     EFFECT_MOVE_TO_HAND,
     EFFECT_MODIFY_THWART_VALUE,
+    EFFECT_REMOVE_COUNTER,
     EFFECT_READY,
     EFFECT_REMOVE_THREAT,
     EFFECT_SEARCH_CARDS,
+    EFFECT_SIMULTANEOUS,
     PLACE_DECK,
     PLACE_DISCARD_PILE,
     RESOURCE_ENERGY,
@@ -24,13 +28,16 @@ import {
     TARGET_EFFECT,
     TARGET_ENCOUNTER_DECK,
     TARGET_ENEMY,
+    TARGET_ALL_SCHEMES,
     TARGET_ROUND,
     TARGET_SIDE_SCHEME,
     TARGET_SOURCE,
     TARGET_THIS,
     TARGET_TRIGGERED_CARD,
+    TRAIT_AERIAL,
     TRAIT_AVENGER,
     TRAIT_DEFENDER,
+    TRAIT_GUARDIAN,
     TRAIT_PREPARATION,
     TRAIT_SHIELD,
     TRAIT_SPY,
@@ -84,6 +91,45 @@ export default [
                 ]
             }
         }
+    },
+    {
+        _id: 'justice-quasar',
+        aspect: CLASSIFICATION_JUSTICE,
+        order: 21047,
+        card: {
+            type: CARD_TYPE_ALLY,
+            params: {
+                name: 'Quasar',
+                subtitle: 'Wendell Vaughn',
+                set: CLASSIFICATION_JUSTICE,
+                image: 'aspect/justice/allies/21047.png',
+                traits: [TRAIT_AERIAL, TRAIT_GUARDIAN],
+                unique: true,
+                cost: 3,
+                resources: [RESOURCE_ENERGY],
+                classification: CLASSIFICATION_JUSTICE,
+                hitPoints: 3,
+                attack: 2,
+                attackConsequential: 1,
+                thwart: 1,
+                thwartConsequential: 1,
+                abilities: [
+                    {
+                        type: ABILITY_RESPONSE,
+                        params: {
+                            trigger: TRIGGER_CARD_ENTER_PLAY,
+                            effect: {
+                                type: EFFECT_REMOVE_THREAT,
+                                params: {
+                                    target: TARGET_ALL_SCHEMES,
+                                    threat: 1,
+                                },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
     },
     {
         '_id': 'justice-jessica-jones',
@@ -409,6 +455,78 @@ export default [
                                             }
                                         }
                                     ]
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    {
+        '_id': 'justice-jack-bandera',
+        'aspect': 'justice',
+        'order': 20011,
+        'card': {
+            'type': CARD_TYPE_ALLY,
+            'params': {
+                'name': 'Jack Bandera',
+                'subtitle': 'Jack Harrison',
+                'set': CLASSIFICATION_JUSTICE,
+                'image': 'aspect/justice/allies/20011.png',
+                'traits': [TRAIT_GUARDIAN],
+                'unique': true,
+                'cost': 4,
+                'resources': [RESOURCE_ENERGY],
+                'classification': CLASSIFICATION_JUSTICE,
+                'hitPoints': 3,
+                'attack': 1,
+                'attackConsequential': 1,
+                'thwart': 2,
+                'thwartConsequential': 1,
+                'abilities': [
+                    {
+                        'type': ABILITY_RESPONSE,
+                        'params': {
+                            'trigger': TRIGGER_THIS_THWARTS,
+                            'effect': {
+                                'type': EFFECT_PLACE_COUNTERS,
+                                'params': {
+                                    'target': TARGET_THIS,
+                                    'counters': 1
+                                }
+                            }
+                        }
+                    },
+                    {
+                        'type': ABILITY_HERO_ACTION,
+                        'params': {
+                            'name': 'Gasta munición',
+                            'arrow': {
+                                'type': EFFECT_SIMULTANEOUS,
+                                'params': {
+                                    'effects': [
+                                        {
+                                            'type': EFFECT_EXHAUST,
+                                            'params': {
+                                                'target': TARGET_THIS
+                                            }
+                                        },
+                                        {
+                                            'type': EFFECT_REMOVE_COUNTER,
+                                            'params': {
+                                                'target': TARGET_THIS,
+                                                'count': 1
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            'effect': {
+                                'type': EFFECT_DEAL_DAMAGE,
+                                'params': {
+                                    'target': TARGET_ENEMY,
+                                    'damage': 2
                                 }
                             }
                         }

@@ -150,7 +150,7 @@ describe('Unidos resistimos', () => {
         await runAtStage(4);
         assert.deepEqual(dialogs[0], {
             count: 3,
-            minCount: 0,
+            minCount: 1,
             upTo: true,
             candidateCount: 4,
         });
@@ -167,7 +167,7 @@ describe('Unidos resistimos', () => {
         await runAtStage(2);
         assert.deepEqual(dialogs[1], {
             count: 2,
-            minCount: 0,
+            minCount: 1,
             upTo: true,
             candidateCount: 4,
         });

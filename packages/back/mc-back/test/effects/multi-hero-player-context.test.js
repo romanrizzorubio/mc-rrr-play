@@ -30,7 +30,14 @@ describe('Independent effect contexts for heroes of the same account', () => {
             name: 'multi-hero-effect-context',
             mc: {mcSocket: {send() {}}},
         });
-        match.scenario = {gameZone: {cards: []}};
+        match.scenario = {
+            gameZone: {
+                cards: [],
+                get inPlayCards() {
+                    return this.cards;
+                },
+            },
+        };
         const sourceConfig = {
             type: CARD_TYPE_SUPPORT,
             params: {

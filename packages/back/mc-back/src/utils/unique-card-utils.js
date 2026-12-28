@@ -15,6 +15,10 @@ const getUniqueIdentity = card => {
 };
 
 export const cardsShareUniqueIdentity = (first, second) => {
+    if (first.uniqueRuleExempt || second.uniqueRuleExempt) {
+        return false;
+    }
+
     const firstIdentity = getUniqueIdentity(first);
     const secondIdentity = getUniqueIdentity(second);
 

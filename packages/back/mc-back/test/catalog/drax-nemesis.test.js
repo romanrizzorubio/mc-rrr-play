@@ -23,12 +23,14 @@ import {
     EFFECT_REMOVE_CARD,
     EFFECT_STUN,
     EFFECT_SURGE,
+    PLACE_IN_PLAY,
     OPERATOR_MAX,
     TARGET_ALTEREGO,
     TARGET_ALTEREGO_SIDE,
     TARGET_ATTACHED,
     TARGET_CARD,
-    TARGET_CONDITION_CARD,
+    TARGET_BY_TITLE,
+    TARGET_ENEMY,
     TARGET_EFFECT,
     TARGET_THIS,
     TARGET_YOU,
@@ -247,7 +249,7 @@ describe('Drax Obligation and nemesis set', () => {
         assert.equal(attachment.params.boost, 1);
         assert.equal(attachment.params.attack, 2);
         assert.deepEqual(attachment.params.attach, {
-            target: TARGET_CONDITION_CARD,
+            target: TARGET_ENEMY,
             condition: {attack: {operator: OPERATOR_MAX}},
         });
         const [challengeResponse] = attachment.params.abilities;
@@ -280,7 +282,10 @@ describe('Drax Obligation and nemesis set', () => {
         const [yotatAttack, villainFallback] =
             heroReveal.params.effect.params.effects;
         assert.equal(yotatAttack.type, EFFECT_ENEMY_ATTACK);
-        assert.equal(yotatAttack.params.enemyType, TARGET_CONDITION_CARD);
+        assert.equal(yotatAttack.params.enemyType, TARGET_BY_TITLE);
+        assert.equal(yotatAttack.params.title, 'Yotat el Destructor');
+        assert.deepEqual(yotatAttack.params.locations, [PLACE_IN_PLAY]);
+        assert.equal(yotatAttack.params.enemyCondition, undefined);
         assert.equal(yotatAttack.params.attackModifier, 1);
         assert.equal(yotatAttack.params.target, TARGET_YOU);
         assert.equal(villainFallback.type, EFFECT_DO_IF);

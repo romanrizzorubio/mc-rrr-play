@@ -5,11 +5,12 @@ export class SetLifeEffect extends Effect {
         super(params);
 
         const {life} = params;
-        if (!Number.isSafeInteger(life) || life < 0) {
+        const resolvedLife = this.calcPerPlayer(life);
+        if (!Number.isSafeInteger(resolvedLife) || resolvedLife < 0) {
             throw new RangeError('life must be a non-negative safe integer.');
         }
 
-        this.life = life;
+        this.life = resolvedLife;
     }
     async execute(params) {
         const targets = Array.isArray(this.selectedTarget) ?

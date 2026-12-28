@@ -802,7 +802,9 @@ const lordKnife = {
         attack: 2,
         scheme: 2,
         hitPoints: 6,
-        retaliate: 1,
+        keywords: {
+            retaliate: 1,
+        },
         boost: 2,
         abilities: [
             {

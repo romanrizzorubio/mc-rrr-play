@@ -422,10 +422,12 @@ describe('multiplayer player boards', () => {
                 detail: {
                     card: {id: 'action-card'},
                     ability: {isAction: true},
+                    menuWasShown: true,
                 },
             }, players[1]);
             assert.equal(events[0].type, 'ability');
             assert.equal(events[0].detail.playerId, 'seat-2');
+            assert.equal(events[0].detail.menuWasShown, true);
 
             component.actionRequest = {
                 targetId: 'missing-seat',
@@ -949,6 +951,42 @@ describe('multiplayer player boards', () => {
         assert.equal(events[0].detail.cards[0].id, 'tucked-card');
         assert.equal(component.renderActionRequest(), '');
         assert.match(templateText(component.renderScenario()), /class="consultation"/u);
+    });
+
+    test('passes removed and set-aside cards to the scenario board', () => {
+        const player = {id: 'seat-1', userId: 'account'};
+        const removedCards = [{id: 'removed-card'}];
+        const setAsideCards = [{id: 'aside-card'}];
+        const component = Object.assign(Object.create(MatchComponent.prototype), {
+            player,
+            interactive: true,
+            tableConsultationMode: false,
+            deckSelectionTargetIds: [],
+            dragActivation: null,
+            dragPlayCard: null,
+            dragResourcePayment: null,
+            match: {
+                phase: 'players',
+                currentTurnPlayer: 'seat-1',
+                players: [player],
+                removedCards,
+                victoryDisplay: [],
+                scenario: {apart: setAsideCards},
+            },
+        });
+        const template = component.renderScenario();
+        const getBoundValue = property => {
+            const propertyIndex = template.strings.findIndex(part =>
+                part.includes(`.${property}=`));
+
+            return template.values[propertyIndex];
+        };
+
+        assert.equal(getBoundValue('removedCards'), removedCards);
+        assert.equal(getBoundValue('setAsideCards'), setAsideCards);
+        assert.ok(template.strings.some(part =>
+            part.includes('@game-zone-menu-click=')
+        ));
     });
 
     test('never shows turn labels or highlights in the board or player list', () => {

@@ -242,7 +242,7 @@ describe('Arrojarse en picado', () => {
 
         effect.selectedTarget = player;
         primaryDamage.selectedTarget = firstEnemy;
-        const effectParams = effect.getEffectParams({match, player});
+        const effectParams = await effect.getEffectParams({match, player});
         assert.deepEqual(
             remainingEnemyDamage.getValidTarget(effectParams),
             [secondEnemy, thirdEnemy]

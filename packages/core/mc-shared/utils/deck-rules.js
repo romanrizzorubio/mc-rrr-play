@@ -17,6 +17,9 @@ const isValidOffAspectCardRule = rule =>
     (rule.traits === undefined || Array.isArray(rule.traits)) &&
     Boolean(rule.types?.length || rule.traits?.length);
 
+const isValidMaxCopiesPerTitle = maxCopiesPerTitle =>
+    Number.isInteger(maxCopiesPerTitle) && maxCopiesPerTitle >= 0;
+
 const getHeroIdentityNames = hero => new Set([
     hero?.name,
     ...(hero?.identities || []).flatMap(identity => [
@@ -128,6 +131,13 @@ export const getPlayerDeckCardCopyLimit = (deck, catalog, cardId) => {
             declaredDeckMaximum - otherCopiesByTitle,
         );
     }
+    const maxCopiesPerTitle = hero.deckBuildingRules?.maxCopiesPerTitle;
+    if (isValidMaxCopiesPerTitle(maxCopiesPerTitle)) {
+        copyLimit = Math.min(
+            copyLimit,
+            maxCopiesPerTitle - otherCopiesByTitle,
+        );
+    }
     if (isOffAspectCard) {
         const remainingOffAspectCopies = hero.deckBuildingRules.offAspectCards.maxCount -
             getOffAspectCardCount(
@@ -179,12 +189,17 @@ export const validatePlayerDeck = (deck, catalog) => {
         };
     }
     const requiredAspectCount = hero.deckBuildingRules?.aspectCount ?? 1;
+    const maxCopiesPerTitle = hero.deckBuildingRules?.maxCopiesPerTitle;
     if (!Number.isInteger(requiredAspectCount) || requiredAspectCount < 1) {
         errors.push('Las reglas de construcción del héroe tienen un número de aspectos no válido.');
     } else if (selectedAspects.length !== requiredAspectCount) {
         errors.push(requiredAspectCount === 1 ?
             'Elige exactamente un aspecto para el mazo.' :
             `Elige exactamente ${requiredAspectCount} aspectos para el mazo.`);
+    }
+    if (maxCopiesPerTitle !== undefined &&
+        !isValidMaxCopiesPerTitle(maxCopiesPerTitle)) {
+        errors.push('Las reglas de construcción del héroe tienen un máximo de copias por carta no válido.');
     }
     const offAspectCardRule = hero.deckBuildingRules?.offAspectCards;
     if (offAspectCardRule !== undefined &&
@@ -279,10 +294,19 @@ export const validatePlayerDeck = (deck, catalog) => {
     }
     for (const [title, count] of deckCopiesByTitle) {
         const declaredDeckMaximum = getDeclaredDeckMaximum(cards, title);
-        if (Number.isFinite(declaredDeckMaximum)) {
+        const hasMaxCopiesPerTitleRule =
+            isValidMaxCopiesPerTitle(maxCopiesPerTitle) &&
+            maxCopiesPerTitle < MAX_PLAYER_DECK_COPIES_PER_TITLE;
+        if (Number.isFinite(declaredDeckMaximum) ||
+            hasMaxCopiesPerTitleRule) {
             const copyLimit = Math.min(
                 MAX_PLAYER_DECK_COPIES_PER_TITLE,
-                declaredDeckMaximum,
+                Number.isFinite(declaredDeckMaximum) ?
+                    declaredDeckMaximum :
+                    Infinity,
+                hasMaxCopiesPerTitleRule ?
+                    maxCopiesPerTitle :
+                    Infinity,
             );
             if (count > copyLimit) {
                 const copyLabel = copyLimit === 1 ? 'copia' : 'copias';
