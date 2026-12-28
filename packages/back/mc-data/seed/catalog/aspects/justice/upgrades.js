@@ -25,10 +25,10 @@ import {
     RESOURCE_PHYSICAL,
     TARGET_ENEMY,
     TARGET_EFFECT,
-    TARGET_MAIN_SCHEME,
     TARGET_ANY_PLAYER,
     TARGET_PARENT,
     TARGET_PLAYER,
+    TARGET_SCHEME,
     TARGET_SIDE_SCHEME,
     TARGET_THIS,
     TARGET_YOU,
@@ -143,7 +143,12 @@ export default [
                     RESOURCE_ENERGY
                 ],
                 'classification': 'justice',
-                'attach': TARGET_MAIN_SCHEME,
+                'attach': {
+                    'target': TARGET_SCHEME,
+                    'condition': {
+                        'isMainScheme': true
+                    }
+                },
                 'maxAttach': 1,
                 'threatThresholdModifier': 4
             }

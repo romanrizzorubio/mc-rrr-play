@@ -73,7 +73,10 @@ export class RemoveThreatEffect extends Effect {
         return {...params, sourceTarget: targetCard};
     }
     filterTarget(card, params = {}) {
-        return card.canRemoveThreat({ignoreCrisis: this.ignoreCrisis}) &&
+        return card.canRemoveThreat({
+            ignoreCrisis: this.ignoreCrisis,
+            player: params.player,
+        }) &&
             super.filterTarget(card, params);
     }
     async canRun(params) {

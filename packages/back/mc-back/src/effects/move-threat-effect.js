@@ -133,7 +133,7 @@ export class MoveThreatEffect extends Effect {
 
         if (!source ||
             typeof source.canRemoveThreat !== 'function' ||
-            !source.canRemoveThreat() ||
+            !source.canRemoveThreat({player: params.player}) ||
             !Number.isFinite(source.threat) ||
             source.threat < 1 ||
             !Number.isFinite(this.threat)) {
@@ -181,7 +181,7 @@ export class MoveThreatEffect extends Effect {
             const source = this.getThreatSource(sourceTarget, params);
 
             return source &&
-                source.canRemoveThreat() &&
+                source.canRemoveThreat({player: params.player}) &&
                 source.threat > 0;
         });
     }
@@ -241,7 +241,7 @@ export class MoveThreatEffect extends Effect {
             const source = this.getThreatSource(sourceTarget, params);
             if (!source ||
                 source.threat < validDestinations.length ||
-                !source.canRemoveThreat()) {
+                !source.canRemoveThreat({player: params.player})) {
                 continue;
             }
 

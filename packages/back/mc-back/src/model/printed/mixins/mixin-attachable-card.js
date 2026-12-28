@@ -25,8 +25,10 @@ export const MixinAttachableCard = C => class extends C {
             condition,
             fallbackCondition,
             fallbackTarget,
+            locations,
             source,
             target,
+            title,
         } = this.getAttachConfig();
 
         return new AttachEffect({
@@ -34,8 +36,10 @@ export const MixinAttachableCard = C => class extends C {
             condition,
             fallbackCondition,
             fallbackTarget,
+            locations,
             source,
             target,
+            title,
             canAttach: this.canAttach.bind(this),
             match: this.match,
         });

@@ -87,6 +87,9 @@ export const MixinTriggeableAbility = C => class extends C {
             {...params, player} :
             params;
 
-        return this.canRun(abilityParams);
+        return this.canRun({
+            ...abilityParams,
+            triggerAbility: this,
+        });
     }
 };

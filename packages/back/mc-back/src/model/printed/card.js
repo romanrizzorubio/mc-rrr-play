@@ -15,6 +15,8 @@ export class Card extends Engine {
         traits = [],
         abilities = [],
         unique = false,
+        uniqueRuleExempt = false,
+        activeVillainForAttachedScheme = false,
         showInTargetDialog = false,
         triggerInstant = false,
         icons = {},
@@ -35,6 +37,8 @@ export class Card extends Engine {
         this.type = type;
         this.traits = traits;
         this.unique = unique;
+        this.uniqueRuleExempt = uniqueRuleExempt;
+        this.activeVillainForAttachedScheme = activeVillainForAttachedScheme;
         this.showInTargetDialog = showInTargetDialog;
         this.abilities = abilities;
         this.maximum = maximum;

@@ -51,23 +51,32 @@ export class PlayVillainPhaseEffect extends PlayPhaseEffect {
     }
     stepAccelerateScheme(params) {
         const players = this.getPlayersInVillainPhase();
+        const sharedScenarioTracks =
+            this.match.scenario?.sharedScenarioTracks;
         const zoneFor = player => getScenarioZone(this.match, player);
-        const zones = [...new Set(players.map(zoneFor))];
+        const zones = sharedScenarioTracks ?
+            this.match.scenario.getScenarioTrackZones() :
+            [...new Set(players.map(zoneFor))];
 
         return this.promisesSequential(zones, async zone => {
             if (!this.canContinuePhase()) {
                 return;
             }
             const player = players.find(zonePlayer =>
-                !zonePlayer.defeated && zoneFor(zonePlayer) === zone);
+                zoneFor(zonePlayer) === zone) ??
+                (sharedScenarioTracks ? players[0] : undefined);
             if (!player) {
                 return;
             }
-            if (getMainSchemeFor(this.match, player)?.completed) {
+            const mainScheme = sharedScenarioTracks ?
+                zone.currentScheme?.currentSide :
+                getMainSchemeFor(this.match, player);
+            if (!mainScheme || mainScheme.completed) {
                 return;
             }
             const accelerationSchemeEffect = new AccelerateSchemeEffect({
                 match: this.match,
+                ...(sharedScenarioTracks ? {selectedTarget: mainScheme} : {}),
             });
 
             await accelerationSchemeEffect.runEffect({
@@ -78,18 +87,25 @@ export class PlayVillainPhaseEffect extends PlayPhaseEffect {
     }
     stepActivations(params) {
         const players = this.getPlayersInVillainPhase();
+        const sharedScenarioTracks =
+            this.match.scenario?.sharedScenarioTracks;
 
         return this.promisesSequential(players, async player => {
             if (!this.canContinuePhase() || player.defeated ||
-                getMainSchemeFor(this.match, player)?.completed) {
+                (!sharedScenarioTracks &&
+                    getMainSchemeFor(this.match, player)?.completed)) {
                 return;
             }
             const playerParams = {...params, player};
-            const activateEffect = new ActivateEffect({
-                selectedTarget: getVillainFor(this.match, player),
-                match: this.match,
-            });
-            await activateEffect.runEffect(playerParams);
+            const mainScheme = getMainSchemeFor(this.match, player);
+            const villain = getVillainFor(this.match, player);
+            if (villain && !mainScheme?.completed) {
+                const activateEffect = new ActivateEffect({
+                    selectedTarget: villain,
+                    match: this.match,
+                });
+                await activateEffect.runEffect(playerParams);
+            }
 
             if (!this.canContinuePhase() || player.defeated ||
                 getMainSchemeFor(this.match, player)?.completed) {
@@ -98,7 +114,9 @@ export class PlayVillainPhaseEffect extends PlayPhaseEffect {
 
             const severalActivationsEffect = new SeveralActivationsEffect({
                 enemiesType: TARGET_ALL_ENGAGED_MINIONS,
-                enemiesCondition: {
+                enemiesCondition: sharedScenarioTracks ? {
+                    not: {'match.scenario.mainScheme.completed': true},
+                } : {
                     not: {'engaged.scenarioZone.currentScheme.currentSide.completed': true},
                 },
                 match: this.match,

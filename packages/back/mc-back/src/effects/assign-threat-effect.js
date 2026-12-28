@@ -25,7 +25,10 @@ export class AssignThreatEffect extends Effect {
         return {...params, sourceTarget: targetCard};
     }
     filterTarget(card, params = {}) {
-        return card.canRemoveThreat({ignoreCrisis: this.ignoreCrisis}) &&
+        return card.canRemoveThreat({
+            ignoreCrisis: this.ignoreCrisis,
+            player: params.player,
+        }) &&
             super.filterTarget(card, params);
     }
     static validateAssignment(assigned, selectedTargets, threat) {

@@ -138,7 +138,12 @@ describe('RemoveThreatEffect', () => {
             isMainScheme: true,
             isScheme: true,
             isCard: true,
-            match: {hasCrisis: true},
+            match: {
+                hasCrisis: true,
+                hasCrisisFor() {
+                    return this.hasCrisis;
+                },
+            },
             canRemoveThreat(options) {
                 return SchemeGameCard.prototype.canRemoveThreat.call(this, options);
             },

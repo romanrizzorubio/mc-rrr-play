@@ -5,6 +5,13 @@ export default css`
     display: block;
   }
 
+  .card-previews {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+  }
+
   .card-preview {
     display: flex;
     justify-content: center;

@@ -60,17 +60,16 @@ export class McEncountersRevealDialog extends McDialog {
         const {
             data: {
                 card,
+                cards,
                 horizontal,
                 isBoost,
                 hasBoostAbility,
                 appliedAmplificationIcons,
             },
         } = this;
-        const isHorizontal = Boolean(horizontal || isPlanCard(card));
-        const facedownImage = card.isFacedownCard && card.isMinion ?
-            BACK_CARD_PLAYER :
-            BACK_CARD_ENCOUNTER;
-        const boostIcons = renderBoostIcons(card.boost);
+        const cardsToDisplay = cards?.length ? cards : [card ?? {}];
+        const firstCard = cardsToDisplay[0] ?? {};
+        const boostIcons = renderBoostIcons(firstCard.boost);
         const amplificationIcons = renderAmplificationIcons(
             appliedAmplificationIcons
         );
@@ -97,16 +96,27 @@ export class McEncountersRevealDialog extends McDialog {
                     ` : ''}
                 </div>
             ` : ''}
-            <div class="card-preview">
-                <mc-card
-                    name="${card.name}"
-                    image="${card.image}"
-                    .isFacedownCard="${card.isFacedownCard}"
-                    .canPeekFacedown="${Boolean(!this.readOnly && card.isFacedownCard && card.image)}"
-                    .facedownImage="${facedownImage}"
-                    size="l"
-                    ?horizontal="${isHorizontal}"
-                ></mc-card>
+            <div class="card-previews">
+                ${cardsToDisplay.map(card => {
+                    const isHorizontal = Boolean(horizontal || isPlanCard(card));
+                    const facedownImage = card.isFacedownCard && card.isMinion ?
+                        BACK_CARD_PLAYER :
+                        BACK_CARD_ENCOUNTER;
+
+                    return html`
+                        <div class="card-preview">
+                            <mc-card
+                                name="${card.name}"
+                                image="${card.image}"
+                                .isFacedownCard="${card.isFacedownCard}"
+                                .canPeekFacedown="${Boolean(!this.readOnly && card.isFacedownCard && card.image)}"
+                                .facedownImage="${facedownImage}"
+                                size="l"
+                                ?horizontal="${isHorizontal}"
+                            ></mc-card>
+                        </div>
+                    `;
+                })}
             </div>
             ${isBoost && hasBoostAbility ? html`
                 <div class="boost-ability">
